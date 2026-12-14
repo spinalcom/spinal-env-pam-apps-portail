@@ -34,7 +34,6 @@ export type AugmentedActionContextAppData = {
 export enum ActionTypes {
 	GET_BUILDINGS = "GET_BUILDINGS",
 	GET_BUILDING_BY_ID = "GET_BUILDING_BY_ID",
-	GET_BOS_BUILDING = "GET_BOS_BUILDING",
 	OPEN_VIEWER = "OPEN_VIEWER",
 	GET_VIEWER_INFO = "GET_VIEWER_INFO",
 	SELECT_ITEMS = "SELECT_ITEMS",
@@ -51,17 +50,10 @@ export enum ActionTypes {
 	COLOR_ITEMS = "COLOR_ITEMS",
 	ADD_SPRITES = "ADD_SPRITES",
 	ADD_COMPONENT_AS_SPRITES = "ADD_COMPONENT_AS_SPRITES",
-	REGROUP_ITEMS = "REGROUP_ITEMS",
 	REMOVE_ALL_SPRITES = "REMOVE_ALL_SPRITES",
 	SELECT_SPRITES = "SELECT_SPRITES",
-	UPDATE_SELECTED_CHART_ITEMS = "UPDATE_SELECTED_CHART_ITEMS",
-	GET_BUILDING_INFO = "GET_BUILDING_INFO",
-	ADD_CURRENT_CARD = "ADD_CURRENT_CARD",
-	SET_ENDPOINT = "SET_ENDPOINT",
-	UPDATE_ENDPOINT = "UPDATE_ENDPOINT",
-	WEBSOCKET_CALLBACK = "WEBSOCKET_CALLBACK",
-	GET_CONTROL_POINT_MULTIPLE = "GET_CONTROL_POINT_MULTIPLE",
-	ENABLE_SOCKET = "ENABLE_SOCKET",
+	LOAD_TICKETS = "LOAD_TICKETS",
+	FILTER_TICKETS = "FILTER_TICKETS"
 }
 
 export type TFctViewerIteract = (stateContext: AugmentedActionContextAppData, payload: { buildingId: string; id: number | number[] }) => Promise<void>;
@@ -72,31 +64,6 @@ export interface IFctGeoCallPayload {
 	id: number;
 	forceUpdate?: boolean;
 }
-
-/*
-export interface Actions {
-  [ActionTypes.GET_BUILDINGS]({ commit, state }: AugmentedActionContextAppData, playload: {patrimoineId: string ,forceUpdate?: boolean }): Promise<IGetAllBuildingsRes[]>;
-  
-  [ActionTypes.GET_BUILDING_BY_ID]({ commit, state }: AugmentedActionContextAppData, playload: { buildingId: string, forceUpdate?: boolean }): Promise<IGetAllBuildingsRes>;
-  
-  [ActionTypes.GET_FLOORS]: TFctGeoAPICall<{ patrimoineId: string; buildingId: string; forceUpdate?: boolean }, IZoneItem[]>;
-
-  [ActionTypes.GET_ROOMS]: TFctGeoAPICall<IFctGeoCallPayload, IZoneItem[]>;
-  
-  [ActionTypes.GET_EQUIPMENTS]: TFctGeoAPICall<IFctGeoCallPayload, IEquipmentItem[]>;
-
-  [ActionTypes.OPEN_VIEWER]({ commit, state }: AugmentedActionContextAppData, payload: { onlyThisModel: boolean; item: ISpaceSelectorItem }): Promise<void>;
-
-  [ActionTypes.GET_VIEWER_INFO]( { commit, state }: AugmentedActionContextAppData, payload: { item: ISpaceSelectorItem; forceUpdate?: boolean; }): Promise<IViewInfoItemRes[]>;
-  
-  [ActionTypes.GET_GEOGRAPHIC_ITEMS_GROUPS]({ commit, state }: AugmentedActionContextAppData, playload: { forceUpdate?: boolean;  buildingId: string}): Promise<{ [key: string]: INodeItem }>;
-  
-
-  [ActionTypes.SELECT_ITEMS]({commit, dispatch, state}: AugmentedActionContextAppData, playload: any) : void;
-  [ActionTypes.FIT_TO_VIEW_ITEMS]({commit, dispatch, state}: AugmentedActionContextAppData, playload: any) : void;
-  [ActionTypes.ISOLATE_ITEMS]({commit, dispatch, state}: AugmentedActionContextAppData, playload: any) : void;
-}
-*/
 
 type asyncGen = { [ActionIt in ActionTypes]?: AsyncGenerator<Awaited<ReturnType<ActionIt>>> };
 

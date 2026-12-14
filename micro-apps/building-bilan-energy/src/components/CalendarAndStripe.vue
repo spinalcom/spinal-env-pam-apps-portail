@@ -322,10 +322,10 @@ export default {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: 20px;
+  padding: 0px;
+
   width: 100%;
-  min-height: max-content;
-  height: 100%;
+  flex-grow: 1;
 }
 
 .MCTITLE {
@@ -342,7 +342,7 @@ export default {
 
 .MCTEXT {
   font-family: "Charlevoix Pro";
-  font-size: 1em !important;
+  font-size: 16px !important;
   margin-left: 23px;
 }
 
@@ -366,7 +366,7 @@ export default {
   font-family: "Charlevoix Pro";
   font-style: normal;
   font-weight: 400;
-  font-size: 0.625em;
+  font-size: 10px;
   line-height: 13px;
 
   color: #214353;
@@ -387,7 +387,7 @@ export default {
   flex-wrap: wrap;
   gap: 3px;
   height: 172px !important;
-  width: max-content !important;
+  width: 7.7% !important;
 }
 
 .RECT {
@@ -407,7 +407,7 @@ export default {
   font-family: "Charlevoix Pro";
   font-style: normal;
   font-weight: 400;
-  font-size: 0.625em;
+  font-size: 10px;
   line-height: 13px;
   color: #214353;
   cursor: pointer;
@@ -420,7 +420,7 @@ export default {
   padding-left: 7.6%;
   font-style: normal;
   font-weight: 400;
-  font-size: 0.813em;
+  font-size: 13px;
   line-height: 17px;
   letter-spacing: 1.1px;
   color: #14202C;
@@ -434,7 +434,7 @@ export default {
   font-style: normal;
   font-weight: 400;
   font-size: 10px;
-  line-height: 0.625em;
+  line-height: 13px;
   color: transparent;
   transition: all .3s ease-out;
 }

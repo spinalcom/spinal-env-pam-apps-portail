@@ -33,14 +33,13 @@ import { IViewerColorData } from "../interfaces/IViewerColorData";
 import { getPosition } from "./getObjectPos";
 import SpriteManager from "../manager/spriteManager";
 import Vue from "vue";
-import { log } from "console";
 
 export class ViewerUtils {
 	private static _instance: ViewerUtils;
 	private _isFirstModel: boolean = true;
 	public waitBeforeDisplaySprites: boolean = true;
 
-	private constructor() { }
+	private constructor() {}
 
 	public static getInstance(): ViewerUtils {
 		if (!this._instance) this._instance = new ViewerUtils();
@@ -157,13 +156,10 @@ export class ViewerUtils {
 
 		const datas = this._classifyDbIdsByModel(data);
 
-
 		for (const { model, dbIds } of datas) {
 			if (dbIds.length > 0) {
-				if (model.visibilityManager) model.visibilityManager.isolate(dbIds);
-
-			} 
-			else {
+				if (model.visibilityManager) viewer.isolate(dbIds, model);
+			} else {
 				isolateAll(model);
 			}
 		}
@@ -299,8 +295,7 @@ export class ViewerUtils {
 
 		const promises = data.map(async (item) => {
 			const data = item.data.map(({ bimFileId, dbIds }) => ({ dbIds, model: this._getModel(item.modelId, bimFileId) }));
-			
-			
+
 			return {
 				modelId: item.modelId,
 				color: item.color,
@@ -322,25 +317,6 @@ export class ViewerUtils {
 		// await this._waitModelIsLoading();
 			SpriteManager.getInstance().removeAllLines(viewer);
 	}
-
-	public async hideElementsByDbIds(viewer: Autodesk.Viewing.Viewer3D, dbIds: number[]) {
-		// console.log('rayyyyayaaane 2222222222222222222222222');
-	
-		await this._waitModelIsLoading();
-		const models = viewer.getVisibleModels();
-	
-		
-		models.forEach((model) => {
-			dbIds.forEach((dbId) => {
-				if (viewer.isNodeVisible(dbId, model)) {
-					viewer.hide(dbId, model);
-				} else {
-					viewer.show(dbId, model);
-				}
-			});
-		});
-	}
-	
 
 	// public removeSprite(viewer: Autodesk.Viewing.Viewer3D, data: any) { }
 
@@ -386,7 +362,7 @@ export class ViewerUtils {
 			if (this._isFirstModel) this._isFirstModel = false;
 
 			return model;
-		} catch (error) { }
+		} catch (error) {}
 	}
 
 	private _addSlash(path: string): string {
@@ -552,8 +528,6 @@ export class ViewerUtils {
 	}
 
 	private _allModelsAreLoaded() {
-		console.log('ihihi //////////////////MMMMMMMMMMMMMMMMMMMMMMMMMMMMM');
-		
 		return ModelManager.getInstance().allModelAreLoaded();
 	}
 }
@@ -577,9 +551,9 @@ function convertHexColorToRGB(hex: string) {
 	var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
 	return result
 		? {
-			r: parseInt(result[1], 16),
-			g: parseInt(result[2], 16),
-			b: parseInt(result[3], 16),
-		}
+				r: parseInt(result[1], 16),
+				g: parseInt(result[2], 16),
+				b: parseInt(result[3], 16),
+		  }
 		: null;
 }

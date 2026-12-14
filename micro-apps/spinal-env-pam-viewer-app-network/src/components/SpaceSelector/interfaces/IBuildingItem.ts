@@ -62,7 +62,6 @@ export interface IRefItem extends INodeItem {
 }
 
 export type TGeoItem = IZoneItem | IEquipmentItem;
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-network/src/components/SpaceSelector/interfaces/IBuildingItem.ts
 
 export interface IButton {
   title: string;
@@ -70,5 +69,3 @@ export interface IButton {
   isShownTypes?: string[];
   onclickEvent?: string;
 }
-========
->>>>>>>> origin/merge-viewer:micro-apps/building-spinal-board-commissioning/src/components/SpaceSelector/interfaces/IBuildingItem.ts

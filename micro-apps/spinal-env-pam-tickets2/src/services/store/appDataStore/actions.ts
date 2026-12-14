@@ -60,8 +60,8 @@ import {
   loadTickets,
   filterTicketsOnPosition,
 } from "../../store/appDataStore/utils/ticketUtils";
-import SpriteManager from "../../../../../../global-components/viewer/manager/spriteManager";
-import ViewerManager from "../../../../../../global-components/viewer/manager/viewerManager";
+import SpriteManager from "../../../components/viewer/manager/spriteManager";
+import ViewerManager from "../../../components/viewer/manager/viewerManager";
 import { IConfig } from "../../../interfaces/IConfig";
 import { classifyItemByBimFileId } from "./utils/openViewer";
 
@@ -386,10 +386,12 @@ export const actions = {
     }
   },
 
-	[ActionTypes.COLOR_ITEMS]({ commit, dispatch, state }, { items, buildingId }: any) {
-    console.warn(items);
-		return ViewerManager.getInstance().colorItems(items, buildingId);
-	},
+  [ActionTypes.COLOR_ITEMS](
+    { commit, dispatch, state },
+    { items, buildingId }: any
+  ) {
+    return ViewerManager.getInstance().colorItems(items, buildingId);
+  },
 
   [ActionTypes.ADD_SPRITES](
     { commit, dispatch, state },

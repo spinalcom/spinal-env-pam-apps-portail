@@ -1,5 +1,5 @@
 <template>
-<v-card class="bar-card-w  d-flex flex-shrink-1 flex-column" style="position: relative;" >
+<v-card class="bar-card-w  d-flex flex-shrink-1 flex-column" >
     <v-card-title class="card-title flex-shrink-1 justify-space-between">
       <p class="mb-0" style="padding: 10px;">
         SEMAINE TYPE : {{ calculus.toUpperCase() }}
@@ -70,6 +70,7 @@
             </div>
           </td>
         </tr>
+        <tr><td style="color: transparent;">a</td></tr>
         <!-- <tr>
           <td colspan="25">
             <b>9h</b> - <b>10h</b> est le créneau d'heures pleines 
@@ -116,7 +117,7 @@ export default {
   width: 100%;
   background-color: #f9f9f9;
   font-family: "Charlevoix Pro";
-  font-size: 0.875em;
+  font-size: 14px;
   min-height: 220px !important;
   background: #f9f9f9;
   border-radius: 10px !important;
@@ -127,7 +128,7 @@ export default {
 .card-title {
   letter-spacing: 1.1px !important;
   color: #000000DE !important;
-  font-size: 1.25em !important;
+  font-size: 20px !important;
   height: fit-content !important;
   padding: 0 !important;
 }
@@ -154,9 +155,10 @@ export default {
   font-family: "Charlevoix Pro";
   font-style: normal;
   font-weight: 400;
-  font-size: 0.62em;
-  line-height: 0.813em;
+  font-size: 10px;
+  line-height: 13px;
   color: #214353;
+  font-size: 9px;
 }
 
 .WEEKDAYS {
@@ -189,7 +191,7 @@ export default {
   font-family: "Charlevoix Pro";
   font-style: normal;
   font-weight: 400;
-  font-size: 0.625em;
+  font-size: 10px;
   line-height: 13px;
   color: #214353;
 }
@@ -199,7 +201,7 @@ export default {
   padding-left: 7.6%;
   font-style: normal;
   font-weight: 400;
-  font-size: 0.813em;
+  font-size: 13px;
   line-height: 17px;
   letter-spacing: 1.1px;
   color: #14202C;

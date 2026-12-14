@@ -1,6 +1,5 @@
 {
   "compilerOptions": {
-"experimentalDecorators": true,
     "target": "esnext",
     "module": "esnext",
     "strict": true,
@@ -34,11 +33,7 @@
     "src/**/*.vue",
     "tests/**/*.ts",
     "tests/**/*.tsx"
-<<<<<<<< HEAD:micro-apps/test-spinal-board/tsconfig.json
-, "src/plugins/canvasPlugins.js"  ],
-========
   ],
->>>>>>>> origin/hassan-merge-viewer:micro-apps/spinal-twin-occupation/tsconfig.json
   "exclude": [
     "node_modules"
   ]

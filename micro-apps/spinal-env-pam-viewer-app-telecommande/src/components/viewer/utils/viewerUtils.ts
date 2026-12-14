@@ -33,7 +33,6 @@ import { IViewerColorData } from "../interfaces/IViewerColorData";
 import { getPosition } from "./getObjectPos";
 import SpriteManager from "../manager/spriteManager";
 import Vue from "vue";
-import { log } from "console";
 
 export class ViewerUtils {
 	private static _instance: ViewerUtils;
@@ -82,7 +81,7 @@ export class ViewerUtils {
 		).then((result) => {
 			ModelManager.getInstance().addNewModel((data as any).item?.dynamicId, result);
 			this.setWaitBeforeDisplaySprites(false);
-			//HEREE
+
 			this.setCamera(viewer, EViewerSetCamera.top);
 			return result;
 		});
@@ -167,14 +166,6 @@ export class ViewerUtils {
 				isolateAll(model);
 			}
 		}
-		// for (const { model, dbIds } of datas) {
-    //         if (dbIds.length > 0) {
-    //             if (model.visibilityManager) model.visibilityManager.isolate(dbIds);
-
-    //         } else {
-    //             isolateAll(model);
-    //         }
-    //     }
 
 		this.setWaitBeforeDisplaySprites(false);
 
@@ -270,37 +261,12 @@ export class ViewerUtils {
 		});
 	}
 
-	public async addCardComponent(viewer: Autodesk.Viewing.Viewer3D, data: any) {
-		await this._waitModelIsLoading();
-
-		const promises = data.map(async (item) => {
-			const data = item.data.map(({ bimFileId, dbIds }) => ({ dbIds, model: this._getModel(item.modelId, bimFileId) }));
-
-			return {
-				modelId: item.modelId,
-				color: item.color,
-				value: item.value,
-				models: data,
-				dbId: data[0]?.dbIds[0],
-				position: item.position || (await getPosition(data)),
-				// position: await getPosition(data),
-				data: item.parent,
-				component: item.component,
-			};
-		});
-
-		Promise.all(promises).then((result) => {
-			SpriteManager.getInstance().addCardComponent(viewer, result);
-		});
-	}
-
 	public async addComponentAsSprite(viewer: Autodesk.Viewing.Viewer3D, data: any) {
 		await this._waitModelIsLoading();
 
 		const promises = data.map(async (item) => {
 			const data = item.data.map(({ bimFileId, dbIds }) => ({ dbIds, model: this._getModel(item.modelId, bimFileId) }));
-			
-			
+
 			return {
 				modelId: item.modelId,
 				color: item.color,
@@ -317,10 +283,6 @@ export class ViewerUtils {
 		Promise.all(promises).then((result) => {
 			SpriteManager.getInstance().addComponentAsSprite(viewer, result);
 		});
-	}
-	public removeAllLines(viewer: Autodesk.Viewing.Viewer3D) {
-		// await this._waitModelIsLoading();
-			SpriteManager.getInstance().removeAllLines(viewer);
 	}
 
 	public async hideElementsByDbIds(viewer: Autodesk.Viewing.Viewer3D, dbIds: number[]) {
@@ -374,12 +336,12 @@ export class ViewerUtils {
 				option.ids = dbids;
 			}
 
-			// if (sceneAlignMethod === SceneAlignMethod.OriginToOrigin) {
-			// 	option.globalOffset = await getGlobalOffset(viewer, buildingId);
-			// } else if (sceneAlignMethod === SceneAlignMethod.ShareCoordinates && aecPath) {
+			if (sceneAlignMethod === SceneAlignMethod.OriginToOrigin) {
+				option.globalOffset = await getGlobalOffset(viewer, buildingId);
+			} else if (sceneAlignMethod === SceneAlignMethod.ShareCoordinates && aecPath) {
 				option.applyRefPoint = true;
 				option.globalOffset = await addOffsetFromAEC(getAPINormalisePath(aecPath, buildingId), viewer, buildingId);
-			// }
+			}
 
 			const path = getAPINormalisePath(urlpath, buildingId);
 			const model = await this._loadModel(modelId, viewer, path, option, this._isFirstModel);

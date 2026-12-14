@@ -25,10 +25,13 @@
 import { ModelManager } from "./modelManager";
 import { getViewInfo, getViewInfoFormatted, IViewInfoBody, IViewInfoItemRes, IViewInfoTmpRes, mergeIViewInfo } from "../requests/GeographicContext/getViewInfo";
 import { IPlayload, IPlayloadWithComponent } from "../interfaces/IPlayload";
-import { EmitterViewerHandler, VIEWER_ADD_SPRITE, VIEWER_INITIALIZED, VIEWER_OBJ_COLOR, VIEWER_OBJ_FIT_TO_VIEW, VIEWER_OBJ_ISOLATE, VIEWER_OBJ_SELECT, VIEWER_START_LOAD_MODEL, ViewerEventWithData } from "spinal-viewer-event-manager";
+import { EmitterViewerHandler, VIEWER_ADD_SPRITE, VIEWER_INITIALIZED, VIEWER_OBJ_COLOR, VIEWER_OBJ_FIT_TO_VIEW, VIEWER_OBJ_ISOLATE, VIEWER_OBJ_SELECT, VIEWER_START_LOAD_MODEL, ViewerEventWithData, VIEWER_REM_SPHERE } from "spinal-viewer-event-manager";
 import { VIEWER_EVENTS } from "../events";
+import { ViewerUtils } from "../utils/viewerUtils";
 import Vue from "vue";
-import { IConfig } from "micro-apps/spinal-context-group/src/interfaces";
+import { log, warn } from "console";
+import { MutationTypes } from "../../../services/store/appDataStore/mutations";
+import { store } from "../../../services/store";
 
 export class ViewerManager {
 	private static _instance: ViewerManager;
@@ -38,7 +41,7 @@ export class ViewerManager {
 	private _viewerStores = {};
 	private _viewerStartedList: { [key: string]: Set<string> } = {};
 
-	private constructor() {}
+	private constructor() { }
 
 	public static getInstance(): ViewerManager {
 		if (!this._instance) this._instance = new ViewerManager();
@@ -76,12 +79,9 @@ export class ViewerManager {
 
 	public async loadInViewer(item: IPlayload, loadOnlyThisModel: boolean = true, body?: IViewInfoBody & { dbIdsToAdd?: { bimFileId: string; dbIds: number[] }[] }) {
 		// if (this._viewerStartedList[item.staticId]) return;
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/components/viewer/manager/viewerManager.ts
 		
 		console.warn(body?.equipements , ' rayane');
 		
-========
->>>>>>>> origin/Alaeddine:micro-apps/spinal-pam-viewer-network/src/components/viewer/manager/viewerManager.ts
 		if (this._viewerStartedList[item.dynamicId]) {
 			this.showAllObjects();
 			return;
@@ -97,7 +97,10 @@ export class ViewerManager {
 		emitter.once(VIEWER_INITIALIZED, async () => {
 			const buildingId = item.buildingId;
 			const dynamicId = item.dynamicId;
-			if (!body) body = { dynamicId: [dynamicId], floorRef: true, roomRef: true, equipements: false };
+
+			
+			
+			if (!body) body = { dynamicId: [dynamicId], floorRef: true, roomRef: true, equipements: true };
 
 			const res = await this.getViewerInfoMerged(item, body);
 
@@ -109,16 +112,14 @@ export class ViewerManager {
 			
 			const viewerInfo = await getViewInfoFormatted(buildingId, res, item);
 			emitter.emit(VIEWER_START_LOAD_MODEL, viewerInfo);
+			
 		});
 	}
 
 	public async getViewerInfoMerged(argItem: IPlayload | IPlayload[], body?: IViewInfoBody & { dbIdsToAdd?: { bimFileId: string; dbIds: number[] }[] }): Promise<IViewInfoItemRes[]> {
 		const datas = await this.getViewerInfo(argItem, undefined, body);
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/components/viewer/manager/viewerManager.ts
 		console.log(datas , 'datas r');
 		
-========
->>>>>>>> origin/Alaeddine:micro-apps/spinal-pam-viewer-network/src/components/viewer/manager/viewerManager.ts
 		const res = [];
 
 		for (const _item of datas) {
@@ -137,13 +138,15 @@ export class ViewerManager {
 			this._viewerStores["GET_VIEWER_INFO"] = {};
 		}
 
+
 		const items = Array.isArray(argItem) ? argItem : [argItem];
 		console.log(items , 'tt ?');
 		const buildingId = argBuildingId || items[0].buildingId;
 		const ids = items.map((el) => el.dynamicId);
 		const res: any[] = [];
 		const nodeTofetech: number[] = [];
-
+		
+		
 		for (const dynId of ids) {
 			if (this._viewerStores["GET_VIEWER_INFO"][dynId]) {
 				const itemData = (await this._viewerStores["GET_VIEWER_INFO"][dynId].next())?.value;
@@ -155,7 +158,8 @@ export class ViewerManager {
 		console.log(ids , ' :ids'  ,'res :'  , res ,'nodeTofetech :' , nodeTofetech ,'buildingId :', buildingId);
 
 		if (nodeTofetech.length > 0) {
-			if (!body) body = { dynamicId: nodeTofetech, floorRef: true, roomRef: true, equipements: false };
+
+			if (!body) body = { dynamicId: nodeTofetech, floorRef: true, roomRef: true, equipements: true };
 			const datas = await getViewInfo(buildingId, body);
 			console.log(datas , 'GAB!!');
 			
@@ -173,13 +177,14 @@ export class ViewerManager {
 				yield data;
 			}
 		}
+
+
 	}
 
 	public select(item: IPlayload) {
 		return this._fctViewerIteract(VIEWER_OBJ_SELECT, item);
 	}
 
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/components/viewer/manager/viewerManager.ts
 
 
 	public hide(item: IPlayload) {
@@ -195,11 +200,8 @@ export class ViewerManager {
 		this.hide(item) //TODO A BASCULER SUR UNE AUTRE ACTION ........  GABRIEL
 
 		return this._fctViewerIteract(VIEWER_OBJ_ISOLATE, item.item, item.config);
-========
-	public isolate(item: IPlayload) {
-		return this._fctViewerIteract(VIEWER_OBJ_ISOLATE, item);
->>>>>>>> origin/Alaeddine:micro-apps/spinal-pam-viewer-network/src/components/viewer/manager/viewerManager.ts
 	}
+
 
 	public showAllObjects() {
 		const emitter = EmitterViewerHandler.getInstance();
@@ -225,26 +227,11 @@ export class ViewerManager {
 		const emitter = EmitterViewerHandler.getInstance();
 		emitter.emit(VIEWER_ADD_SPRITE, formatted as any);
 	}
-	// public async addLines(source: IPlayload | IPlayload[],destinations: IPlayload | IPlayload[], buildingId?: string) {
-	// 	const formatted = await this._getAndFormatViewerInfos(source,destinations ,buildingId);
-	// 	const emitter = EmitterViewerHandler.getInstance();
-	// 	emitter.emit(VIEWER_ADD_SPRITE, formatted as any);
-	// }
 
-	public async addCardomponent(item: IPlayloadWithComponent | IPlayloadWithComponent[], buildingId: string, component?: Vue) {
-		const formatted = await this._getAndFormatViewerInfos(item, buildingId, component);
-		const emitter = EmitterViewerHandler.getInstance();
-		emitter.emit(<any>VIEWER_EVENTS.VIEWER_ADD_CARD_COMPONENT, formatted as any);
-	}
 	public async addComponentAsSprites(item: IPlayloadWithComponent | IPlayloadWithComponent[], buildingId: string, component?: Vue) {
 		const formatted = await this._getAndFormatViewerInfos(item, buildingId, component);
 		const emitter = EmitterViewerHandler.getInstance();
 		emitter.emit(<any>VIEWER_EVENTS.VIEWER_ADD_COMPONENT_SPRITE, formatted as any);
-	}
-	public async removeAllLines() {
-		// const formatted = await this._getAndFormatViewerInfos(item, buildingId, component);
-		const emitter = EmitterViewerHandler.getInstance();
-		emitter.emit(<any>VIEWER_EVENTS.VIEWER_REMOVE_ALL_LINES);
 	}
 
 	//////////////////////////////////////////////////////////////////////////////
@@ -252,6 +239,7 @@ export class ViewerManager {
 	private async _getAndFormatViewerInfos(item: IPlayloadWithComponent | IPlayloadWithComponent[], buildingId?: string, component?: Vue) {
 		item = Array.isArray(item) ? item : [item];
 		const data = await this.getViewerInfo(item, buildingId);
+
 		const obj = convertToObj(data);
 
 		return item.map((i) => ({
@@ -267,32 +255,26 @@ export class ViewerManager {
 		}));
 	}
 
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/components/viewer/manager/viewerManager.ts
 	private async _fctViewerIteract(eventName: keyof ViewerEventWithData, playload: (IPlayload | string) | (IPlayload | string)[], isolateConfig?: any,): Promise<any> {
 		console.log('TOTO', eventName, playload);
 
-========
-	private async _fctViewerIteract(eventName: keyof ViewerEventWithData, playload: (IPlayload | string) | (IPlayload | string)[]): Promise<any> {
->>>>>>>> origin/Alaeddine:micro-apps/spinal-pam-viewer-network/src/components/viewer/manager/viewerManager.ts
 		const emitter = EmitterViewerHandler.getInstance();
 		if (eventName === (VIEWER_EVENTS.UNLOAD as any)) {
+
+
 			playload = Array.isArray(playload) ? playload : [playload];
 			const obj = {};
-			
 			const modelIds = playload.map((item) => {
 				return typeof item === "string" || typeof item === "number" ? item : item?.dynamicId;
 			});
-			
 			emitter.emit(eventName, modelIds as any);
-			
 			playload.forEach((item) => {
 				const _tempId = typeof item === "string" || typeof item === "number" ? item : item?.dynamicId;
 				this._removeViewLoaded(_tempId);
 			});
-			
+
 			return;
 		}
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/components/viewer/manager/viewerManager.ts
 		console.log('aa');
 
 
@@ -311,11 +293,6 @@ export class ViewerManager {
 			data = await this.getViewerInfoMerged(playload as IPlayload);
 		}
 
-========
-		
-		if (!playload) return emitter.emit(eventName, []);
-		const data: IViewInfoItemRes[] = await this.getViewerInfoMerged(playload as IPlayload);
->>>>>>>> origin/Alaeddine:micro-apps/spinal-pam-viewer-network/src/components/viewer/manager/viewerManager.ts
 		const res = data.map((it) => {
 			return {
 				dbIds: it.dbIds,
@@ -323,7 +300,6 @@ export class ViewerManager {
 				modelId: (playload as IPlayload).floorId || (playload as IPlayload).id || (playload as IPlayload).dynamicId,
 			};
 		});
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/components/viewer/manager/viewerManager.ts
 		console.log('aaaaaaaaaaaaaa', eventName, res);
 
 
@@ -333,11 +309,6 @@ export class ViewerManager {
 			console.error('Erreur dans emitter.emit :', error);
 		}
 		console.log('saaaasassasasassasass');
-========
-		
-
-		emitter.emit(eventName, res);
->>>>>>>> origin/Alaeddine:micro-apps/spinal-pam-viewer-network/src/components/viewer/manager/viewerManager.ts
 	}
 
 	private _addViewLoaded(nodeId: string, models: any[]) {
@@ -354,6 +325,7 @@ export class ViewerManager {
 	private _removeToolbarControl() {
 		this.viewer;
 	}
+
 }
 
 function convertToObj(arr) {

@@ -59,91 +59,6 @@ export const config: IConfig = {
       name: "Taux d'occupation",
       profileName: "Occupation",
       type: "controlPoint",
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-insights2/src/config.ts
-      objectType: "equipments",
-      unit: "°C",
-      legend: {
-        min: { value: 15, color: "#0074FF" },
-        median: { value: 20, color: "#FFFF00" },
-        max: { value: 25, color: "#FF004B" },
-      },
-    },
-    {
-      name: "Qualité de l'air",
-      profileName: "Multicapteurs",
-      type: "controlPoint",
-      objectType: "equipments",
-      unit: "ppm",
-      legend: {
-        min: { value: 15, color: "#0074FF" },
-        median: { value: 20, color: "#FFFF00" },
-        max: { value: 25, color: "#FF004B" },
-      },
-    },
-  ],
-  regroupement: ["rooms", "floors"],
-  */
-  // FIN Config DEI
-
-  // Config Gienah
-
-  entryPoint: {
-    context: "Toutes les salles",
-    category: "Toutes les salles",
-    group: "Toutes les salles",
-  },
-  source: [
-    {
-      name: "Présence",
-      profileName: "Occupation",
-      type: "controlPoint",
-      objectType: "equipments",
-      unit: "",
-      legend: {
-        min: { value: 0, color: "#0074FF" },
-        median: { value: 0.5, color: "#FFFF00" },
-        max: { value: 1, color: "#FF004B" },
-      },
-    },
-    {
-      name: "Taux d'occupation",
-      profileName: "Occupation",
-      type: "controlPoint",
-      objectType: "equipments",
-      unit: "",
-      legend: {
-        min: { value: 0, color: "#0074FF" },
-        median: { value: 50, color: "#FFFF00" },
-        max: { value: 100, color: "#FF004B" },
-      },
-    },
-    // {
-    //   name: "Température",
-    //   profileName: "Multicapteurs",
-    //   type: "controlPoint",
-    //   objectType: "equipments",
-    //   unit: "°C",
-    //   legend: {
-    //     min: { value: 15, color: "#0074FF" },
-    //     median: { value: 20, color: "#FFFF00" },
-    //     max: { value: 25, color: "#FF004B" },
-    //   },
-    // },
-    // {
-    //   name: "Qualité de l'air",
-    //   profileName: "Multicapteurs",
-    //   type: "controlPoint",
-    //   objectType: "equipments",
-    //   unit: "ppm",
-    //   legend: {
-    //     min: { value: 15, color: "#0074FF" },
-    //     median: { value: 20, color: "#FFFF00" },
-    //     max: { value: 25, color: "#FF004B" },
-    //   },
-    // },
-  ],
-  regroupement: ["rooms", "floors"],
-========
       objectType: "rooms",
       unit: "%",
       controllable: {
@@ -223,7 +138,6 @@ export const config: IConfig = {
       category: "Affectation par service"
     }
   ],
->>>>>>>> origin/bos-microapp:micro-apps/spinal-app-viewer-insight/src/config.ts
 
 
 

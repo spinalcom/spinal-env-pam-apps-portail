@@ -42,7 +42,6 @@ with this file. If not, see
     </div>
 
     <div class="dataBody">
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-insights2/src/App.vue
       <viewerApp v-if="!vueChart" class="viewerContainer" :class="{ active3D: isActive3D }"></viewerApp>
       <sc-line-card v-else class="viewerContainer" :class="{ active3D: isActive3D }" :title="title"
         :labels="labelDisplay" :datasets="chartData" :step="labels.length / 4" :tooltipCallbacks="{
@@ -55,55 +54,6 @@ with this file. If not, see
         :selectedTime="temporalitySelected" :data="displayedData" @clickOnDataView="onDataViewClicked"
         @buttonClicked="toggleActive" @buttonClicked3D="toggleActive3D" @chartView="switchView" @full3D="full3D()">
       </InsightApp>
-========
-      <viewerApp
-        class="viewerContainer"
-        :class="{ active3D: isActive3D }"
-      ></viewerApp>
-      <InsightApp
-        class="appContainer"
-        :DActive="isActive3D"
-        :ActiveData="isActive"
-        :class="{ active: isActive, inactive: isActive3D }"
-        :config="config"
-        :selectedZone="selectedZone"
-        :selectedTime="temporalitySelected"
-        :data="displayedData"
-        :vueChart="vueChart"
-        :isFullGraph="mobileDisplayMode === 2"
-        :isMobileDisplay="isMobileDisplay"
-        @buttonClicked="toggleActive"
-        @buttonClicked3D="toggleActive3D"
-        @chartView="switchView"
-        @sourceChanged="onSourceChange"
-      ></InsightApp>
->>>>>>>> origin/bos-microapp:micro-apps/spinal-app-viewer-insight/src/App.vue
-    </div>
-    <div
-      class="hide"
-      @click="
-        () => {
-          gestionBouton();
-        }
-      "
-      style="
-        background-color: white;
-        width: 50px;
-        height: 50px;
-        position: absolute;
-        bottom: 20px;
-        right: 20px;
-        z-index: 9999;
-        border-radius: 5px;
-        border: 2px solid #14202c;
-        justify-content: center;
-        align-items: center;
-        display: flex;
-      "
-    >
-      <v-icon v-if="mobileDisplayMode === 0">mdi-text-box</v-icon>
-      <v-icon v-if="mobileDisplayMode === 1">mdi-video-3d</v-icon>
-      <!-- <v-icon v-else>mdi-close-circle-outline</v-icon> -->
     </div>
   </v-app>
 
@@ -116,72 +66,71 @@ with this file. If not, see
 import {
   ISpaceSelectorItem,
   SpaceSelector,
-} from '../../../global-components/SpaceSelector/index';
-import { Vue, Watch } from 'vue-property-decorator';
-import { ActionTypes } from './interfaces/vuexStoreTypes';
-import Component from 'vue-class-component';
-import type { Store } from './services/store';
-import { MutationTypes } from './services/store/appDataStore/mutations';
+} from "./components/SpaceSelector/index";
+import { Vue } from "vue-property-decorator";
+import { ActionTypes } from "./interfaces/vuexStoreTypes";
+import Component from "vue-class-component";
+import type { Store } from "./services/store";
+import { MutationTypes } from "./services/store/appDataStore/mutations";
 import type {
   IButton,
   IZoneItem,
   TGeoItem,
-} from '../../../global-components/SpaceSelector/interfaces/IBuildingItem';
-import { DataTable } from './components/data-table';
-import viewerApp from '../../../global-components/viewer/viewer.vue';
-//import viewerApp from "./components/viewer/viewer.vue";
-import { ViewerButtons } from '../../../global-components/SpaceSelector/spaceSelectorButtons';
-import { config } from './config';
-import { IConfig, ITemporality } from './interfaces/IConfig';
-import InsightApp from './components/inshight_data/app.vue';
-import { PAGE_STATES } from './interfaces/pageStates';
+} from "./components/SpaceSelector/interfaces/IBuildingItem";
+import { DataTable } from "./components/data-table";
+import viewerApp from "./components/viewer/viewer.vue";
+import { ViewerButtons } from "./components/SpaceSelector/spaceSelectorButtons";
+import { config } from "./config";
+import { IConfig, ITemporality } from "./interfaces/IConfig";
+import InsightApp from "./components/inshight_data/app.vue";
+import { PAGE_STATES } from "./interfaces/pageStates";
 import {
   EmitterViewerHandler,
   VIEWER_SPRITE_CLICK,
-} from 'spinal-viewer-event-manager';
-import { getLabels, getValues } from './services/calcul/computeChart';
-import moment from 'moment';
+} from "spinal-viewer-event-manager";
+import { getLabels, getValues } from "./services/calcul/computeChart";
+import moment from "moment";
 
-moment.locale('fr', {
+moment.locale("fr", {
   months: [
-    'Janvier',
-    'Février',
-    'Mars',
-    'Avril',
-    'Mai',
-    'Juin',
-    'Juillet',
-    'Août',
-    'Septembre',
-    'Octobre',
-    'Novembre',
-    'Décembre',
+    "Janvier",
+    "Février",
+    "Mars",
+    "Avril",
+    "Mai",
+    "Juin",
+    "Juillet",
+    "Août",
+    "Septembre",
+    "Octobre",
+    "Novembre",
+    "Décembre",
   ],
   monthsShort: [
-    'Jan',
-    'Fév',
-    'Mar',
-    'Avr',
-    'Mai',
-    'Juin',
-    'Juil',
-    'Août',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Déc',
+    "Jan",
+    "Fév",
+    "Mar",
+    "Avr",
+    "Mai",
+    "Juin",
+    "Juil",
+    "Août",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Déc",
   ],
   weekdays: [
-    'Dimanche',
-    'Lundi',
-    'Mardi',
-    'Mercredi',
-    'Jeudi',
-    'Vendredi',
-    'Samedi',
+    "Dimanche",
+    "Lundi",
+    "Mardi",
+    "Mercredi",
+    "Jeudi",
+    "Vendredi",
+    "Samedi",
   ],
-  weekdaysShort: ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'],
-  weekdaysMin: ['Di', 'Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa'],
+  weekdaysShort: ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"],
+  weekdaysMin: ["Di", "Lu", "Ma", "Me", "Je", "Ve", "Sa"],
 });
 
 @Component({
@@ -198,16 +147,10 @@ class App extends Vue {
   $store: Store;
   openSpaceSelector: boolean = false;
   openTemporalitySelector: boolean = false;
-  chartTitle: string = '';
-  chartLabel = '';
-  chartData: any[] = [];
   config: IConfig = config;
   spaceSelectorButtons: IButton[] = ViewerButtons[config.viewButtons];
   isActive: boolean = false;
   isActive3D: boolean = false;
-  isMobileDisplay: boolean = false;
-  mobileDisplayMode: number = 0;
-
   dataTable: IZoneItem[] = [];
   $refs: { spaceSelector };
   query: {
@@ -215,60 +158,59 @@ class App extends Vue {
     mode: string;
     name: string;
     spaceSelectedId: string;
-    spaceSelectedType: string;
     buildingId: string;
   } = {
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-insights2/src/App.vue
       app: "",
       mode: "null",
       name: "",
       spaceSelectedId: "",
       buildingId: "",
     };
-========
-    app: '',
-    mode: 'null',
-    name: '',
-    spaceSelectedId: '',
-    buildingId: '',
-  };
->>>>>>>> origin/bos-microapp:micro-apps/spinal-app-viewer-insight/src/App.vue
   vueChart: boolean = false;
+  chartLabel = "";
 
   switchView(item) {
     this.vueChart = item.display;
     this.chartLabel = item.source;
   }
 
-  public get selectedChartItems() {
-    return this.$store.state.appDataStore.selectedChartItems;
-  }
-
   public get selectedItem() {
     return this.$store.state.appDataStore.itemSelected;
   }
 
-  handleRouteChange() {
-    if (this.isActive3D && !this.isActive) {
-      this.query.mode = '3d';
-    } else if (!this.isActive3D && this.isActive) {
-      this.query.mode = 'data';
-    } else {
-      this.query.mode = 'none';
-    }
-    this.replaceRoute();
+  public get title() {
+    return this.selectedItem.name;
+  }
+
+  public get labels() {
+    return getLabels(
+      this.$store.state.appDataStore.temporalitySelected,
+      this.selectedItem?.navIndex
+    );
+  }
+
+  public get labelDisplay() {
+    return this.labels.map((label) => this.toDate(label));
+  }
+
+  public get chartData() {
+    const vals = getValues(this.selectedItem?.series || []);
+    const data = this.labels.map((label) => ({
+      x: label,
+      y: vals[label] || undefined,
+    }));
+    const color = this.selectedItem?.color;
+    return [{ label: this.chartLabel, data, color }];
   }
 
   toggleActive() {
     if (this.isActive3D) this.isActive3D = false;
     this.isActive = !this.isActive;
-    this.handleRouteChange();
   }
 
   toggleActive3D() {
     if (this.isActive) this.isActive = false;
     this.isActive3D = !this.isActive3D;
-    this.handleRouteChange();
   }
 
   full3D() {
@@ -285,35 +227,35 @@ class App extends Vue {
   toDate(date) {
     switch (this.$store.state.appDataStore.temporalitySelected.name) {
       case ITemporality.hour:
-        return moment(date).format('HH:mm');
+        return moment(date).format("HH:mm");
       case ITemporality.day:
-        return moment(date).format('HH[h]');
+        return moment(date).format("HH[h]");
       case ITemporality.week:
-        return moment(date).format('dd');
+        return moment(date).format("dd");
       case ITemporality.month:
-        return moment(date).format('D/M/YY');
+        return moment(date).format("D/M/YY");
       case ITemporality.year:
-        return moment(date).format('MMM');
+        return moment(date).format("MMM");
       case ITemporality.custom:
         const { begin, end } =
           this.$store.state.appDataStore.temporalitySelected.range;
         const duration = moment.duration(
-          moment(end, 'DD-MM-YYYY HH:mm:ss').diff(
-            moment(begin, 'DD-MM-YYYY HH:mm:ss')
+          moment(end, "DD-MM-YYYY HH:mm:ss").diff(
+            moment(begin, "DD-MM-YYYY HH:mm:ss")
           )
         );
-        console.log(moment(end, 'DD-MM-YYYY HH:mm:ss'), duration);
-        if (duration.asMonths() > 2) return moment(date).format('MMM');
-        if (duration.asDays() > 1) return moment(date).format('D/M/YY');
-        if (duration.asHours() > 1) return moment(date).format('HH[h]');
-        return moment(date).format('HH:mm');
+        console.log(moment(end, "DD-MM-YYYY HH:mm:ss"), duration);
+        if (duration.asMonths() > 2) return moment(date).format("MMM");
+        if (duration.asDays() > 1) return moment(date).format("D/M/YY");
+        if (duration.asHours() > 1) return moment(date).format("HH[h]");
+        return moment(date).format("HH:mm");
       default:
-        return moment(date).format('D/M/YY');
+        return moment(date).format("D/M/YY");
     }
   }
 
   toTooltipDate(date) {
-    return moment(date).format('DD/MM/YYYY HH:mm');
+    return moment(date).format("DD/MM/YYYY HH:mm");
   }
 
   async mounted() {
@@ -327,13 +269,6 @@ class App extends Vue {
       this.pageSate = PAGE_STATES.loading;
       this.listenSpritesEvent();
       this.pageSate = PAGE_STATES.loaded;
-
-      if (window.innerWidth < 900) {
-        this.isMobileDisplay = true;
-        this.mobileDisplayMode = 1;
-        this.isActive = true;
-        this.isActive3D = false;
-      }
     } catch (error) {
       this.pageSate = PAGE_STATES.error;
     }
@@ -346,90 +281,51 @@ class App extends Vue {
     });
   }
 
-  gestionBouton() {
-    this.mobileDisplayMode = (this.mobileDisplayMode += 1) % 2;
-    if (this.mobileDisplayMode == 0) {
-      this.isActive = false;
-      this.isActive3D = true;
-    }
-    if (this.mobileDisplayMode == 1) {
-      this.isActive = true;
-      this.isActive3D = false;
-    }
-    if (this.mobileDisplayMode == 2) {
-      this.isActive = true;
-      this.isActive3D = false;
-    }
-    this.resize();
-  }
-
-  // changeIcon() {
-  //   this.modefull = !this.modefull
-  // }
-
   applyURLParam(query) {
     console.log('APPLY', query);
 
     this.query.mode = query.mode;
     this.query.buildingId = query.buildingId;
     this.query.spaceSelectedId = query.spaceSelectedId;
-    this.query.spaceSelectedType = query.spaceSelectedType;
     this.query.name = query.name;
     this.query.app = query.app;
 
-    if (query.mode == '3d') {
+    if (query.mode == "3d") {
       this.isActive3D = true;
-    } else if (query.mode == 'data') {
+    } else if (query.mode == "data") {
       this.isActive = true;
     }
-    // console.warn(query.spaceSelectedId);
+    console.warn(query.spaceSelectedId);
 
     if (query.spaceSelectedId) {
       const item = {
         buildingId: query.buildingId,
         dynamicId: query.spaceSelectedId,
-        type: query.spaceSelectedType,
       };
       const button = {
-        title: 'charger',
-        icon: 'mdi-video-3d',
-        onclickEvent: 'OPEN_VIEWER',
-        isShownTypes: ['geographicFloor'],
+        title: "charger",
+        icon: "mdi-video-3d",
+        onclickEvent: "OPEN_VIEWER",
+        isShownTypes: ["geographicFloor"],
       };
       this.onActionClick({ button, item });
+
       const itemToSelect = {
         isOpen: false,
         loading: false,
         dynamicId: parseInt(query.spaceSelectedId),
         name: query.name,
         buildingId: query.buildingId,
-        type: query.spaceSelectedType,
+        parents: ["5932-6086-9e1a-18506478460"],
+        type: "geographicFloor",
+        staticId: "SpinalNode-6cd64ff8-a126-1aa3-80b7-f9d4fc5690bf-186df7cd2a5", //nan
       };
-      // this.$refs['space-selector'].getButton();
 
-      if (this.$refs['space-selector']) {
-        this.$refs['space-selector'].select(itemToSelect);
+      if (this.$refs["space-selector"]) {
+        this.$refs["space-selector"].select(itemToSelect);
       }
     }
     this.openSpaceSelector = false;
-  }
-
-  replaceRoute() {
-    window.parent.routerFontion.customReplace(
-      window.parent.router.path,
-      this.query
-    );
-  }
-  changeRoute() {
-    window.parent.routerFontion.customPush(
-      window.parent.router.path,
-      this.query
-    );
-  }
-
-  onSourceChange(newVal) {
-    this.chartTitle = newVal;
-    console.log();
   }
 
   public get selectedZone(): ISpaceSelectorItem {
@@ -437,16 +333,6 @@ class App extends Vue {
   }
 
   public set selectedZone(v: ISpaceSelectorItem) {
-    if (this.query.spaceSelectedId != v.dynamicId.toString()) {
-      this.query.name = v.name;
-      this.query.buildingId = v.buildingId;
-      this.query.spaceSelectedId = v.dynamicId.toString();
-      this.query.spaceSelectedType = v.type;
-      this.replaceRoute();
-    }
-
-    // if (v.type == "geographicFloor")
-    //   this.floor = this.query.spaceSelectedId
     this.$store.commit(MutationTypes.SET_SELECTED_ZONE, v);
   }
 
@@ -455,38 +341,34 @@ class App extends Vue {
   }
 
   public set temporalitySelected(v: ISpaceSelectorItem) {
-    console.log('temporalitySelected', v);
     this.$store.commit(MutationTypes.SET_TEMPORALITY, v);
   }
 
   async onSpaceSelectOpen(item?: ISpaceSelectorItem): Promise<IZoneItem[]> {
     switch (item?.type) {
       case undefined:
-        const buildingId = localStorage.getItem('idBuilding');
+        const buildingId = localStorage.getItem("idBuilding");
         const building = await this.$store.dispatch(
           ActionTypes.GET_BUILDING_BY_ID,
           { buildingId }
         );
-        const realBuilding = await this.$store.dispatch(
-          ActionTypes.GET_BOS_BUILDING,
-          { buildingId }
-        )
+
         return [
           {
-            name: realBuilding.name,
+            name: building.name,
             staticId: building.id,
             categories: [],
-            color: realBuilding.color,
-            dynamicId: realBuilding.dynamicId,
-            type: 'building',
+            color: "#35CAE5",
+            dynamicId: 0,
+            type: "building",
           },
         ];
-      case 'building':
+      case "building":
         return await this.$store.dispatch(ActionTypes.GET_FLOORS, {
           buildingId: item.staticId,
           patrimoineId: item.patrimoineId,
         });
-      case 'geographicFloor':
+      case "geographicFloor":
         return await this.$store.dispatch(ActionTypes.GET_ROOMS, {
           floorId: item.dynamicId,
           buildingId: item.buildingId,
@@ -512,26 +394,52 @@ class App extends Vue {
           parents: [],
           drawLink: [],
           haveChildren: false,
-          type: 'time',
+          type: "time",
         }));
 
       default:
         return [];
     }
+
+    // if (item) {
+    //   if (item.name == 'Journée') {
+    //     this.selectedTime.next = 'Jour suivant';
+    //     this.selectedTime.prev = 'Jour précédent';
+    //   }
+    //   if (item.name == 'Semaine') {
+    //     this.selectedTime.next = 'Semaine suivante';
+    //     this.selectedTime.prev = 'Semaine précédente';
+    //   }
+    //   if (item.name == 'Mois') {
+    //     this.selectedTime.next = 'Mois suivant';
+    //     this.selectedTime.prev = 'Mois précédent';
+    //   }
+    //   else if (item.name == 'Trimestre') {
+    //     this.selectedTime.next = 'Trimestre suivant';
+    //     this.selectedTime.prev = 'Trimestre précédent';
+    //   }
+    //   else if (item.name == 'Année') {
+    //     this.selectedTime.next = 'Année suivante';
+    //     this.selectedTime.prev = 'Année précédente';
+    //   }
+    //   return [];
   }
 
-  resize() {
-    setTimeout(() => {
-      window.dispatchEvent(new Event('resize'));
-    }, 1);
-  }
   onGoBack() {
-    const parent = this.$refs['space-selector'].getParentOfSelected();
+    const parent = this.$refs["space-selector"].getParentOfSelected();
     if (parent) this.selectedZone = parent;
   }
 
+  async onDataViewClicked(item: TGeoItem | TGeoItem[]) {
+    console.log("test ???", item);
+
+    if (!item) return;
+    this.$store.commit(MutationTypes.SET_ITEM_SELECTED, item);
+    this.$store.dispatch(ActionTypes.SELECT_SPRITES, [item.dynamicId]);
+    this.$store.dispatch(ActionTypes.SELECT_ITEMS, item);
+  }
+
   onActionClick({ button, item }) {
-    console.log('onActionClick', button, item);
     const data = {
       buildingId: item.buildingId,
       staticId: item.staticId,
@@ -550,7 +458,7 @@ class App extends Vue {
           item: data,
         });
         break;
-      case 'OPEN_VIEWER_PLUS':
+      case "OPEN_VIEWER_PLUS":
         this.$store.dispatch(ActionTypes.OPEN_VIEWER, {
           onlyThisModel: false,
           config: this.config,
@@ -568,22 +476,11 @@ class App extends Vue {
     emitterHandler.on(VIEWER_SPRITE_CLICK, (result: any) => {
       this.$store.commit(MutationTypes.SET_ITEM_SELECTED, result.node);
       if (result.node.dynamicId) {
-        const a = document.createElement('a');
-        a.setAttribute('href', `#${result.node.dynamicId}`);
+        const a = document.createElement("a");
+        a.setAttribute("href", `#${result.node.dynamicId}`);
         a.click();
       }
     });
-  }
-
-  @Watch('selectedChartItems', { deep: true })
-  async watchSelectedChartItems(newVal, oldVal) {
-    //this.updateChartData();
-    if (newVal.length >= oldVal.length) {
-      this.isActive = true;
-    }
-    if (newVal.length == 0) {
-      this.isActive = false;
-    }
   }
 
   public get displayedData() {
@@ -616,28 +513,9 @@ class App extends Vue {
 export default App;
 </script>
 <style scoped lang="scss">
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-insights2/src/App.vue
 .app {
   width: 100%;
   height: 100%;
-========
-::v-deep .card-colored {
-  background-color: #14202c !important;
-  border-radius: 10px !important;
-}
-
-.app {
-  width: 100%;
-  height: 100%;
-
-  @media (min-width: 970px) {
-    .hide {
-      display: none;
-      visibility: hidden;
-    }
-  }
-
->>>>>>>> origin/bos-microapp:micro-apps/spinal-app-viewer-insight/src/App.vue
   $selectorHeight: 60px;
   overflow: hidden;
 
@@ -660,7 +538,6 @@ export default App;
     .DButton {
       width: 60px;
       height: 60px;
-      transform: translate(-50px, 0px);
     }
 
     @media (max-width: 960px) {
@@ -677,7 +554,6 @@ export default App;
       height: $selectorHeight;
     }
 
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-insights2/src/App.vue
     @media (max-width: 970px) {
       .temporality {
       position: absolute;
@@ -685,19 +561,6 @@ export default App;
       top: 75px;
       height: $selectorHeight;
     }
-========
-    @media (max-width: 500px) {
-      .temporality {
-        top: 60px;
-        height: 20px;
-        right: 0px;
-        position: absolute;
-      }
-
-      .DButton {
-        transform: translate(0, 0);
-      }
->>>>>>>> origin/bos-microapp:micro-apps/spinal-app-viewer-insight/src/App.vue
     }
 
     .space {
@@ -768,21 +631,13 @@ export default App;
       }
     }
 
-    @media (max-width: 960px) {
-      .active {
-        height: 83vh;
-      }
-
-      .inactive {
-        height: 83vh !important;
-      }
-    }
     .inactive {
       // display: none;
       position: absolute;
       width: 0%;
       height: 92%;
       right: 0px;
+      transition: 0.1;
     }
 
     .active3D {

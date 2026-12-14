@@ -42,26 +42,12 @@ export enum MutationTypes {
 	REMOVE_VIEWER_LOADED = "REMOVE_VIEWER_LOADED",
 	SET_ITEM_SELECTED = "SET_ITEM_SELECTED",
 	SET_DATA = "SET_DATA",
-<<<<<<<< HEAD:micro-apps/spinal-pam-viewer-network/src/services/store/appDataStore/mutations.ts
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/services/store/appDataStore/mutations.ts
-	SET_LOADED = 'SET_LOADED',
-	SET_DATA_ROOM = 'SET_DATA_ROOM',
-	SET_ROOM_REF = 'SET_ROOM_REF',
-	SET_PILOTABLE = 'SET_PILOTABLE',
-	SET_TELECOMMAND_TYPE = "SET_TELECOMMAND_TYPE"
-========
-========
->>>>>>>> origin/abraham:micro-apps/spinal-twin-network/src/services/store/appDataStore/mutations.ts
 	RESET_DATA = "RESET_DATA",
 	ADD_SELECTED_EQUIPEMENT = "ADD_SELECTED_EQUIPEMENT",
 	REMOVE_SELECTED_EQUIPEMENT = "REMOVE_SELECTED_EQUIPEMENT",
 	RESET_EQUIPEMENT = "RESET_EQUIPEMENT",
-<<<<<<<< HEAD:micro-apps/spinal-pam-viewer-network/src/services/store/appDataStore/mutations.ts
->>>>>>>> origin/Alaeddine:micro-apps/spinal-pam-viewer-network/src/services/store/appDataStore/mutations.ts
-========
 	SET_HARDWARE_EQUIPEMENT_COLOR = "SET_HARDWARE_EQUIPEMENT_COLOR",
 	SET_HARDWER_COLOR = "SET_HARDWER_COLOR",
->>>>>>>> origin/abraham:micro-apps/spinal-twin-network/src/services/store/appDataStore/mutations.ts
 }
 
 export type MutationsAppData<S = StateAppData> = {
@@ -75,27 +61,13 @@ export type MutationsAppData<S = StateAppData> = {
 	[MutationTypes.REMOVE_VIEWER_LOADED](state: StateAppData, payload: { id: string }): void;
 	[MutationTypes.SET_ITEM_SELECTED](state: StateAppData, item): void;
 	[MutationTypes.SET_DATA](state: StateAppData, data: INodeItemTree[]): void;
-<<<<<<<< HEAD:micro-apps/spinal-pam-viewer-network/src/services/store/appDataStore/mutations.ts
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/services/store/appDataStore/mutations.ts
-	[MutationTypes.SET_DATA_ROOM](state: StateAppData, data: INodeItemTree[]): void;
-	[MutationTypes.SET_ROOM_REF](state: StateAppData, data: any): void;
-	[MutationTypes.SET_PILOTABLE](state: StateAppData, data: any): void;
-	[MutationTypes.SET_TELECOMMAND_TYPE](state: StateAppData, data: any): void;
-
-========
-========
->>>>>>>> origin/abraham:micro-apps/spinal-twin-network/src/services/store/appDataStore/mutations.ts
 	[MutationTypes.RESET_DATA](state: StateAppData): void;
 	[MutationTypes.ADD_SELECTED_EQUIPEMENT](state: StateAppData, id: number): void;
 	[MutationTypes.REMOVE_SELECTED_EQUIPEMENT](state: StateAppData, id: number): void;
 	[MutationTypes.RESET_EQUIPEMENT](state: StateAppData): void;
-<<<<<<<< HEAD:micro-apps/spinal-pam-viewer-network/src/services/store/appDataStore/mutations.ts
->>>>>>>> origin/Alaeddine:micro-apps/spinal-pam-viewer-network/src/services/store/appDataStore/mutations.ts
-========
 	[MutationTypes.SET_HARDWARE_EQUIPEMENT_COLOR](state: StateAppData, payload: { contextId: number; color: string }): void;
 	[MutationTypes.SET_HARDWER_COLOR](state: StateAppData, payload: { contextId: number; color: string }): void;
 	
->>>>>>>> origin/abraham:micro-apps/spinal-twin-network/src/services/store/appDataStore/mutations.ts
 };
 
 export const mutations: MutationTree<StateAppData> & MutationsAppData = {
@@ -143,24 +115,6 @@ export const mutations: MutationTree<StateAppData> & MutationsAppData = {
 	[MutationTypes.SET_DATA](state: StateAppData, data: INodeItemTree[]): void {
 		state.data = data;
 	},
-<<<<<<<< HEAD:micro-apps/spinal-pam-viewer-network/src/services/store/appDataStore/mutations.ts
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/services/store/appDataStore/mutations.ts
-
-	[MutationTypes.SET_LOADED](state: StateAppData, data: Number): void {
-		console.error('loaded');
-		state.loadedinformation = data;
-		console.log(state.loadedinformation );
-		
-	},
-
-	[MutationTypes.SET_DATA_ROOM](state: StateAppData, data: any): void {
-		state.roomData = data;
-	},
-	[MutationTypes.SET_ROOM_REF](state: StateAppData, data: any): void {
-		state.roomRef = data;
-========
-========
->>>>>>>> origin/abraham:micro-apps/spinal-twin-network/src/services/store/appDataStore/mutations.ts
 	[MutationTypes.RESET_DATA](state: StateAppData): void {
 		state.data = [];
 		// console.log("RESET_DATA", state.data);
@@ -179,16 +133,6 @@ export const mutations: MutationTree<StateAppData> & MutationsAppData = {
 	//Clean selected equipement
 	[MutationTypes.RESET_EQUIPEMENT](state: StateAppData): void {
 		state.selectedEquipements = [];
-<<<<<<<< HEAD:micro-apps/spinal-pam-viewer-network/src/services/store/appDataStore/mutations.ts
->>>>>>>> origin/Alaeddine:micro-apps/spinal-pam-viewer-network/src/services/store/appDataStore/mutations.ts
-	},
-	[MutationTypes.SET_PILOTABLE](state: StateAppData, data: any): void {
-		state.iscontrolable = data;
-	},
-	[MutationTypes.SET_TELECOMMAND_TYPE](state: StateAppData, data: any): void {
-		state.telecommandeType = data;
-	},
-========
 	},
 
 	[MutationTypes.SET_HARDWARE_EQUIPEMENT_COLOR](state: StateAppData, { contextId, color }: { contextId: number; color: string }): void {
@@ -206,5 +150,4 @@ export const mutations: MutationTree<StateAppData> & MutationsAppData = {
 			state.hardwareColor.set(contextId, color);
 		}
 	}
->>>>>>>> origin/abraham:micro-apps/spinal-twin-network/src/services/store/appDataStore/mutations.ts
 };

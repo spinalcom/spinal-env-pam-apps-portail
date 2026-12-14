@@ -32,17 +32,8 @@ export interface IConfig {
     equipments: "all" | "groupItem" | "none";
   };
   sprites: boolean;
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-tickets2/src/interfaces/IConfig.ts
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-tickets2/src/interfaces/IConfig.ts
-  temporality: ITemporality[];
-  workflowList: String[];
-========
-  statusClignote: boolean;
-  // temporality: ITemporality[];
-========
   statusClignote: boolean;
   temporality: ITemporality[];
->>>>>>>> origin/abraham:micro-apps/spinal-twin-network/src/interfaces/IConfig.ts
   source: ISource | ISource[];
   imageMapping?: { [key: string]: string };
   typologiesSource: { context: string; category: string };
@@ -54,10 +45,6 @@ export interface ISource {
   type: "controlPoint" | "endpoint" | "attribute";
   objectType: "equipments" | "rooms";
   neededValue?: string;
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-tickets2/src/interfaces/IConfig.ts
->>>>>>>> origin/Alaeddine:micro-apps/spinal-pam-viewer-network/src/interfaces/IConfig.ts
-========
->>>>>>>> origin/abraham:micro-apps/spinal-twin-network/src/interfaces/IConfig.ts
 }
 
 export const enum ITemporality {

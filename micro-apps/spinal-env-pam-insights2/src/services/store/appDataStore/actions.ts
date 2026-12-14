@@ -34,18 +34,12 @@ import {
   getFloors,
   getRooms,
   getRoomsRefMultiple,
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-insights2/src/services/store/appDataStore/actions.ts
-  getBuilding
-========
-  getBuilding,
-  getBuildingInfo
->>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-insight/src/services/store/appDataStore/actions.ts
 } from "../../spinalAPI/GeographicContext/geographicContext";
 import type {
   IEquipmentItem,
   ISpaceSelectorItem,
   IZoneItem,
-} from "../../../../../../global-components/SpaceSelector";
+} from "../../../components/SpaceSelector";
 import { INodeItem } from "../../../interfaces/INodeItem";
 import { IViewInfoItemRes } from "../../spinalAPI/GeographicContext/getViewInfo";
 import {
@@ -59,190 +53,22 @@ import {
   getGroupsItems,
   getAllCategoriesTree,
 } from "../../spinalAPI/GeographicContext/groupsItems";
-import SpriteManager from "../../../../../../global-components/viewer/manager/spriteManager"
-import ViewerManager from "../../../../../../global-components/viewer/manager/viewerManager";
-// import SpriteManager from "../../../components/viewer/manager/spriteManager";
-// import ViewerManager from "../../../components/viewer/manager/viewerManager";
+import SpriteManager from "../../../components/viewer/manager/spriteManager";
+import ViewerManager from "../../../components/viewer/manager/viewerManager";
 import { IConfig } from "../../../interfaces/IConfig";
-import { getControlEndpointListMultiple, getSourceValue, updateEndpoint } from "../../spinalAPI/endpoints/getEndpoints";
+import { getSourceValue } from "../../spinalAPI/endpoints/getEndpoints";
 import {
   getItemsToRegroup,
   regroupByGeographicItem,
   regroupByGeograhicGroup,
 } from "./utils/regroupement";
 import { classifyItemByBimFileId } from "./utils/openViewer";
-import connectSocket from "../../websocket";
-import { getContextId } from "../../websocket/Current";
-import { subscribe } from "../../websocket/subscribe";
-
 
 const ApiIteratorStore: ApiIteratorStoreType &
   ApiIteratorStoreRecordStringType &
   ApiIteratorStoreRecordNumberType = {};
 
 export const actions = {
-async [ActionTypes.UPDATE_ENDPOINT]({commit, state}: any, {buildingId, formData, updateType} : {buildingId: string, formData: FormData, updateType: string} ) {
-      if(formData.has('allValue')) {
-        const value = formData.get('allValue');
-        const dynamicIdValue = formData.get('dynamicIds');
-        const dynamicIds = dynamicIdValue ? JSON.parse(dynamicIdValue as string) : [];
-        let updatePromise: any[]  = [];
-        dynamicIds.forEach(async (dynamicId: number) => {
-          try {
-            const res = await updateEndpoint(buildingId, dynamicId, value, updateType);
-            if(res.status === 200) {
-              updatePromise.push(
-                 {
-                  success: true,
-                  endpoint: res.data
-                 }
-              )
-            }
-          } catch (error) {
-            updatePromise.push(
-              {
-                success: false,
-                endpoint: null
-              }
-            )
-          }
-        })
-        const result = await Promise.all(updatePromise);
-        const allSuccess = result.every((el) => el.success === true);
-        if(allSuccess){
-          return {success: true, data: result};
-        }
-        else {
-          return {success: false, data: result};
-        }
-
-      } else {
-        
-            let updatePromise: any[]  = [];
-            for (let [key, value] of formData.entries()) {
-              try {
-                const res = await updateEndpoint(buildingId, parseInt(key), value, updateType);
-                if(res.status === 200) {
-                  updatePromise.push(
-                     {
-                      success: true,
-                      endpoint: res.data
-                     }
-                  )
-                }
-              } catch (error) {
-                updatePromise.push(
-                  {
-                    success: false,
-                    endpoint: null
-                  }
-                )
-                console.error(error);
-              }
-            }
-            const result = await Promise.all(updatePromise);
-            const allSuccess = result.every((el) => el.success === true);
-            if(allSuccess){
-              return {success: true, data: result};
-            }
-            else {
-              return {success: false, data: result};
-            }
-        
-      }
-},
-
-async [ActionTypes.GET_CONTROL_POINT_MULTIPLE]({commit, state}: any, {buildingId, dynamicIds,} : {buildingId: string, dynamicIds: number[]} ) {
-  const result: any[] = await getControlEndpointListMultiple(buildingId, dynamicIds);
-
-  return result;
-},
-
-async [ActionTypes.ENABLE_SOCKET]({dispatch ,commit, state, rootState}: any, {enable} : {enable: boolean} ) { 
-  commit(MutationTypes.SET_REAL_TIME, enable);
-  if(enable) {
-    // Vérifions si le socket est déjà connecté
-    if(!state.socket || !state.socket.connected) {
-      const socketInstance = connectSocket();
-      commit(MutationTypes.SET_SOCKET, socketInstance);
-
-      // Connexion au socket
-      socketInstance.connect();
-      console.log('socket connected');
-
-
-      //Récupération des nodeId pour la souscription au socket
-      let elementContext_alt: any[] = [];
-      const buildingId = localStorage.getItem('idBuilding');
-      const context = await getContextId(buildingId);
-      //context ID
-      const contextId = context[0].dynamicId;
-      if(rootState.appDataStore.data.length > 0) {
-          const children = rootState.appDataStore.data
-      children.map((item: any) => {
-          item.children.map((el: any) => {
-            const value = el.endpoint.dynamicId;
-            elementContext_alt.push(`${contextId}/${value}`);
-          })
-      })
-      commit(MutationTypes.SET_ELEMENT_CONTEXT, elementContext_alt); 
-        
-        const requestOption = {
-          subscribeChildren: true,
-          subscribeChildScope: 'tree_in_context',
-        }
-        const events = await subscribe(state.socket, state.elementContext, requestOption);
-        try{
-          for await (const event of events) {
-            state.socket.on(event.toString(), (data: any) => {
-              const value = {
-                dynamicId: data.data.node.dynamicId,
-                name: data.data.node.element.name,
-                value: data.data.node.element.currentValue,
-                unit: data.data.node.element.unit
-              }
-              console.log('value', value);
-              
-              const stateupdate = dispatch(ActionTypes.WEBSOCKET_CALLBACK, {data: value});
-              commit(MutationTypes.SET_ENDPOINT, stateupdate)
-
-            })
-          }
-        } catch (error) {
-
-        }
-
-      } {
-      
-  }
-  return true;
- }
- else {
-  // Déconnexion du socket
-    state.socket.disconnect();
-    console.log('socket disconnected');
-    return false;
- }
-}
-},
-
-
-async [ActionTypes.WEBSOCKET_CALLBACK]({commit, state, rootState}: any, {data} : {data: any} ) {
-
-
-  // on parcours le state pour voir si on a des données qui correspondent à celles reçues afin de les mettre à jour
-  state.data.forEach((el: any) => {
-    el.children.forEach((child: any) => { 
-        if(child.endpoint.dynamicId === data.dynamicId) {
-          child.endpoint.value = data.value;
-          rootState.appDataStore.reloadData = true;
-        }
-        
-    })
-  })
-  return state;
-},
-
   async [ActionTypes.GET_BUILDINGS](
     { commit, state }: AugmentedActionContextAppData,
     { patrimoineId, forceUpdate }
@@ -289,46 +115,6 @@ async [ActionTypes.WEBSOCKET_CALLBACK]({commit, state, rootState}: any, {data} :
     }
 
     const building = await ApiIteratorStore[ActionTypes.GET_BUILDING_BY_ID][
-      buildingId
-    ]!.next();
-    return building.value;
-  },
-
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-insights2/src/services/store/appDataStore/actions.ts
-========
-  async [ActionTypes.GET_BUILDING_INFO]({ commit }: AugmentedActionContextAppData, { buildingId }: { buildingId: string; }): Promise<any> {
-		const spinalAPI = SpinalAPI.getInstance();
-		try {
-			const result = await getBuildingInfo(buildingId);
-			return result;
-		} catch (error) {
-			console.error('Erreur lors de la récupération des objets de référence:', error);
-			throw error;
-		}
-	},
-
->>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-insight/src/services/store/appDataStore/actions.ts
-  async [ActionTypes.GET_BOS_BUILDING](
-    { commit, state }: AugmentedActionContextAppData,
-    { buildingId, forceUpdate }
-  ): Promise<IGetAllBuildingsRes> {
-    const spinalAPI = SpinalAPI.getInstance();
-    if (
-      typeof ApiIteratorStore[ActionTypes.GET_BOS_BUILDING] === "undefined"
-    ) {
-      ApiIteratorStore[ActionTypes.GET_BOS_BUILDING] = {};
-    }
-
-    if (
-      typeof ApiIteratorStore[ActionTypes.GET_BOS_BUILDING][buildingId] ===
-        "undefined" ||
-      forceUpdate === true
-    ) {
-      ApiIteratorStore[ActionTypes.GET_BOS_BUILDING][buildingId] =
-        spinalAPI.createIteratorCall(getBuilding, buildingId);
-    }
-
-    const building = await ApiIteratorStore[ActionTypes.GET_BOS_BUILDING][
       buildingId
     ]!.next();
     return building.value;
@@ -381,7 +167,6 @@ async [ActionTypes.WEBSOCKET_CALLBACK]({commit, state, rootState}: any, {data} :
     }
     const floors = await floorObjStore[id].next();
     commit(MutationTypes.SET_ROOMS, { id: id, items: floors.value });
-    console.log("GET_ROOMS: ", floors.value);
     return floors.value;
   },
 
@@ -431,7 +216,7 @@ async [ActionTypes.WEBSOCKET_CALLBACK]({commit, state, rootState}: any, {data} :
       ApiIteratorStore[ActionTypes.GET_GROUPS_ITEMS][buildingId] =
         spinalAPI.createIteratorCall(getGroupsItems, config, buildingId);
     }
-    
+
     const items = await ApiIteratorStore[ActionTypes.GET_GROUPS_ITEMS][
       buildingId
     ].next();
@@ -477,6 +262,7 @@ async [ActionTypes.WEBSOCKET_CALLBACK]({commit, state, rootState}: any, {data} :
     if (!itemsToRegroup || itemsToRegroup.length === 0) {
       return Object.assign([], [{ ...playload.item, children: [] }]);
     }
+
     await getSourceValue(
       playload.item.buildingId,
       itemsToRegroup,
@@ -515,7 +301,8 @@ async [ActionTypes.WEBSOCKET_CALLBACK]({commit, state, rootState}: any, {data} :
       context: regroupement.context,
     });
     const groups = Object.assign([], obj[regroupement.category] || []);
-    return regroupByGeograhicGroup(groups, itemsToRegroup); 
+
+    return regroupByGeograhicGroup(groups, itemsToRegroup);
   },
 
   ////////////////////////////////////////////////////////
@@ -527,38 +314,6 @@ async [ActionTypes.WEBSOCKET_CALLBACK]({commit, state, rootState}: any, {data} :
     playload: { onlyThisModel: boolean; config: IConfig; item: any }
   ): Promise<void> {
     try {
-      console.log("OPEN_VIEWER", playload);
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-insights2/src/services/store/appDataStore/actions.ts
-========
-      
->>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-insight/src/services/store/appDataStore/actions.ts
-      if(playload.item.type ==="building"){
-        const building = await dispatch(ActionTypes.GET_BOS_BUILDING, {
-          buildingId: playload.item.buildingId,
-          forceUpdate: false,
-        })
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-insights2/src/services/store/appDataStore/actions.ts
-        const body = {
-          dynamicId:[building.dynamicId],
-          roomRef: false,
-========
-
-        const body = {
-          dynamicId:[building.dynamicId],
-          roomRef: true,
->>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-insight/src/services/store/appDataStore/actions.ts
-          floorRef: true,
-          equipements: false,
-          dbIdsToAdd: [],
-        }
-        await ViewerManager.getInstance().loadInViewer(
-          playload.item,
-          playload.onlyThisModel,
-          body
-        );
-        return;
-
-      }
       const viewerInfo = playload.config.viewerInfo;
       const body = {
         dynamicId: [playload.item.dynamicId],
@@ -567,6 +322,7 @@ async [ActionTypes.WEBSOCKET_CALLBACK]({commit, state, rootState}: any, {data} :
         equipements: false,
         dbIdsToAdd: [],
       };
+
       if (viewerInfo.equipments === "all") {
         body.equipements = true;
         body.dbIdsToAdd = [];
@@ -576,14 +332,13 @@ async [ActionTypes.WEBSOCKET_CALLBACK]({commit, state, rootState}: any, {data} :
           config: playload.config,
           buildingId: playload.item.buildingId,
         });
-        playload.item.type="geographicFloor"; //TODO: remove this line, we should fix groupItem bug in a better way
         body.dbIdsToAdd = classifyItemByBimFileId(
           map,
           playload.item.dynamicId,
           playload.item.type
         );
       }
-    
+
       await ViewerManager.getInstance().loadInViewer(
         playload.item,
         playload.onlyThisModel,
@@ -630,13 +385,8 @@ async [ActionTypes.WEBSOCKET_CALLBACK]({commit, state, rootState}: any, {data} :
     { commit, dispatch, state },
     { items, buildingId }: any
   ) {
-    console.log('color items loaded')
     return ViewerManager.getInstance().colorItems(items, buildingId);
   },
-
-  
-
-
 
   [ActionTypes.ADD_SPRITES](
     { commit, dispatch, state },
@@ -644,35 +394,11 @@ async [ActionTypes.WEBSOCKET_CALLBACK]({commit, state, rootState}: any, {data} :
   ) {
     return ViewerManager.getInstance().addSprites(items, buildingId);
   },
-  
+
   [ActionTypes.ADD_COMPONENT_AS_SPRITES](
     { commit, dispatch, state },
     { items, buildingId, component }: any
   ) {
-    console.log("ADD_SPRITES", items, buildingId);    
-    // console.log({
-    //   MESSAGE: 'COUCOU',
-    //   ITEMS: items,
-    //   BUILDING_ID: buildingId,
-    //   COMPONENT: component,
-    // })
-    return ViewerManager.getInstance().addComponentAsSprites(
-      items,
-      buildingId,
-      component
-    );
-  },
-  [ActionTypes.ADD_CURRENT_CARD](
-    { commit, dispatch, state },
-    { items, buildingId, component }: any
-  ) {
-    console.log("ADD_SPRITES", items, buildingId);    
-    // console.log({
-    //   MESSAGE: 'COUCOU',
-    //   ITEMS: items,
-    //   BUILDING_ID: buildingId,
-    //   COMPONENT: component,
-    // })
     return ViewerManager.getInstance().addComponentAsSprites(
       items,
       buildingId,
@@ -687,30 +413,6 @@ async [ActionTypes.WEBSOCKET_CALLBACK]({commit, state, rootState}: any, {data} :
     { commit, dispatch, state },
     dynamicIds: Array<number>
   ) {
-    console.log("SELECT_SPRITES", dynamicIds);
     return SpriteManager.getInstance().selectSprites(dynamicIds);
   },
-
-  [ActionTypes.UPDATE_SELECTED_CHART_ITEMS](
-    { commit, dispatch, state },
-    item: any
-  ) {
-    const foundItem = state.selectedChartItems.find((el) => {
-      return el.dynamicId === item.dynamicId;
-    });
-
-    if (foundItem) {
-      commit(MutationTypes.REMOVE_CHART_ITEM, item);
-    } else {
-      commit(MutationTypes.ADD_CHART_ITEM, item);
-    }
-  },
-
-  [ActionTypes.SET_ENDPOINT](
-    { commit, dispatch, state },
-    children: any[]
-  ) {
-    return commit(MutationTypes.SET_ENDPOINT, children);
-  }
-
 };

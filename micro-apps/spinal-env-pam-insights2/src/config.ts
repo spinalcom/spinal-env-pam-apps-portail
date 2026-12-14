@@ -25,41 +25,39 @@
 import { IConfig, ITemporality, calculTypes } from "./interfaces/IConfig";
 
 export const config: IConfig = {
-  viewButtons: "base",
-  // entryPoint: { context: "Gestion des équipements", category: "Typologie", group: "CVC" },
+  // entryPoint: { context: "Contexte équipement capteur", category: "Ubigreen", group: "All" },
+  // source: { name: "Ubigreen", profileName: "Ubigreen", type: "controlPoint", objectType: "equipments", unit : "" },
+  // entryPoint: {
+  // 	context: "Intégration équipements communicants",
+  // 	category: "Multicapteurs",
+  // 	group: "Avec convention de nommage",
+  // },
   // source: [{
-  // 	name: "Maintenance CVC",
-  // 	profileName: "Control point",
+  // 	name: "Température",
+  // 	profileName: "KPI",
   // 	type: "controlPoint",
   // 	objectType: "equipments",
-  // 	unit: "",
-  //   legend: {
-  //           min: { value: 0, color: "#24CBD9" },
-  //           median: { value: 50, color: "#2077CE" },
-  //           max: { value: 100, color: "#112C9D" },
-  //         },
+  // 	unit: "°C",
   // }],
-  // regroupement: [
-  //     {
-  //       context: "Gestion des équipements",
-  //       category: "Typologie"
-  //     }
-  //   ],
 
-
+  /*entryPoint: {
+    context: "integration juin 2022",
+    category: "generation hardware context",
+    group: "valid items",
+  },*/
 
   // Config DEI
+  /*
   entryPoint: {
-    context: "Gestion des espaces",
+    context: "Gestion des équipements",
     category: "Typologie",
-    group: "Bureaux",
+    group: "Multicapteurs",
   },
   source: [
     {
-      name: "Taux d'occupation",
-      profileName: "Occupation",
+      name: "Température",
+      profileName: "Multicapteurs",
       type: "controlPoint",
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-insights2/src/config.ts
       objectType: "equipments",
       unit: "°C",
       legend: {
@@ -143,71 +141,10 @@ export const config: IConfig = {
     // },
   ],
   regroupement: ["rooms", "floors"],
-========
-      objectType: "rooms",
-      unit: "%",
-      legend: {
-        min: { value: 0, color: "#24CBD9" },
-        median: { value: 50, color: "#2077CE" },
-        max: { value: 100, color: "#112C9D" },
-      },
-    },
-    {
-      name: "Présence",
-      profileName: "Occupation",
-      type: "controlPoint",
-      objectType: "rooms",
-      unit: "",
-      legend: {
-        min: { value: 0, color: "#00FF00" },
-        median: { value: 0.5, color: "#FFFF00" },
-        max: { value: 1, color: "#FF0000" },
-      },
-    },
-    {
-      name: "Nombre de personnes",
-      profileName: "Occupation",
-      type: "controlPoint",
-      objectType: "rooms",
-      unit: "",
-      legend: {
-        min: { value: 0, color: "#00FF00" },
-        median: { value: 10, color: "#FFFF00" },
-        max: { value: 20, color: "#FF0000" },
-      },
-    }
-  ],
-  regroupement: [
-    {
-      context: "Gestion des espaces",
-      category: "Typologie"
-    },
-    {	
-      context: "Gestion des espaces",
-      category: "Affectation par entreprise"
-    },
-    {
-      context: "Gestion des espaces",
-      category: "Gestion des locations"
-    },
-    {
-      context: "Gestion des espaces",
-      category: "Affectation par service"
-    }
-  ],
->>>>>>>> origin/bos-microapp:micro-apps/spinal-app-viewer-insight/src/config.ts
 
+  // FIN Config Gienah
 
-
-
-
-
-  // FIN Config DEI
-
-
-
-
-
+  viewButtons: "base",
   title: "Insights sur les multicapteurs",
   calculs: [
     calculTypes.Maximum,

@@ -22,14 +22,17 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-import { getAecModelData } from './getAecModelData';
-import { getGlobalOffset } from './getGlobalOffset';
-import { getAPINormalisePath } from "./getAPINormalisePath";
+import { getAecModelData } from "./getAecModelData";
+import { getGlobalOffset } from "./getGlobalOffset";
 
-export async function addOffsetFromAEC(aecPath: string, viewer: Autodesk.Viewing.Viewer3D, buildingId: string): Promise<THREE.Vector3> {
+export async function addOffsetFromAEC(
+  aecPath: string,
+  viewer: Autodesk.Viewing.Viewer3D,
+  buildingId: string
+): Promise<THREE.Vector3> {
   const globalOffset = await getGlobalOffset(viewer, buildingId);
-  const path = getAPINormalisePath(aecPath, buildingId)
-  const aecModelData = await getAecModelData(path);  // recuperer l'aecData de la première maquette de la scene 1 (scene par default)
+  const aecModelData = await getAecModelData(aecPath); // recuperer l'aecData de la première maquette de la scene 1 (scene par default)
+
   if (aecModelData) {
     const tf = aecModelData && aecModelData.refPointTransformation;
     const refPoint = tf ? { x: tf[9], y: tf[10], z: 0 } : { x: 0, y: 0, z: 0 };
@@ -41,6 +44,8 @@ export async function addOffsetFromAEC(aecPath: string, viewer: Autodesk.Viewing
       // @ts-ignore
       return new THREE.Vector3().copy(refPoint);
     }
+
+    console.log("hello", distSqr, globalOffset, refPoint);
   }
 
   return globalOffset;

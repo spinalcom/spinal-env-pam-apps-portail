@@ -26,13 +26,12 @@ import type {
   IEquipmentItem,
   IZoneItem,
   ISpaceSelectorItem,
-} from "../../../../../../global-components/SpaceSelector";
+} from "../../../components/SpaceSelector";
 import type { IGetAllBuildingsRes } from "../../../interfaces/IGetAllBuildingsRes";
 import { IViewInfoItemRes } from "../../../services/spinalAPI/GeographicContext/getViewInfo";
 import type { MutationTree } from "vuex";
 import type { StateAppData } from "./state";
 import { INodeItemTree } from "../../../interfaces/INodeItem";
-import { getContextId, getCurrentData } from "../../websocket/Current";
 
 export enum MutationTypes {
   SET_BUILDINGS = "SET_BUILDINGS",
@@ -46,16 +45,6 @@ export enum MutationTypes {
   REMOVE_VIEWER_LOADED = "REMOVE_VIEWER_LOADED",
   SET_ITEM_SELECTED = "SET_ITEM_SELECTED",
   SET_DATA = "SET_DATA",
-  ADD_CHART_ITEM = "ADD_ITEM",
-  REMOVE_CHART_ITEM = "REMOVE_ITEM",
-  UPDATE_CHART_ITEM = "UPDATE_ITEM",
-  SET_SOURCE = "SET_SOURCE",
-  SET_T_INDEX= "SET_T_INDEX",
-  SET_ENDPOINT = "SET_ENDPOINT",
-  SET_SOCKET = "SET_SOCKET",
-  SET_SUBSCRIBED = "SET_SUBSCRIBED",
-  SET_REAL_TIME_DATA = "SET_REAL_TIME_DATA",
-  SET_ENABLERELOAD = "SET_ENABLERELOAD",
 }
 
 export type MutationsAppData<S = StateAppData> = {
@@ -87,11 +76,6 @@ export type MutationsAppData<S = StateAppData> = {
   ): void;
   [MutationTypes.SET_ITEM_SELECTED](state: StateAppData, item): void;
   [MutationTypes.SET_DATA](state: StateAppData, data: INodeItemTree[]): void;
-  [MutationTypes.SET_ENDPOINT](state: StateAppData, children: any[]): void;
-  [MutationTypes.SET_SOCKET](state: StateAppData, socket: any): void;
-  [MutationTypes.SET_SUBSCRIBED](state: StateAppData, subscribed: boolean): void;
-  [MutationTypes.SET_REAL_TIME_DATA](state: StateAppData, data: any[]): void;
-  [MutationTypes.SET_ENABLERELOAD](state: StateAppData, enablereload: boolean): void;
 };
 
 export const mutations: MutationTree<StateAppData> & MutationsAppData = {
@@ -157,40 +141,7 @@ export const mutations: MutationTree<StateAppData> & MutationsAppData = {
     state.itemSelected = item;
   },
 
-  [MutationTypes.ADD_CHART_ITEM](state: StateAppData, item): void {
-    state.selectedChartItems.push(item);
-  },
-
-  [MutationTypes.REMOVE_CHART_ITEM](state: StateAppData, item): void {
-    state.selectedChartItems = state.selectedChartItems.filter(
-      (selectedItem) => selectedItem.dynamicId !== item.dynamicId
-    );
-  },
-  [MutationTypes.SET_T_INDEX](state: StateAppData, index: number): void {
-    state.t_index = index;
-  },
   [MutationTypes.SET_DATA](state: StateAppData, data: INodeItemTree[]): void {
     state.data = data;
   },
-
-  [MutationTypes.SET_SOURCE](state: StateAppData, source): void {
-    state.selectedSource = source;
-  },
-  [MutationTypes.SET_ENDPOINT]: async function (state: StateAppData, children): Promise<void> {
-  
-  },
-  [MutationTypes.SET_SOCKET](state: StateAppData, socket): void {
-    state.socket = socket;
-  },
-  [MutationTypes.SET_SUBSCRIBED](state: StateAppData, subscribed): void {
-    state.subscribed = subscribed;
-  },
-  [MutationTypes.SET_REAL_TIME_DATA](state: StateAppData, data): void {
-    state.realTimeData = data;
-  },
-  [MutationTypes.SET_ENABLERELOAD](state: StateAppData, enablereload: boolean): void {
-    state.enablereload = enablereload;
-  },
- 
-
 };

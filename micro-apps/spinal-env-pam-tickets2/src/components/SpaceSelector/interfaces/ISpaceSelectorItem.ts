@@ -27,7 +27,7 @@ export interface ISpaceSelectorItem extends IZoneItem {
   level: number;
   isOpen: boolean;
   loading?: boolean;
-  platformId: string;
+  buildingId: string;
   patrimoineId: string;
   parents: string[];
   isLastInGrp: boolean;

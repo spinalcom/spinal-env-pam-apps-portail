@@ -141,7 +141,7 @@ export default {
   font-family: "Charlevoix Pro";
   font-style: normal;
   font-weight: 700;
-  font-size: 0.875em;
+  font-size: 14px;
   line-height: 100%;
   /* or 20px */
 

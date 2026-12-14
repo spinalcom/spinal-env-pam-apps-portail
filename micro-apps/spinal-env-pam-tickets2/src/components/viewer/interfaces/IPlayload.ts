@@ -22,17 +22,20 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-import { IConfig, ITemporality } from "./interfaces/IConfig";
+import Vue from "vue";
 
-export const config: IConfig = {
-	// entryPoint: { context: "Espace Cardiweb", category: "isMeetingRoom", group: "Yes" },
-	// entryPoint: {
-	// 	context: "Gestion des espaces",
-	// 	category: "Typologie",
-	// 	group: "Bureaux",
-	// },
-	viewButtons: "base",
-	sprites: true,
-	viewerInfo: { roomRef: true, floorRef: true, equipments: "none" },
-	temporality: [ITemporality.currentValue, ITemporality.hour, ITemporality.day, ITemporality.week, ITemporality.month, ITemporality.year],
-};
+export interface IPlayload {
+	id: string;
+	staticId: string;
+	buildingId: string;
+	floorId: string;
+	roomId?: string;
+	patrimoineId?: string;
+	dynamicId: number;
+	displayValue?: string | number;
+	color?: string;
+}
+
+export interface IPlayloadWithComponent extends IPlayload {
+	component?: Vue;
+}

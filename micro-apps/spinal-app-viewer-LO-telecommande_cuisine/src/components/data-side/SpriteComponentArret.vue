@@ -1,8 +1,4 @@
 <template>
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/components/data-side/SpriteComponent2.vue
-  <div style="position: relative;width: 100px;height: 100px;font-size: 60px;display: flex ; justify-content: center;align-items: center;color: blue;">
-    <span  class="mdi mdi-map-marker"></span>
-========
   <div v-if="data.active == true"
     style="font-weight: bold;background-color: white;border : 1px solid black;border-radius: 25px;position: relative;width: 20px;height: 20px;font-size: 25px;display: flex ; justify-content: center;align-items: center;color: black;">
     <div style="transform: translate(-0.4px, 0.6px);">X</div>
@@ -10,7 +6,6 @@
   <div v-else
     style="font-weight: bold;background-color: red;border : 1px solid black;border-radius: 25px;position: relative;width: 20px;height: 20px;font-size: 25px;display: flex ; justify-content: center;align-items: center;color: black;">
     <div style="transform: translate(-0.4px, 0.4px);">X</div>
->>>>>>>> origin/merge-viewer:micro-apps/spinal-app-viewer-LO-telecommande_cuisine/src/components/data-side/SpriteComponentArret.vue
   </div>
 </template>
 <script>

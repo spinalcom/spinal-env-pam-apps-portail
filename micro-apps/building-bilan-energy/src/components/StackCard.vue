@@ -15,7 +15,7 @@
       <v-icon v-if="lock" color="#14202C" :class="[d.lock ? 'display-star': '']" class="hide-star">mdi-lock</v-icon>
     </div>
 
-      <div class="d-flex flex-column justify-center stat-value" :style="[{ color: d.color }, {'font-size': (d.root ==true) ?'3em':'1.875em'}]">{{ shortNumberCall(d.value) }}</div>
+      <div class="d-flex flex-column justify-center stat-value" :style="[{ color: d.color }, {'font-size': (d.root ==true) ?'48px':'30px'}]">{{ shortNumberCall(d.value) }}</div>
       <div class="d-flex flex-column justify-center stat-text">
         <span> <span :style="{ color: d.color }">{{ d.unit }}</span> {{ d.title }}</span>
         <div v-if="d.subtitle === 'today'" class="stat-subtitle orange--text text-uppercase">
@@ -99,7 +99,7 @@ export default {
 
 .stat-value {
   font-family: "Charlevoix Pro";
-  font-size: 3em;
+  font-size: 48px;
   width: 36%;
   text-align: end;
   line-height: normal;
@@ -108,12 +108,12 @@ export default {
 }
 .stat-subtitle {
   font-family: "Charlevoix Pro";
-  font-size: 0.75em;
+  font-size: 12px;
   font-weight: bold;
   color: #FF7612 !important;
 }
 .stat-text {
-  font-size: 1em;
+  font-size: 16px;
   font-family: "Charlevoix Pro";
   width: 60%;
   color: #949da6;
@@ -122,7 +122,7 @@ export default {
 .card-title {
   letter-spacing: 1.1px !important;
   color: #000000DE !important;
-  font-size: 1.25em !important;
+  font-size: 20px !important;
 }
 
 .display-star {

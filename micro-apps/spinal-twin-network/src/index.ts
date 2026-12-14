@@ -21,7 +21,6 @@
  * with this file. If not, see
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
-import "@mdi/font/css/materialdesignicons.css";
 
 import "./polyfills";
 import { SpinalAPI } from "./services/spinalAPI/SpinalAPI";

@@ -22,10 +22,6 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-tickets2/src/components/viewer/requests/BIM/sceneDefault.ts
-
-========
->>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-comissioning-v1/src/services/store/appDataStore/utils/defaultZoneSelected.ts
 export function defaultZoneSelected(): ISpaceSelectorItem {
   return {
     buildingId: '',

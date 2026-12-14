@@ -25,13 +25,10 @@
 import { ActionTypes } from "./vuexStoreTypes";
 
 export interface IConfig {
-	entryPoint: EntryPoint;
 	viewButtons: "base" | "advanced";
 	viewerInfo: { roomRef: boolean; floorRef: boolean; equipments: "all" | "groupItem" | "none" };
-	viewerInfoBuilding: { roomRef: boolean; floorRef: boolean; equipments: "all" | "groupItem" | "none" };
 	sprites: boolean;
 	temporality: ITemporality[];
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/interfaces/IConfig.ts
 	application?: IApplication[];
 	inventory: string;
 	tabletteId: Number;
@@ -42,19 +39,15 @@ export interface IConfig {
 	floor: { profileNameControlePts: string, profileNameAttribut: string }
 	room: { profileNameControlePts: string, profileNameAttribut: string }
 	equipement: { profileNameControlePts: string, profileNameAttribut: string }
-========
->>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-comissioning-v1/src/interfaces/IConfig.ts
 }
 
 export const enum ITemporality {
 	currentValue = "Valeur courante",
-	hour = "Heure",
-	day = "Journée",
+	day = "journée",
 	week = "Semaine",
 	month = "Mois",
 	year = "Année",
 }
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/interfaces/IConfig.ts
 
 export interface IApplication {
 	name: string;
@@ -64,6 +57,3 @@ export interface IApplication {
 	profileName?: string;
 	unit?: string
 }
-========
-export type EntryPoint = { context: string; group?: string; category?: string };
->>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-comissioning-v1/src/interfaces/IConfig.ts

@@ -28,7 +28,7 @@ import type {
   IZoneItem,
   IEquipmentItem,
   IRefItem,
-} from "../../../../../../global-components/SpaceSelector/interfaces/IBuildingItem";
+} from "../../../components/SpaceSelector/interfaces/IBuildingItem";
 
 export async function getBuilding(platformId: string) {
   const spinalAPI = SpinalAPI.getInstance();
@@ -46,7 +46,6 @@ export async function getFloors(
   buildingId: string
 ): Promise<IZoneItem[]> {
   const spinalAPI = SpinalAPI.getInstance();
-  console.log("getFloors", "patrimoineId",patrimoineId,"buildingId", buildingId);
   const url = spinalAPI.createUrlWithPlatformId(
     buildingId,
     "api/v1/floor/list"
@@ -57,14 +56,6 @@ export async function getFloors(
     return obj;
   });
   return res;
-}
-
-
-export async function getBuildingInfo(buildingId: string): Promise<IZoneItem[]> {
-  const spinalAPI = SpinalAPI.getInstance();
-  const url = spinalAPI.createUrlWithPlatformId(buildingId, `api/v1/building/read`);
-  let result = await spinalAPI.get<IZoneItem[]>(url);
-  return result.data;
 }
 
 export async function getRooms(

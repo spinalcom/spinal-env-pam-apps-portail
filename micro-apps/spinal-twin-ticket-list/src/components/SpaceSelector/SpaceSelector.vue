@@ -85,11 +85,7 @@ import type { IZoneItem } from "./interfaces/IBuildingItem";
 import type { ISpaceSelectorItem } from "./interfaces/ISpaceSelectorItem";
 import SpaceSelectorItem from "./SpaceSelectorItem.vue";
 import { convertZonesToISpaceSelectorItems } from "./convertZonesToISpaceSelectorItems";
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-network/src/components/SpaceSelector/SpaceSelector.vue
-import { ActionTypes } from "../../interfaces/vuexStoreTypes";
-========
 import { computed } from "vue";
->>>>>>>> origin/hassan-merge-viewer:micro-apps/spinal-twin-ticket-list/src/components/SpaceSelector/SpaceSelector.vue
 
 @Component({
   components: {
@@ -153,20 +149,18 @@ class SpaceSelector extends Vue {
           await this.openItem(item, idx);
         }
       } else {
-        if (Array.isArray(this.selectedZone.parents)) {
-          for (const parentId of this.selectedZone.parents) {
-            if (
-              parentId === item.staticId &&
-              (this.selectedZone.platformId === item.platformId ||
-                item.type === "patrimoine")
-            ) {
-              found = true;
-              if (!item.isOpen) {
-                await this.openItem(item, idx);
-                idx = 0;
-              }
-              break;
+        for (const parentId of this.selectedZone.parents) {
+          if (
+            parentId === item.staticId &&
+            (this.selectedZone.platformId === item.platformId ||
+              item.type === "patrimoine")
+          ) {
+            found = true;
+            if (!item.isOpen) {
+              await this.openItem(item, idx);
+              idx = 0;
             }
+            break;
           }
         }
         if (found === false) {

@@ -135,13 +135,10 @@ export async function getDefaultOrFirstScene(buildingId: string) {
 }
 
 
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-network/src/services/spinalAPI/GeographicContext/getViewInfo.ts
-========
 async function getFirstScene(spinalAPi: SpinalAPI, buildingId: string) {
   const sceneList = await getSceneList(spinalAPi, buildingId);
   return sceneList?.scenes[0];
 }
->>>>>>>> origin/Alaeddine:micro-apps/spinal-pam-viewer-network/src/components/viewer/requests/GeographicContext/getViewInfo.ts
 
 export function convertViewerInfoToObj(res: IViewInfoTmpRes[]) {
   return res.reduce((obj, item) => {

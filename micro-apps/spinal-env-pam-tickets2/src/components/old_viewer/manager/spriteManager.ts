@@ -66,22 +66,20 @@ export class SpriteManager {
 			this._viewableType = this.DataVizCore.ViewableType.SPRITE;
 		}
 
-		viewer.addEventListener(this.DataVizCore.MOUSE_CLICK, () =>{/*viewer.clearSelection();*/ this._onSpriteClicked.bind(this); });
+		viewer.addEventListener(this.DataVizCore.MOUSE_CLICK, this._onSpriteClicked.bind(this));
 		viewer.addEventListener(this.DataVizCore.MOUSE_HOVERING, this._onSpriteHovering.bind(this));
 	}
 
 	public async addComponentAsSprite(viewer: Autodesk.Viewing.Viewer3D, data: ISpriteData | ISpriteData[]) {
 		data = Array.isArray(data) ? data : [data];
-		// console.warn(data);
-		
+
 
 		for (const d of data) {
 			if (!d.component) continue;
+
 			const VueComponent = Vue.extend(d.component);
 			const vueInstance = new VueComponent({ propsData: d });
 			const label = new Autodesk.Edit3D.Label3D(viewer, d.position, "");
-			label.viewer.container.appendChild(label.container);
-			label.container.style.pointerEvents = "auto";
 			label.container.appendChild(vueInstance.$mount().$el);
 			this.label3Ds.push(
 				{

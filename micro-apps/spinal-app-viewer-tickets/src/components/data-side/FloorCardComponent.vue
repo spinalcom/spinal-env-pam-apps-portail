@@ -226,7 +226,6 @@ export default {
   computed: {
     // Check if the data contains multiple elements
     isCarousel() {
-      console.log("isCarousel");
       return Array.isArray(this.data.data) && this.data.data.length > 1;
     },
     isPositionFloor() {
@@ -245,16 +244,6 @@ export default {
     // Navigate to the next card in the carousel
     getCardStyle() {
       // const currentItem = this.data.data[this.currentIndex];
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-network/src/components/data-side/FloorCardComponent.vue
-      console.log("currentItem", this.data.withoutPosition);
-      if (this.data.withoutPosition) {
-        return {
-          position: 'absolute',
-          top: '20%',
-          left: '10%',
-          zIndex: '9999',
-        };
-========
       if (this.data.withoutPosition) {
         if (this.data.type === "geographicBuilding") {
           return {
@@ -280,7 +269,6 @@ export default {
             };
           };
         }
->>>>>>>> origin/Alaeddine:micro-apps/spinal-app-viewer-tickets/src/components/data-side/FloorCardComponent.vue
       } else {
         return {
           zIndex: '9999',
@@ -341,9 +329,6 @@ export default {
   async mounted() {
     // if (this.data.data.some(item => item.file_list && item.file_list.length > 0)) {
     // }
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-network/src/components/data-side/FloorCardComponent.vue
-    console.log("Mounted FloorComponent with data:", this.data);
-========
     if (this.data.selectedDynamicId) {
       const index = this.data.data.findIndex(item => item.dynamicId === this.data.selectedDynamicId);
       if (index !== -1) {
@@ -354,7 +339,6 @@ export default {
     } else if (this.data.data.length === 1) {
       this.selectedCard = this.data.data[0];
     }
->>>>>>>> origin/Alaeddine:micro-apps/spinal-app-viewer-tickets/src/components/data-side/FloorCardComponent.vue
     const images = {};
     for (const item of this.data.data) {
       if (item.file_list && item.file_list.length > 0) {

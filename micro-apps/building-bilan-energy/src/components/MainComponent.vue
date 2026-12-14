@@ -17,24 +17,16 @@
         @dayFilter="dayFilter"
         @toggle="toggle"
         :defaultSource="defaultSource"
-<<<<<<<< HEAD:micro-apps/building-bilan-energy/src/components/MainComponent.vue
       />
       <LoadingCard v-else style="width: 100%; height: 485px;"/>
-========
-        :loading="loading"
-        :calMonths="calMonths"
-      ></HeatCal>
-      <!-- <LoadingCard v-if="loading" style="width: 100%; height: 60%; position: absolute; "/> -->
->>>>>>>> origin/abraham:micro-apps/spinal-board-bilan-occupation/src/components/MainComponent.vue
       <div class="stat-heat">
         <div class="stats">
           <StatsCard v-if="calendar && calendar.d" :value="unit.shortName === '%' ? stat.value : stat.maxCapacity" :unit="unit.shortName" :title="stat.text"/>
-          <LoadingCard v-if="loading" style="width: 100%; height: 74px; position: absolute; top: 0;"/>
+          <LoadingCard v-else style="width: 100%; height: 74px;"/>
         </div>
-        <div class="heat" style="position: relative;">
-          <p v-if="!weekData" class="text-center">Aucune donnée</p>
+        <div class="heat">
           <HeatWeek v-if="weekData" :data="weekData" :unit="unit" :calculus="'MOYENNE'"/>
-          <LoadingCard v-if="loading" style="width: 100%; height: 100%; position: absolute; top: 0;"/>
+          <LoadingCard v-else style="height: 286px;"/>
         </div>
       </div>
     </div>
@@ -103,22 +95,7 @@ class App extends Vue {
 
   toggleSet = new Set();
 
-<<<<<<<< HEAD:micro-apps/building-bilan-energy/src/components/MainComponent.vue
   chart = 'calendar';
-========
-  chart = 'calendar';  // calendar / line
-
-   calMonths = ['Jan', 'Fev', 'Mar', 'Avr', 'Mai', 'Jui', 'Juil', 'Aou', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-  // calMonths = ['Oct', 'Nov', 'Dec'];
-
-  monthMap = {
-    'T1': ['Jan', 'Fev', 'Mar'],
-    'T2': ['Avr', 'Mai', 'Jui'],
-    'T3': ['Juil', 'Aou', 'Sep'],
-    'T4': ['Oct', 'Nov', 'Dec'],
-  };
->>>>>>>> origin/abraham:micro-apps/spinal-board-bilan-occupation/src/components/MainComponent.vue
 
   interv = [{start: '00:00', end: '23:59'}];
   @Prop({type: Object as () => ISpaceSelectorItem, required: true})
@@ -169,7 +146,6 @@ class App extends Vue {
     const capacity = env.source[this.defaultSource].capacity;
     let result;
 
-<<<<<<<< HEAD:micro-apps/building-bilan-energy/src/components/MainComponent.vue
     // if (calc === 'Maximum') {
     //   this.stat.text = 'Consommation maximum';
     //   let maxOverall = 0;
@@ -191,38 +167,6 @@ class App extends Vue {
     //         const min = Math.min(...valuesForHour.map(item => item.value));
     //         const maxItem = valuesForHour.find(item => item.value === max);
     //         const formattedDate = moment(maxItem.date).format('D MMMM YYYY');
-========
-    /**
-     * this is not tested yet !!!
-     */ 
-    if (calc === 'Somme') {
-      this.stat.text = ' total';
-      let sumOverall = 0;
-      if (this.calendar.rawInterval && this.calendar.rawInterval.length > 0) {
-        sumOverall = this.calendar.rawInterval.reduce((sum, obj) => sum + obj.value, 0);
-      } else {
-        return;
-      }
-      this.stat.value = sumOverall;
-      this.stat.maxCapacity = (sumOverall * capacity) / 100;
-    }
-
-    if (calc === 'Maximum') {
-      this.stat.text = ' maximum';
-      let maxOverall = 0;
-      if (this.calendar.rawInterval && this.calendar.rawInterval.length > 0)
-      this.stat.value = this.calendar.rawInterval.reduce((max, obj) => obj.value > max ? obj.value : max, -Infinity);
-      else return ;
-      if (this.stat.value === -Infinity || this.stat.value === Infinity || isNaN(this.stat.value)) this.stat.value = 0;
-      this.stat.maxCapacity = (this.stat.value * capacity) / 100;
-      // result = weekDays.map(day => {
-      //   return Array.from({ length: 24 }, (_, hourIndex) => {
-      //     const valuesForHour = this.calendar.rawData.filter(item => {
-      //       const itemDay = moment(item.date).format('ddd');
-      //       const itemHour = moment(item.date).hours();
-      //       return itemDay === day && itemHour === hourIndex;
-      //     });
->>>>>>>> origin/abraham:micro-apps/spinal-board-bilan-occupation/src/components/MainComponent.vue
 
     //         const interval = (max - min) / colors.length;
     //         const intervalIndex = Math.floor((max - min) / interval);
@@ -240,7 +184,6 @@ class App extends Vue {
     //   });
     // }
 
-<<<<<<<< HEAD:micro-apps/building-bilan-energy/src/components/MainComponent.vue
     // if (calc === 'Minimum') {
     //   this.stat.text = 'Consommation minimum';
     //   let minOverall = Infinity;
@@ -255,22 +198,6 @@ class App extends Vue {
     //         const itemHour = moment(item.date).hours();
     //         return itemDay === day && itemHour === hourIndex;
     //       });
-========
-    if (calc === 'Minimum') {
-      this.stat.text = ' minimum';
-      let minOverall = Infinity;
-      if (this.calendar.rawInterval && this.calendar.rawInterval.length > 0)
-      this.stat.value = this.calendar.rawInterval.reduce((min, obj) => obj.value < min ? obj.value : min, Infinity);
-      if (this.stat.value === -Infinity || this.stat.value === Infinity || isNaN(this.stat.value)) this.stat.value = 0;
-      this.stat.maxCapacity = (this.stat.value * capacity) / 100;
-      // result = weekDays.map(day => {
-      //   return Array.from({ length: 24 }, (_, hourIndex) => {
-      //     const valuesForHour = this.calendar.rawData.filter(item => {
-      //       const itemDay = moment(item.date).format('ddd');
-      //       const itemHour = moment(item.date).hours();
-      //       return itemDay === day && itemHour === hourIndex;
-      //     });
->>>>>>>> origin/abraham:micro-apps/spinal-board-bilan-occupation/src/components/MainComponent.vue
 
     //       if (valuesForHour.length > 0) {
     //         const min = Math.min(...valuesForHour.map(item => item.value));
@@ -288,19 +215,10 @@ class App extends Vue {
     //   });
     // }
 
-<<<<<<<< HEAD:micro-apps/building-bilan-energy/src/components/MainComponent.vue
     if (calc === 'Moyenne' || true) {
       this.stat.text = 'Consommation moyenne';
       let sumOverall = 0;
       let countOverall = 0;
-========
-
-    let sumOverall = 0;
-    let countOverall = 0;
-
-    if (calc === 'Moyenne') {
-      this.stat.text = ' moyen';
->>>>>>>> origin/abraham:micro-apps/spinal-board-bilan-occupation/src/components/MainComponent.vue
       let totalValue = this.calendar.rawInterval.reduce((sum, obj) => sum + obj.value, 0);
       this.stat.value = totalValue / this.calendar.rawInterval.length;
       if (this.stat.value === -Infinity || this.stat.value === Infinity || isNaN(this.stat.value)) this.stat.value = 0;
@@ -469,11 +387,6 @@ class App extends Vue {
     this.loading = false;
   }
 
-
-  @Watch('loading')
-  async loadingChange(v) {
-    this.loading = v;
-  }
   @Watch('temporality')
   async timeChange(v) {
     if (v.name === 'Année') {
@@ -521,13 +434,12 @@ export default App;
 .RC {
   font-family: Charlevoix;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: flex-start;
   padding: 80px 10px 10px;
   gap: 10px;
   height: 100vh;
   width: 100%;
-  overflow-y: auto;
   background: linear-gradient(111.34deg, #F8FAFA 0%, #D6E2E6 100%);
 }
 /* main container */
@@ -577,7 +489,7 @@ export default App;
   position: absolute;
   top: 180px;
   left: 40px;
-  font-size: 0.875em !important;
+  font-size: 14px !important;
   border-radius: 10px;
   min-width: 36px !important;
   box-shadow: none;
@@ -610,18 +522,15 @@ export default App;
   display: flex;
   flex-direction: row;
   gap: 10px;
+
   width: 100%;
 }
 
 .stats {
   width: 50%;
-  position: relative;
 }
 .heat {
   width: 50%;
-  overflow: hidden;
-  overflow-x: auto;
-  background-color: #fff;
 }
 ::v-deep .v-application .primary--text {
   color: #000000DE !important;
@@ -630,13 +539,13 @@ export default App;
   border-radius: 10px !important;
 }
 ::v-deep .v-label {
-  font-size: 0.875em !important;
+  font-size: 14px !important;
   letter-spacing: 1.1px !important;
   color: #000000DE !important;
 }
 
 ::v-deep .v-list-item__title {
-  font-size: 0.875em !important;
+  font-size: 14px !important;
   letter-spacing: 1.1px !important;
   color: #000000DE !important;
 }

@@ -76,7 +76,7 @@ import {
   convertZonesToISpaceSelectorItems,
   ISpaceSelectorItem,
   TGeoItem,
-} from '../../../../../global-components/SpaceSelector';
+} from '../SpaceSelector';
 import DataTableItem from './DataTableItem.vue';
 
 @Component({

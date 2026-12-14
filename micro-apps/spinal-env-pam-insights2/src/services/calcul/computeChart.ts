@@ -16,48 +16,47 @@ export function getLabels(temporality: any, index: number = 0) {
   switch (temporality.name) {
     case ITemporality.hour:
       begin = moment().startOf("hour").add(index, "hours");
-      // return Array(12 )
-      return Array( 60 )
+      return Array(12)
         .fill(0)
         .map((_, i) =>
           moment(begin)
-            .add(i, "minutes")
+            .add(i * 5, "minutes")
             .valueOf()
         );
     case ITemporality.day:
       begin = moment().startOf("day").add(index, "days");
-      return Array(60 * 24)
+      return Array(12 * 24)
         .fill(0)
         .map((_, i) =>
           moment(begin)
-            .add(i, "minutes")
+            .add(i * 5, "minutes")
             .valueOf()
         );
     case ITemporality.week:
       begin = moment().startOf("week").add(index, "weeks");
-      return Array(60 * 24 * 7)
+      return Array(12 * 24 * 7)
         .fill(0)
         .map((_, i) =>
           moment(begin)
-            .add(i, "minutes")
+            .add(i * 5, "minutes")
             .valueOf()
         );
     case ITemporality.month:
       begin = moment().startOf("month").add(index, "months");
-      return Array(60 * 24 * begin.daysInMonth())
+      return Array(12 * 24 * begin.daysInMonth())
         .fill(0)
         .map((_, i) =>
           moment(begin)
-            .add(i, "minutes")
+            .add(i * 5, "minutes")
             .valueOf()
         );
     case ITemporality.year:
       begin = moment().startOf("year").add(index, "years");
-      return Array(60 * 24 * moment().endOf("year").dayOfYear())
+      return Array(12 * 24 * moment().endOf("year").dayOfYear())
         .fill(0)
         .map((_, i) =>
           moment(begin)
-            .add(i, "minutes")
+            .add(i * 5, "minutes")
             .valueOf()
         );
     case ITemporality.custom:
@@ -90,14 +89,9 @@ export function getLabels(temporality: any, index: number = 0) {
  */
 export function getValues(series: any[]) {
   const ret = {};
-  if(!series) return ret;
   series.forEach((s) => {
     const x = moment(s.date).seconds(0).milliseconds(0).valueOf();
     ret[x] = s.value;
   });
   return ret;
-}
-
-export function preProcessData(data, timestamps){
-
 }

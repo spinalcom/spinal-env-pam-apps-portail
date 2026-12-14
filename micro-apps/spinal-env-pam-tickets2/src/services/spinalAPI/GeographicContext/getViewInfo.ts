@@ -23,9 +23,9 @@
  */
 
 import { SpinalAPI } from '../SpinalAPI';
-import { sceneDefaut } from '../BIM/sceneDefault';
-import { getBIMFileContext } from '../BIM/BIMFileContext';
-import type { IEquipmentItem, IZoneItem, ISpaceSelectorItem } from "../../../../../../global-components/SpaceSelector";
+import { sceneDefaut } from '../../../services/spinalAPI/BIM/sceneDefault';
+import { getBIMFileContext } from '../../../services/spinalAPI/BIM/BIMFileContext';
+import { ISpaceSelectorItem } from '../../../components/SpaceSelector';
 
 export interface IViewInfoBody {
   dynamicId: number | number[];
@@ -130,7 +130,6 @@ export async function getDefaultScene(buildingId: string) {
 
 // export async function getAndFormatModels(res: IViewInfoTmpRes[]) {
 //   return res.map((it: IViewInfoTmpRes) => {
-//     console.log(it);
 //     return {
 //       id: it.bimFileId,
 //       dbIds: Array.from(it.dbIds),

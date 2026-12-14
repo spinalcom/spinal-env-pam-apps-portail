@@ -26,19 +26,11 @@ with this file. If not, see
     <div class="selectors">
       <!-- <div class="mr-2">
         <div @click.prevent="showDlOption = !showDlOption"
-<<<<<<<< HEAD:micro-apps/spinal-app-viewer-space/src/App.vue
-          style="width: 59px;height: 59px;position: absolute;z-index: 1;">
-        </div>
-        <ScDownloadButton ref="ThedownloadButton" :fileName="'insight_data'" :xls="true" :data="getDataFormatted()" />
-      </div> -->
-      <!-- <div @click="showDlOption = !showDlOption" DButton
-========
         style="width: 59px;height: 59px;position: absolute;z-index: 1;">
       </div>
       <ScDownloadButton ref="ThedownloadButton" :fileName="'insight_data'" :xls="true" :data="getDataFormatted()" />
     </div> -->
     <!-- <div @click="showDlOption = !showDlOption" DButton
->>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-comissioning-v1/src/App.vue
         style="z-index: 9999;display: flex;justify-content: center;align-items: center;position: fixed;width: 100%;height: 100%;background-color: rgba(0, 0, 0, 0.156);top: 0;left:0"
         v-if="showDlOption">
         
@@ -47,15 +39,9 @@ with this file. If not, see
           <div class="">
             <v-radio-group class="ml-4" v-model="dataFromTab">
               <v-radio label="Télécharger les données du tableau, sans appliquer les filtres d'attributs."
-<<<<<<<< HEAD:micro-apps/spinal-app-viewer-space/src/App.vue
-                value="all"></v-radio>
-              <v-radio class="mb-1" label="Télécharger les données du tableau en appliquant les filtres d'attributs."
-                value="tab"></v-radio>
-========
               value="all"></v-radio>
               <v-radio class="mb-1" label="Télécharger les données du tableau en appliquant les filtres d'attributs."
               value="tab"></v-radio>
->>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-comissioning-v1/src/App.vue
             </v-radio-group>
             
           </div>
@@ -68,20 +54,9 @@ with this file. If not, see
 
           <button class="validateBtn" @click="downloadData">Téléchager</button>
         </div>
-<<<<<<<< HEAD:micro-apps/spinal-app-viewer-space/src/App.vue
-
-      </div> -->
-
-      <div class="temporality">
-        <space-selector :edge="false" ref="space-selector2" :open.sync="openTemporalitySelector"
-          :GetChildrenFct="onTemporalitySelectOpen" :maxDepth="0" v-model="temporalitySelected" label="TEMPORALITÉ" />
-      </div>
-
-========
         
       </div> -->
       
->>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-comissioning-v1/src/App.vue
       <div class="space">
         <space-selector ref="space-selector" :open.sync="openSpaceSelector" :maxDepth="2"
         :GetChildrenFct="onSpaceSelectOpen" v-model="selectedZone" label="ESPACE"
@@ -92,16 +67,6 @@ with this file. If not, see
     <div class="dataBody">
       <viewerApp :class="{ 'active3D': isActive3D }" class="viewerContainer"></viewerApp>
       <dataSideApp :DActive="isActive3D" :ActiveData="isActive" :class="{ 'active': isActive, 'inactive': isActive3D }"
-<<<<<<<< HEAD:micro-apps/spinal-app-viewer-space/src/App.vue
-        :selected_attr="$store.state.appDataStore.attr" class="appContainer" :element_clicked="el_clicked"
-        :config="config" :selectedZone="selectedZone" :tableData="displayedData" 
-        @clickOnDataView="onDataViewClicked"
-        @fit-to-view="fitToView"
-        @buttonClicked="toggleActive" @buttonClicked3D="toggleActive3D">
-      </dataSideApp>
-    </div>
-  </v-app>
-========
       :selected_attr="$store.state.appDataStore.attr" class="appContainer" :element_clicked="el_clicked"
       :config="config" :selectedZone="selectedZone" :tableData="displayedData" 
       @clickOnDataView="onDataViewClicked"
@@ -111,7 +76,6 @@ with this file. If not, see
   </div>
   
 </v-app>
->>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-comissioning-v1/src/App.vue
 
   <v-container class="loading" v-else-if="pageSate === PAGE_STATES.loading" fluid>
     <v-progress-circular :size="70" :width="3" color="purple" indeterminate></v-progress-circular>
@@ -188,44 +152,9 @@ class App extends Vue {
   isActive: boolean = false;
   isActive3D: boolean = false;
   DownloadCsv: string = "XLS";
-  query: { app: string; mode: string; name: string; spaceSelectedId: string; spaceSelectedType: string; buildingId: string } = {
-    app: '',
-    mode: 'null',
-    name: '',
-    spaceSelectedId: '',
-    spaceSelectedType: '', // either building , geographicFloor or geographicRoom
-    buildingId: ''
-  };
 
   async mounted() {
     localStorage.setItem("viewer_loaded", 'initialize');
-<<<<<<<< HEAD:micro-apps/spinal-app-viewer-space/src/App.vue
-    const currentQuery = { ...window.parent.routerFontion.apps[0]._route.query }
-    this.updateLocalQuery(currentQuery);
-    console.log('currentQuery', currentQuery);
-    if (!currentQuery.spaceSelectedId) {
-      const buildingId = localStorage.getItem("idBuilding");
-      const building = await this.$store.dispatch(
-        ActionTypes.GET_BOS_BUILDING,
-        {
-          buildingId: buildingId,
-        }
-      );
-      console.log('BUILDING', building);
-      this.$store.state.appDataStore.zoneSelected
-      this.$store.commit(MutationTypes.SET_BUILDING_INFO, building);
-      console.log('BUILDING INFO', this.$store.state.appDataStore.buildingInfo);
-      const item = {
-        buildingId: localStorage.getItem("idBuilding"),
-        dynamicId: building.dynamicId,
-        parents : [],
-        type: "building",
-      }
-      
-      this.onActionClick({ button: { onclickEvent: ActionTypes.OPEN_VIEWER }, item: item });
-
-    }
-========
     
     EventBus.$on('colorRoom', (dynamicId) => {
       const buildingId = localStorage.getItem("idBuilding");
@@ -285,18 +214,13 @@ class App extends Vue {
     this.onActionClick({ button: { onclickEvent: ActionTypes.OPEN_VIEWER }, item: item });
 
     
->>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-comissioning-v1/src/App.vue
 
     try {
       this.pageSate = PAGE_STATES.loading;
       this.listenSpritesEvent();
+      // const buildingId = localStorage.getItem("idBuilding");
+      // await this.$store.dispatch(ActionTypes.GET_GROUPS_ITEMS, { config, buildingId });
       this.pageSate = PAGE_STATES.loaded;
-      if (currentQuery.spaceSelectedId) {
-        this.$nextTick(() => {
-          console.log('QUERY AVAILABLE — APPLYING URL PARAMS AFTER DOM READY');
-          this.applyURLParam(currentQuery);
-        });
-      }
     } catch (error) {
       this.pageSate = PAGE_STATES.error;
     }
@@ -315,21 +239,10 @@ class App extends Vue {
   }
 
   public set selectedZone(v: ISpaceSelectorItem) {
-    if (this.query.spaceSelectedId != v.dynamicId.toString()) {
-      this.query.name = v.name
-      this.query.buildingId = v.buildingId
-      this.query.spaceSelectedId = v.dynamicId.toString()
-      this.query.spaceSelectedType = v.type;
-      this.replaceRoute();
-      
-    }
     this.$store.commit(MutationTypes.SET_SELECTED_ZONE, v);
-<<<<<<<< HEAD:micro-apps/spinal-app-viewer-space/src/App.vue
-========
     // if (v.type.includes("geographic")) {
     //   this.$store.dispatch(ActionTypes.OPEN_VIEWER, v);
     // }
->>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-comissioning-v1/src/App.vue
   }
 
   public get temporalitySelected(): ISpaceSelectorItem {
@@ -340,77 +253,6 @@ class App extends Vue {
     this.$store.commit(MutationTypes.SET_TEMPORALITY, v);
   }
 
-<<<<<<<< HEAD:micro-apps/spinal-app-viewer-space/src/App.vue
-
-  updateLocalQuery(query){
-    this.query.mode = query.mode
-    this.query.buildingId = query.buildingId
-    this.query.spaceSelectedId = query.spaceSelectedId
-    this.query.spaceSelectedType = query.spaceSelectedType;
-    this.query.name = query.name
-    this.query.app = query.app
-  }
-  applyURLParam(query) {
-
-    if (query.mode == "3d") {
-      this.isActive3D = true
-    } else if (query.mode == "data") {
-      this.isActive = true
-    }
-    if (query.spaceSelectedId) {
-
-      const item = {
-        buildingId: query.buildingId,
-        dynamicId: query.spaceSelectedId,
-        type: query.spaceSelectedType,
-      };
-      const button = {
-        "title": "charger",
-        "icon": "mdi-video-3d",
-        "onclickEvent": "OPEN_VIEWER",
-        "isShownTypes": [
-          "geographicFloor"
-        ]
-      }
-
-
-      this.onActionClick({ button, item })
-
-      const itemToSelect = {
-        "isOpen": false,
-        "loading": false,
-        "dynamicId": parseInt(query.spaceSelectedId),
-        "name": query.name,
-        "buildingId": query.buildingId,
-        type: query.spaceSelectedType
-      }
-      // this.$refs['space-selector'].getButton();
-      // console.warn('REFFS', structuredClone(this.$refs));
-      //console.warn('REFFS', structuredClone(this.$refs['space-selector']));
-      
-      
-      
-      if (this.$refs['space-selector']) {
-        console.log('SETTING SPACE SELECTOR', itemToSelect);
-        this.$refs['space-selector'].select(itemToSelect);
-        this.$store.commit(MutationTypes.SET_LAST_LOADED_ZONE, itemToSelect);
-      }
-
-
-    }
-    this.openSpaceSelector = false
-  }
-  replaceRoute() {
-    console.log('replaceRoute', this.query);
-    
-    window.parent.routerFontion.customReplace(window.parent.router.path, this.query);
-  }
-  changeRoute() {
-    window.parent.routerFontion.customPush(window.parent.router.path, this.query);
-  }
-
-========
->>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-comissioning-v1/src/App.vue
   toggleActive(value) {
     if (this.isActive3D)
       this.isActive3D = false

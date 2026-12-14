@@ -44,16 +44,6 @@ export enum MutationTypes {
 	REMOVE_VIEWER_LOADED = "REMOVE_VIEWER_LOADED",
 	SET_ITEM_SELECTED = "SET_ITEM_SELECTED",
 	SET_DATA = "SET_DATA",
-<<<<<<<< HEAD:micro-apps/spinal-app-viewer-description/src/services/store/appDataStore/mutations.ts
-	SET_ITEM_TO_HIDE = "SET_ITEM_TO_HIDE",
-	REMOVE_ITEM_TO_HIDE = "REMOVE_ITEM_TO_HIDE",
-	SET_ITEM_TO_COLOR = "SET_ITEM_TO_COLOR",
-	REMOVE_ITEM_TO_COLOR = "REMOVE_ITEM_TO_COLOR",
-	SET_BUILDING_INFO = "SET_BUILDING_INFO",
-	SET_COMPONENT_SELECTED = "SET_COMPONENT_SELECTED",
-	SET_LAST_LOADED_ZONE = "SET_LAST_LOADED_ZONE",
-	SET_ROOM_REFERENCE_OBJET = "SET_ROOM_REFERENCE_OBJET"
-========
 	SET_DLDATA = "SET_DLDATA",
 	SET_ATTR = "SET_ATTR",
 	SET_DL_DATA_OPTION = "SET_DL_DATA_OPTION",
@@ -71,12 +61,10 @@ export enum MutationTypes {
 	ADD_DYNAMIC_HEADER = "SET_DYNAMIC_HEADER",
 	DELETE_DYNAMIC_HEADER = "DELETE_DYNAMIC_HEADER",
 	SET_REGEX_FILTER = "SET_REGEX_FILTER"
->>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-comissioning-v1/src/services/store/appDataStore/mutations.ts
 }
 
 export type MutationsAppData<S = StateAppData> = {
 	[MutationTypes.SET_BUILDINGS](state: S, payload: IGetAllBuildingsRes[]): void;
-	[MutationTypes.SET_LAST_LOADED_ZONE](state: StateAppData, payload: ISpaceSelectorItem): void
 	[MutationTypes.SET_SELECTED_ZONE](state: S, payload: ISpaceSelectorItem): void;
 	[MutationTypes.SET_FLOORS](state: S, payload: { id: string; items: IZoneItem[] }): void;
 	[MutationTypes.SET_ROOMS](state: S, payload: { id: number; items: IZoneItem[] }): void;
@@ -86,17 +74,6 @@ export type MutationsAppData<S = StateAppData> = {
 	[MutationTypes.REMOVE_VIEWER_LOADED](state: StateAppData, payload: { id: string }): void;
 	[MutationTypes.SET_ITEM_SELECTED](state: StateAppData, item): void;
 	[MutationTypes.SET_DATA](state: StateAppData, data: INodeItemTree[]): void;
-<<<<<<<< HEAD:micro-apps/spinal-app-viewer-description/src/services/store/appDataStore/mutations.ts
-	[MutationTypes.SET_ITEM_TO_HIDE](state: StateAppData, data: any): void;
-	[MutationTypes.REMOVE_ITEM_TO_HIDE](state: StateAppData): void;
-	[MutationTypes.SET_ITEM_TO_COLOR](state: StateAppData, data: any): void;
-	[MutationTypes.REMOVE_ITEM_TO_COLOR](state: StateAppData): void;
-	[MutationTypes.SET_BUILDING_INFO](state: StateAppData, item): void;
-	[MutationTypes.SET_COMPONENT_SELECTED](state: StateAppData, item): void;
-	[MutationTypes.SET_ROOM_REFERENCE_OBJET](state: S, payload: { roomId: number; references: { bimfileId: number; dbid: number }[] }): void;
-
-}
-========
 	[MutationTypes.SET_DL_DATA_OPTION](state: StateAppData, data: boolean): void;
 	[MutationTypes.SET_BUILDING_INFO](state: StateAppData, item): void;
 	[MutationTypes.SET_LOADING](state: StateAppData, payload: boolean): void;
@@ -114,7 +91,6 @@ export type MutationsAppData<S = StateAppData> = {
 	
 
 };
->>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-comissioning-v1/src/services/store/appDataStore/mutations.ts
 
 export const mutations: MutationTree<StateAppData> & MutationsAppData = {
 	[MutationTypes.SET_BUILDINGS](state: StateAppData, payload: IGetAllBuildingsRes[]): void {
@@ -165,34 +141,15 @@ export const mutations: MutationTree<StateAppData> & MutationsAppData = {
 		state.data = data;
 	},
 
-	[MutationTypes.SET_ITEM_TO_HIDE](state: StateAppData, data: any): void {
-		state.itemToHide = data;
+	[MutationTypes.SET_DLDATA](state: StateAppData, data: INodeItemTree[]): void {
+		state.dlData = data;
 	},
-	[MutationTypes.SET_COMPONENT_SELECTED](state: StateAppData, data: any): void {
-		state.componentSelected = data;
+	[MutationTypes.SET_ATTR](state: StateAppData, data: INodeItemTree[]): void {
+		state.attr = data;
 	},
-	[MutationTypes.REMOVE_ITEM_TO_HIDE](state: StateAppData): void {
-		state.itemToHide = null; // ou [] ou {} en fonction de la structure attendue
+	[MutationTypes.SET_DL_DATA_OPTION](state: StateAppData, data: boolean): void {
+		state.dl_data_option = data;
 	},
-<<<<<<<< HEAD:micro-apps/spinal-app-viewer-description/src/services/store/appDataStore/mutations.ts
-
-	[MutationTypes.SET_ITEM_TO_COLOR](state: StateAppData, data: any): void {
-		state.itemToColor = data;
-	},
-
-	[MutationTypes.REMOVE_ITEM_TO_COLOR](state: StateAppData): void {
-		state.itemToColor = null;
-	},
-	[MutationTypes.SET_BUILDING_INFO](state: StateAppData, item): void {
-		state.buildingInfo = item;
-	},
-	[MutationTypes.SET_LAST_LOADED_ZONE](state: StateAppData, payload: ISpaceSelectorItem): void {
-		state.lastLoadedZone = payload;
-	},
-	[MutationTypes.SET_ROOM_REFERENCE_OBJET](state: StateAppData, { roomId, references }: { roomId: number; references: { bimfileId: number; dbid: number }[] }): void {
-		state.roomReferenceObjects[roomId] = references;
-	},
-========
 	[MutationTypes.SET_USER_SELECTION](state: StateAppData, data: INodeItemTree[]): void {
 		state.user_selection_list = data;
 	},
@@ -252,5 +209,5 @@ export const mutations: MutationTree<StateAppData> & MutationsAppData = {
 		state.regex_filter = payload;
 	}
 
->>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-comissioning-v1/src/services/store/appDataStore/mutations.ts
 };
+

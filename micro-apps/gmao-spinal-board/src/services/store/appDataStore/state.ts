@@ -22,7 +22,6 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-<<<<<<<< HEAD:micro-apps/gmao-spinal-board/src/services/store/appDataStore/state.ts
 import type { IEquipmentItem, IZoneItem } from 'src/components/SpaceSelector';
 import type { IViewInfoItemRes } from 'src/services/spinalAPI/GeographicContext/getViewInfo';
 import type { IGetAllBuildingsRes } from '../../../interfaces/IGetAllBuildingsRes';
@@ -35,26 +34,4 @@ export const state = {
   floors: {} as Record<string, IZoneItem[]>,
   rooms: {} as Record<number, IZoneItem[]>,
   roomBimObj: {} as Record<number, IEquipmentItem[]>,
-========
-import type { IEquipmentItem, IZoneItem } from "../../../components/SpaceSelector";
-import type { IViewInfoItemRes } from "../../../services/spinalAPI/GeographicContext/getViewInfo";
-import type { IGetAllBuildingsRes } from "../../../interfaces/IGetAllBuildingsRes";
-import { defaultTemporalitySelected, defaultZoneSelected } from "./utils/defaultZoneSelected";
-import { INodeItemTree } from "../../../interfaces/INodeItem";
-
-export type StateAppData = typeof state;
-export const state = {
-	buildings: [] as IGetAllBuildingsRes[],
-	zoneSelected: defaultZoneSelected(),
-	temporalitySelected: defaultTemporalitySelected(),
-	floors: {} as Record<string, IZoneItem[]>,
-	rooms: {} as Record<number, IZoneItem[]>,
-	selectedEquipements: [] as number[],
-	roomBimObj: {} as Record<number, IEquipmentItem[]>,
-	buildingInfo: {} as Record<number, IViewInfoItemRes[]>,
-	viewerStartedList: {} as { [key: string]: string },
-	itemSelected: undefined,
-	dataVizExtn: undefined,
-	data: undefined as any,
->>>>>>>> origin/merge-viewer:micro-apps/spinal-pam-viewer-network/src/services/store/appDataStore/state.ts
 };

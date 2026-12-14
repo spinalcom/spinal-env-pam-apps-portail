@@ -1,34 +1,35 @@
 <template>
   <div class="card-menu">
-    <Loader v-if="showLoader" />
-    <div v-if="switchChart == 'current'" style="display: flex; flex-direction: column; padding-right: 5px;" class="mt-4 ml-4">
-          <span @click.stop="onClick" style="font-size: 15px; color: rgb(0, 0, 0); position: absolute; right: 15px; font-weight: bold;">X</span>
-          <div style="width: calc(100% - 25px)">
-            <div class="color" :style="{ background: data.color }" style="display: inline-block"></div>
-            <span style="font-size: 13px; color: rgb(20, 32, 44)">{{ data.name }} : {{ roundedValue }}</span>
-          </div>
-        </div>
-        <!-- Other endpoint -->
-        <div v-if="switchChart == 'other'" style="display: flex; flex-direction: column; padding-right: 5px;" class="mt-4 ml-4">
-          <span @click.stop="onClick" style="font-size: 15px; color: rgb(0, 0, 0); position: absolute; right: 15px; font-weight: bold;">X</span>
-          <div style="width: calc(100% - 25px)">
-            <div class="color" :style="{ background: data.color }" style="display: inline-block"></div>
-            <span style="font-size: 13px; color: rgb(20, 32, 44)">{{ data.name }} : {{ roundedValue }}</span>
-          </div>
-        </div>
-        <!-- End other endpoint -->
-    <div style="width: 310px; height: 50px; background-color: white; border-top-left-radius: 5px; border-top-left-radius: 5px; border-bottom: 1px solid #14202C; overflow: hidden; overflow-x: auto;">
-      <ul style="width: max-content; height: 100%; display: flex; justify-content: start; align-items: center; list-style: none; padding: 5px; gap: 2px;">
-        <li v-for="(item, idx) in endpoint" :key="idx" class="endpoint-item" :class="{ 'active': endpointName_selected == item.name }" @click.stop="changeChart(item)">
-          <span>{{ item.name }}</span>
-        </li>
-      </ul>
-    </div>
     <ul class="cards">
       <div class="card">
-       
+        <div
+          style="display: flex; flex-direction: column; padding-right: 5px"
+          class="mt-4 ml-4"
+        >
+          <span
+            @click.stop="onClick"
+            style="
+              font-size: 15px;
+              color: rgb(0, 0, 0);
+              position: absolute;
+              right: 15px;
+              font-weight: bold;
+            "
+          >
+            X
+          </span>
+          <div style="width: calc(100% - 25px)">
+            <div
+              class="color"
+              :style="{ background: data.color }"
+              style="display: inline-block"
+            ></div>
+            <span style="font-size: 13px; color: rgb(20, 32, 44)">
+              {{ data.name }} : {{ roundedValue }}
+            </span>
+          </div>
+        </div>
         <LineChart
-          v-if="switchChart === 'current'"
           class="mx-2"
           :data="{
             labels: labels,
@@ -73,61 +74,7 @@
                   return this.toTooltipDate(context[0].raw.x);
                 },
                 label: (tooltipItem) => {
-                  return `${tooltipItem.parsed.y.toFixed(2)} ${unit}`;
-                },
-              },
-            },
-          }"
-        />
-        <!-- other endpoint -->
-        
-        <LineChart
-        v-if="switchChart === 'other'"
-          class="mx-2"
-          :data="{
-            labels: labels,
-            datasets: [
-              {
-                label: '',
-                data: otherValues,
-                borderColor: '#00A2FF',
-                backgroundColor: data.color,
-                fill: false,
-              },
-            ],
-          }"
-          :options="{
-            pointStyle: false,
-            spanGaps: true,
-            tension: 0.3,
-            plugins: {
-              title: {
-                display: false,
-              },
-              legend: {
-                display: false,
-              },
-            },
-            scales: {
-              x: {
-                ticks: {
-                  callback: function (_, i, x) {
-                    if (i % Math.round(labels.length / 4)) return '';
-                    return toDate(labels[i]);
-                  },
-                },
-              },
-            },
-            interaction: {
-              mode: 'nearest',
-              axis: 'xy',
-              intersect: false,
-              callbacks: {
-                title: (context) => {
-                  return this.toTooltipDate(context[0].raw.x);
-                },
-                label: (tooltipItem) => {
-                  return `${tooltipItem.parsed.y.toFixed(2)} ${unit}`;
+                  return `${tooltipItem.parsed.y.toFixed(2)} ${data.unit}`;
                 },
               },
             },
@@ -146,11 +93,6 @@ import { getLabels, getValues } from "../../services/calcul/computeChart";
 import { ITemporality } from "../../interfaces/IConfig";
 import moment from "moment";
 import "moment/locale/fr";
-import { config } from '../../config'
-import { getControlEndpointList } from "../../services/spinalAPI/endpoints/getEndpoints";
-import { getTimeSeriesAsync } from "../../services/spinalAPI/endpoints/getEndpoints";
-import loader from "./loader.vue";
-import Loader from "./loader.vue";
 
 moment.locale("fr", {
   months: [
@@ -198,7 +140,6 @@ export default {
   name: "ChartSpriteComponent",
   components: {
     LineChart,
-    Loader
   },
   props: {
     data: {},
@@ -208,14 +149,6 @@ export default {
       border: "3px solid #F9F9F9",
       boxShadow: "none",
     },
-    endpoint: [],
-    endpointName_selected: "",
-    unit: "",
-    t_index: store.state.appDataStore.t_index,
-    time: null,
-    otherValues: [],
-    switchChart: 'current',
-    showLoader: false,
   }),
   computed: {
     roundedValue() {
@@ -228,43 +161,15 @@ export default {
       );
     },
     values() {
-      const result = [];
       const vals = getValues(this.data.series);
-      // console.log("vals", vals);
-      const valTimestamps = Object.keys(vals).map((key) => parseInt(key));
-      // Build the chart data using the labels and the closest past timestamp in vals
-      const data = this.labels.map((lab) => {
-        // Find the closest past timestamp to the current label
-        const closestTimestamp = this.findClosestPastTimestamp(lab, valTimestamps);
-
-        // If a valid closest past timestamp was found, use its value; otherwise, use NaN
-        const yValue = closestTimestamp !== null ? vals[closestTimestamp] : 'NaN';
-        return { x: lab, y: yValue };
-      }); 
-
-      this.showLoader = false;
-
-      //result.push(data)
-      return data;
-      // return this.labels.map((label) => ({
-      //   x: label,
-      //   y: vals[label] ?? undefined,
-      // }));
+      return this.labels.map((label) => ({
+        x: label,
+        y: vals[label] || undefined,
+      }));
     },
   },
   methods: {
-    findClosestPastTimestamp(label, timestamps) {
-      // Filter the timestamps to only include those less than or equal to the label
-      const pastTimestamps = timestamps.filter((timestamp) => timestamp <= label);
-      
-      // If there are no past timestamps, return null
-      if (pastTimestamps.length === 0) return null;
-      
-      // Return the largest timestamp (the closest in the past)
-      return pastTimestamps.reduce((prev, curr) => (curr > prev ? curr : prev));
-    },
     onClick() {
-      console.log("onClick", "remove all sprites");
       store.dispatch(ActionTypes.REMOVE_ALL_SPRITES);
     },
     _isSelected() {},
@@ -301,120 +206,8 @@ export default {
     toTooltipDate(date) {
       return moment(date).format("DD/MM/YYYY HH:mm");
     },
-    async loadEndpoint() {
-      this.endpointName_selected = this.data.endpoint.name;
-      this.unit = this.data.endpoint.unit;
-      const idBuilding = localStorage.getItem("idBuilding");
-      const endpoint = config.source;
-      const endpointList = await getControlEndpointList(idBuilding, this.data.dynamicId);
-      let controlPoints = [];
-      endpoint.forEach((item) => {
-        endpointList.forEach((el) => {
-          if (item.profileName === el.profileName) {
-            controlPoints.push(el);
-          }
-        });
-      });
-      let uniqueEndpoints = new Map();
-      endpoint.forEach((item) => {
-        controlPoints.forEach((el) => {
-          el.endpoints.forEach((end) => {
-            if (item.name === end.name) {
-              uniqueEndpoints.set(item.name, { name: item.name, dynamicId: end.dynamicId, unit: item.unit });
-            }
-          });
-        });
-      });
-      this.endpoint = Array.from(uniqueEndpoints.values());
-    },
-    async changeChart(item) {
-      this.showLoader = true;
-      this.endpointName_selected = item.name;
-      const dynamicId = item.dynamicId;
-      this.unit = item.unit;
-      this.t_index = store.state.appDataStore.t_index;
-      this.updateDataOnTimeChanged();
-      const {begin, end} = this.time;
-      const buildingId = localStorage.getItem("idBuilding");
-      const series = await getTimeSeriesAsync(buildingId ,dynamicId, begin, end);
-      const values = getValues(series);
-      const valuesTimestamps = Object.keys(values).map((key) => parseInt(key));
-      const data = this.labels.map((lab) => {
-        // Find the closest past timestamp to the current label
-        const closestTimestamp = this.findClosestPastTimestamp(lab, valuesTimestamps);
-
-        // If a valid closest past timestamp was found, use its value; otherwise, use NaN
-        const yValue = closestTimestamp !== null ? values[closestTimestamp] : 'NaN';
-        return { x: lab, y: yValue };
-      });
-      this.otherValues = data;
-      this.showLoader = false;
-      if(item.name === this.data.endpoint.name) {
-        this.switchChart = 'current';
-      } else {
-        this.switchChart = 'other';
-      }
-       
-    },
-
-
-    //
-    async updateDataOnTimeChanged() {
-    const end = moment().minutes(59).seconds(59);
-    switch (store.state.appDataStore.temporalitySelected.name) {
-      case ITemporality.currentValue:
-        this.time = null;
-        break;
-      case ITemporality.hour:
-        end.add(this.t_index, 'hours');
-        this.time = {
-          begin: moment(end).startOf('hour').format('DD-MM-YYYY HH:mm:ss'),
-          end: end.format('DD-MM-YYYY HH:mm:ss'),
-        };
-        break;
-      case ITemporality.day:
-        end.endOf('day').add(this.t_index, 'days');
-        this.time = {
-          begin: moment(end).startOf('day').format('DD-MM-YYYY HH:mm:ss'),
-          end: end.format('DD-MM-YYYY HH:mm:ss'),
-        };
-        break;
-      case ITemporality.week:
-        end.endOf('week').add(this.t_index, 'weeks');
-        this.time = {
-          begin: moment(end).startOf('week').format('DD-MM-YYYY HH:mm:ss'),
-          end: end.format('DD-MM-YYYY HH:mm:ss'),
-        };
-        break;
-      case ITemporality.month:
-        end.endOf('month').add(this.t_index, 'months');
-        this.time = {
-          begin: moment(end).startOf('month').format('DD-MM-YYYY HH:mm:ss'),
-          end: end.format('DD-MM-YYYY HH:mm:ss'),
-        };
-        break;
-      case ITemporality.year:
-        end.endOf('year').add(this.t_index, 'years');
-        this.time = {
-          begin: moment(end).startOf('year').format('DD-MM-YYYY HH:mm:ss'),
-          end: end.format('DD-MM-YYYY HH:mm:ss'),
-        };
-        break;
-      case ITemporality.custom:
-        this.time = this.selectedTime.range;
-        break;
-      default:
-        this.time = null;
-        break;
-    }
-  }
   },
-  async mounted() {
-    await this.loadEndpoint();
-  },
-  async created() {
-    await this.loadEndpoint();
-  },
+  mounted() {},
 };
 </script>
 
@@ -432,8 +225,7 @@ export default {
   position: absolute;
   background-color: white;
   width: 310px;
-  min-height: 250px;
-  height: max-content;
+  height: 200px;
   -webkit-animation: scale-in-tl 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
   animation: scale-in-tl 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
   z-index: 99999 !important;
@@ -570,29 +362,4 @@ export default {
 .sprite_container:hover {
   cursor: pointer;
 } */
-
-.active {
-  background-color: slategray;
-  color: #ffffff !important;
-}
-.endpoint-item {
-  display: flex;
-  width: max-content;
-  justify-content: center;
-  align-items: center;
-  color: #14202C;
-  padding: 5px;
-  border-radius: 4px;
-  cursor: pointer;
-}
-.endpoint-item:hover {
-  background-color: slategray;
-  color: #f9f9f9;
-}
-.endpoint-item:hover span {
-  color: #f9f9f9;
-}
-.endpoint-item:nth-last-child(1) {
-  border-right: none;
-}
 </style>

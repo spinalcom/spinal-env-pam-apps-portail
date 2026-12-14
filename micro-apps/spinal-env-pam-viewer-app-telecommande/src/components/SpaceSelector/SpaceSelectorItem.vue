@@ -22,17 +22,11 @@ with this file. If not, see
 <http://resources.spinalcom.com/licenses.pdf>.
 -->
 <template>
-  <v-list-item
+  <v-list-item tabindex="-1"
     class="space-selector-list-item card-hover fade"
-    :class="{
-      ['space-selector-list-item-level-' + item.level]: true,
-      'space-selector-list-item-isopen': item.isOpen && item.haveChildren,
-      'space-selector-list-item-isSelected': isSelected,
-    }"
-    :style="{
-      'margin-left': '' + ((item.level - 1) * 20 + 30) + 'px',
-    }"
-    @click="onSelect"
+    :class="{ ['space-selector-list-item-level-' + item.level]: true, 'space-selector-list-item-isopen': item.isOpen && item.haveChildren, 'space-selector-list-item-isSelected': isSelected }"
+    :style="{'margin-left': '' + ((item.level - 1) * 20 + 30) + 'px', }"
+    @click.stop="onSelect"
   >
     <!-- link to parent template -->
     <template v-if="item.level > 0">
@@ -41,20 +35,38 @@ with this file. If not, see
       <div
         class="parent-link"
         v-for="depth in item.level - 1"
-        :key="depth+item.staticId"
+        :key="depth"
         v-show="drawParentLink(depth)"
         :style="{ 'margin-left': '-' + (depth * 20 + 11) + 'px' }"
       ></div>
     </template>
-    <div class="color-square" :style="{ 'background-color': item.color }"></div>
+
+    <div class="color-square" :style="{ 'background-color': color }"></div>
     <v-list-item-content style="margin-left: 21px">
-      <!-- v-tooltip="item.name" -->
-      <v-list-item-title
+      <v-list-item-title v-tooltip="item.name"
         >{{ item.name }}
       </v-list-item-title>
     </v-list-item-content>
-    <v-list-item-action>
-      <v-btn
+
+    <v-list-item-action class="actionsDiv">
+
+      <v-btn tabindex="-1" v-if="viewButtonsType === 'advanced'" 
+        v-for="(button,index) in spaceSelectorItemButtons" 
+        :key="index"
+        x-small
+        elevation="0" fab
+        icon
+        style="color: #bfbfbf"
+        dark
+        :loading="item.loading" 
+        :title="button.title"
+        @click.stop="onActionClick(button)"
+        v-show="display(button)" 
+        :disabled="disableBtn(button)">
+        <v-icon>{{ button.icon }}</v-icon>
+      </v-btn>
+
+      <v-btn tabindex="-1"
         elevation="0"
         fab
         icon
@@ -67,44 +79,100 @@ with this file. If not, see
       >
         <v-icon dark> {{ icon }} </v-icon>
       </v-btn>
+
     </v-list-item-action>
   </v-list-item>
 </template>
 
 <script lang="ts">
+import { ActionTypes } from "../../interfaces/vuexStoreTypes";
 import { Vue, Component, Prop } from 'vue-property-decorator';
+import { IButton } from './interfaces/IBuildingItem';
 import { ISpaceSelectorItem } from './interfaces/ISpaceSelectorItem';
 
 @Component
 class SpaceSelectorItem extends Vue {
-  @Prop({ type: Object, required: true })
-item!: ISpaceSelectorItem;
-  @Prop({ type: Number, required: true })
-maxDepth!: number;
-  @Prop({ type: Object, required: true })
-selected!: ISpaceSelectorItem;
+  @Prop({ type: Object, required: true }) item: ISpaceSelectorItem;
+  @Prop({ type: Number, required: true }) maxDepth: number;
+  @Prop({ type: Object, required: true }) selected: ISpaceSelectorItem;
+  @Prop({ type: Array<IButton>, required: false, default: () => [] }) spaceSelectorItemButtons!: IButton[];
+  @Prop({ type: String, required: false }) viewButtonsType!: string;
 
   public get isSelected(): boolean {
     return (
       this.item.patrimoineId === this.selected.patrimoineId &&
-      this.item.platformId === this.selected.platformId &&
-      (this.item.staticId === this.selected?.staticId ||
+      this.item.platformId === this.selected.platformId && (this.item.staticId === this.selected?.staticId ||
         this.selected?.parents?.includes(this.item.staticId))
     );
   }
 
+
+  public get color(): string {
+    if (this.item.type === "geographicFloor" && this.isLoaded(this.item)) return "#008000";
+
+    return this.item.color as string
+  }
+
+  
   public get icon(): string {
-    return this.item?.isOpen ? 'mdi-chevron-up' : 'mdi-chevron-down';
+    return this.item?.isOpen ? 'mdi-chevron-down' : 'mdi-chevron-up';
+  }
+
+  public isLoaded(item: ISpaceSelectorItem): boolean {
+    const id = item.type === "geographicFloor" ? item.dynamicId : (item as any).floorId;
+    return !id ? false : this.$store.state.appDataStore.viewerStartedList[id] ? true : false;
   }
 
   onSelect() {
+    if (this.viewButtonsType === 'base') {
+      const button = this.getButton();
+      if(button) this.$emit("onActionClick", { button, item: this.item });
+    }
     this.$emit('onSelect');
   }
+
+  onActionClick(button: IButton) {
+    this.$emit("onActionClick", { button, item: this.item });
+  }
+
+  display(button: IButton) {
+    return !button.isShownTypes || button.isShownTypes.indexOf(this.item.type) !== -1
+  }
+
   onOpenClose() {
     this.$emit('onOpenClose');
   }
+
   drawParentLink(depth: number) {
     return !this.item.drawLink.includes(depth);
+  }
+
+  disableBtn(button: IButton) {
+    switch (button.onclickEvent) {
+      case ActionTypes.OPEN_VIEWER:
+      case ActionTypes.OPEN_VIEWER:
+      case ActionTypes.OPEN_VIEWER:
+      case "OPEN_VIEWER_PLUS":
+        return this.isLoaded(this.item);
+    
+      case ActionTypes.UNLOAD_MODEL:
+      case ActionTypes.FIT_TO_VIEW_ITEMS:
+      case ActionTypes.SELECT_ITEMS:
+      case ActionTypes.ISOLATE_ITEMS:
+        return !this.isLoaded(this.item);
+    }
+  }
+
+  getButton() {
+    console.error(this.item.type , '////////////////////////////////////////////////////////////////////////////////////////////////////////////////');
+    if (this.item.type === "building") return;
+    
+    
+
+    if (this.item.type === "geographicFloor")
+      return this.spaceSelectorItemButtons.find(el => el.onclickEvent === ActionTypes.OPEN_VIEWER);
+
+    return this.spaceSelectorItemButtons.find(el => el.onclickEvent === ActionTypes.ISOLATE_ITEMS);
   }
 }
 export default SpaceSelectorItem;
@@ -126,10 +194,10 @@ export default SpaceSelectorItem;
 
 .space-selector-list-item-angle {
   margin-left: -11px;
-  height: 30px;
+  height: 24px;
   background-color: transparent;
   border: 1px solid #4b6079;
-  margin-top: -30px;
+  margin-top: -23px;
   width: 10px;
   border-right: none;
   border-top: none;
@@ -153,7 +221,7 @@ export default SpaceSelectorItem;
   + .space-selector-list-item-level-7,
 .space-selector-list-item.space-selector-list-item-level-7
   + .space-selector-list-item-level-8 {
-  margin-top: 6px;
+  margin-top: -1px;
 }
 
 .space-selector-list-item-angle-extend {
@@ -201,6 +269,12 @@ export default SpaceSelectorItem;
 
 .space-selector-list-item-isSelected {
   background-color: #444;
+}
+
+.actionsDiv {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
 }
 
 .space-selector-list-item.space-selector-list-item-isopen

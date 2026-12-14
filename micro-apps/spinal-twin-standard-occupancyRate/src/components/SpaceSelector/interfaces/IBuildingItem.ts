@@ -62,13 +62,3 @@ export interface IRefItem extends INodeItem {
 }
 
 export type TGeoItem = IZoneItem | IEquipmentItem;
-<<<<<<<< HEAD:micro-apps/spinal-twin-standard-occupancyRate/src/components/SpaceSelector/interfaces/IBuildingItem.ts
-========
-
-export interface IButton {
-  title: string;
-  icon: string;
-  isShownTypes?: string[];
-  onclickEvent?: string;
-}
->>>>>>>> origin/merge-viewer:micro-apps/spinal-pam-viewer-network/src/components/SpaceSelector/interfaces/IBuildingItem.ts

@@ -74,7 +74,7 @@ import type {
   IZoneItem,
   TGeoItem,
 } from "./components/SpaceSelector/interfaces/IBuildingItem";
-import viewerApp from "../../../global-components/viewer/viewer.vue";
+import viewerApp from "./components/viewer/viewer.vue";
 import { ViewerButtons } from "./components/SpaceSelector/spaceSelectorButtons";
 import { config } from "./config";
 import { IConfig } from "./interfaces/IConfig";
@@ -89,7 +89,7 @@ import ticketDetails from "./components/data-side/TicketDetails.vue";
 import SpriteComponent from "./components/data-side/FloorSpriteComponent.vue";
 import { SpinalAPI } from "./services/spinalAPI/SpinalAPI";
 import { log } from "console";
-import { EventBus } from './components/SpaceSelector/eventBus';
+
 const COLORS = ["#FF0000", "#FFA500", "#008000"];
 const buildingId = localStorage.getItem("idBuilding") || "";
 const token = localStorage.getItem("token") || "";
@@ -131,10 +131,7 @@ class App extends Vue {
   };
 
 
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-tickets2/src/App.vue
 
-========
->>>>>>>> origin/bos-microapp:micro-apps/spinal-app-viewer-tickets/src/App.vue
 
   showDetails(ticket) {
     console.log(ticket);
@@ -144,10 +141,6 @@ class App extends Vue {
   }
 
   async mounted() {
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-tickets2/src/App.vue
-========
-    localStorage.setItem("viewer_loaded", 'initialize');
->>>>>>>> origin/bos-microapp:micro-apps/spinal-app-viewer-tickets/src/App.vue
     if (window.innerWidth < 900) {
       console.log(window.innerWidth);
 
@@ -156,47 +149,6 @@ class App extends Vue {
     }
 
 
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-tickets2/src/App.vue
-========
-    EventBus.$on('colorRoom', (dynamicId) => {
-      const buildingId = localStorage.getItem("idBuilding");
-      const itemsToColor = [{
-        buildingId: buildingId,
-        color: "#24CBD9",
-        dynamicId: dynamicId,
-        floorId: this.$store.state.appDataStore.zoneSelected.dynamicId,
-      }]
-
-      const statviewer = localStorage.getItem("viewer_loaded");
-      if (statviewer == "loaded") {
-        this.$store.dispatch(ActionTypes.COLOR_ITEMS, {
-          items: itemsToColor,
-          buildingId: buildingId,
-        });
-      }
-
-    });
-
-
-    EventBus.$on('descolorRoom', (dynamicId) => {
-      const buildingId = localStorage.getItem("idBuilding");
-
-      const itemsToColor = [{
-        buildingId: buildingId,
-        color: null,
-        dynamicId: dynamicId,
-        floorId: this.$store.state.appDataStore.zoneSelected.dynamicId,
-      }]
-
-      this.$store.dispatch(ActionTypes.COLOR_ITEMS, {
-        items: itemsToColor,
-        buildingId: buildingId,
-      });
-
-    });
-
-
->>>>>>>> origin/bos-microapp:micro-apps/spinal-app-viewer-tickets/src/App.vue
     try {
       this.pageSate = PAGE_STATES.loading;
       this.listenSpritesEvent();
@@ -228,6 +180,8 @@ class App extends Vue {
     // } else if (query.mode == "data") {
     //   this.isActive = true
     // }
+    console.warn(query.spaceSelectedId);
+
 
     if (query.spaceSelectedId) {
 
@@ -314,7 +268,7 @@ class App extends Vue {
   handleRouteChange(route) {
     this.query.spaceSelectedId = route.dynamicId
     this.query.name = route.name
-    this.query.app = "eyJuYW1lIjoiRGVzY3JpcHRpb24iLCJ0eXBlIjoiQnVpbGRpbmdBcHAiLCJpZCI6IjBlZGQtNDI2Zi1hZDc2LTE5MzBiOTM3NmRlIiwiZGlyZWN0TW9kaWZpY2F0aW9uRGF0ZSI6MTczMTA2Njc5MTA5OCwiaW5kaXJlY3RNb2RpZmljYXRpb25EYXRlIjoxNzMxMDY2MDMzODg2LCJpY29uIjoibWRpLWJsYWNrLW1lc2EiLCJkZXNjcmlwdGlvbiI6IiIsInRhZ3MiOlsiVmlld2VyIl0sImNhdGVnb3J5TmFtZSI6IiIsImdyb3VwTmFtZSI6IiIsImhhc1ZpZXdlciI6ZmFsc2UsInBhY2thZ2VOYW1lIjoic3BpbmFsLWFwcC12aWV3ZXItZGVzY3JpcHRpb24iLCJpc0V4dGVybmFsQXBwIjpmYWxzZSwibGluayI6IiIsImRvY3VtZW50YXRpb25MaW5rIjoiIiwicmVmZXJlbmNlcyI6e30sInBhcmVudCI6eyJwb3J0b2ZvbGlvSWQiOiIzN2RlLTAyYjgtZTE4Yi0xODUwNjQzYjY4YSIsImJ1aWxkaW5nSWQiOiI1OTMyLTYwODYtOWUxYS0xODUwNjQ3ODQ2MCJ9fQ"
+    this.query.app = "eyJuYW1lIjoiRGVzY3JpcHRpb24iLCJ0eXBlIjoiQnVpbGRpbmdBcHAiLCJpZCI6ImRhZGUtYTljYi1lMzc5LTE4ZjBmZGExZTI1IiwiZGlyZWN0TW9kaWZpY2F0aW9uRGF0ZSI6MTcxMzk1NzkyMTg4NiwiaW5kaXJlY3RNb2RpZmljYXRpb25EYXRlIjoxNzEzOTU3OTAzOTA5LCJpY29uIjoibWRpLWJvb2staW5mb3JtYXRpb24tdmFyaWFudCIsImRlc2NyaXB0aW9uIjoic3BpbmFsLWVudi1wYW0tdmlld2VyLWFwcC1kZXNjcmlwdGlvbiIsInRhZ3MiOlsiRGVzY3JpcHRpb24iXSwiY2F0ZWdvcnlOYW1lIjoiIiwiZ3JvdXBOYW1lIjoiIiwiaGFzVmlld2VyIjpmYWxzZSwicGFja2FnZU5hbWUiOiJzcGluYWwtZW52LXBhbS12aWV3ZXItYXBwLWRlc2NyaXB0aW9uIiwiaXNFeHRlcm5hbEFwcCI6ZmFsc2UsImxpbmsiOiIiLCJyZWZlcmVuY2VzIjp7fSwicGFyZW50Ijp7InBvcnRvZm9saW9JZCI6IjM3ZGUtMDJiOC1lMThiLTE4NTA2NDNiNjhhIiwiYnVpbGRpbmdJZCI6IjU5MzItNjA4Ni05ZTFhLTE4NTA2NDc4NDYwIn19"
     this.changeRoute()
   }
 
@@ -555,11 +509,7 @@ export default App;
 
     }
 
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-tickets2/src/App.vue
     
-========
-
->>>>>>>> origin/bos-microapp:micro-apps/spinal-app-viewer-tickets/src/App.vue
 
 
     .temporality {

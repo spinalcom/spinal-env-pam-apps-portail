@@ -1,3 +1,27 @@
+<!--
+Copyright 2023 SpinalCom - www.spinalcom.com
+
+This file is part of SpinalCore.
+
+Please read all of the following terms and conditions
+of the Free Software license Agreement ("Agreement")
+carefully.
+
+This Agreement is a legally binding contract between
+the Licensee (as defined below) and SpinalCom that
+sets forth the terms and conditions that govern your
+use of the Program. By installing and/or using the
+Program, you agree to abide by all the terms and
+conditions stated or referenced herein.
+
+If you do not agree to abide by these terms and
+conditions, do not demonstrate your acceptance and do
+not install or use the Program.
+You should have received a copy of the license along
+with this file. If not, see
+<http://resources.spinalcom.com/licenses.pdf>.
+-->
+
 <template>
   <div class="space-selector-container" :class="{ isopen: open }">
     <!-- <div
@@ -9,36 +33,54 @@
       color="#14202C"
       :class="{ 'space-selector-open': open }"
       class="space-selector"
-      style="border: 1px solid #f5f5f5; border-left: 2px solid #f5f5f5; border-bottom: none !important; overflow: hidden;"
-      :style="[{height: open ? selectorHeight+'px !important' : '59px'},
-      {'overflow-y': !isFill},
-      { 'border-right': edge ? '' : 'none' },
-      { 'border-top-right-radius': edge ? '' : '0 !important' },
-      { 'border-bottom-right-radius': (edge || (!edge && open)) ? '' : '0 !important' }]"
+      style="
+        border: 1px solid #f5f5f5;
+        border-left: 2px solid #f5f5f5;
+        border-bottom: none !important;
+        overflow: hidden;
+      "
+      :style="[
+        { height: open ? selectorHeight + 'px !important' : '59px' },
+        { 'overflow-y': !isFill },
+        { 'border-right': edge ? '' : 'none' },
+        { 'border-top-right-radius': edge ? '' : '0 !important' },
+        {
+          'border-bottom-right-radius':
+            edge || (!edge && open) ? '' : '0 !important',
+        },
+      ]"
     >
       <div
-        @click="$emit('update:open', !open);showSign()"
         ref="SpaceSelectorTitleContainer"
+        @click.stop="
+          $emit('update:open', !open);
+          showSign();
+        "
         class="space-selector-header"
+        :style="{ cursor: maxDepth !== -1 ? 'pointer' : 'default' }"
       >
         <span class="legend">{{ label }}</span>
         <p class="space-selector-header-title">
           <v-icon
-            :style="[{color: maxDepth !== -1 ? '#f5f5f5' : '#14202c'}, {width: maxDepth !== -1 ? 'auto' : '0 !important'}, {color: maxDepth !== -1 ? '#f5f5f5' : '#14202c'}]"
+            :style="[
+              { color: maxDepth !== -1 ? '#f5f5f5' : '#14202c' },
+              { width: maxDepth !== -1 ? 'auto' : '0 !important' },
+              { color: maxDepth !== -1 ? '#f5f5f5' : '#14202c' },
+            ]"
             class="rotate-disabled space-selector-header-title-icon"
-            :class="{ 'rotate-enabled': open }">
+            :class="{ 'rotate-enabled': open }"
+          >
             mdi-chevron-down
           </v-icon>
-            
-            {{ selectedZoneName.toUpperCase() }}
-          
+
+          {{ selectedZoneName.toUpperCase() }}
         </p>
       </div>
       <transition-group
         id="myDiv"
         name="staggered-fade"
         class="card-list spinal-scrollbar"
-        :style="[{'overflow-y': 'auto' + ' !important'},]"
+        :style="[{ 'overflow-y': 'auto' + ' !important' }]"
         tag="div"
         v-bind:css="false"
         v-on:before-enter="beforeEnter"
@@ -54,6 +96,9 @@
           @onSelect="select(item)"
           :selected="selectedZone"
           @onOpenClose="expandCollapse(item, index)"
+          :spaceSelectorItemButtons="spaceSelectorItemButtons"
+          :viewButtonsType="viewButtonsType"
+          @onActionClick="onActionClick"
         ></SpaceSelectorItem>
       </transition-group>
     </v-card>
@@ -61,13 +106,12 @@
 </template>
 
 <script lang="ts">
-import Velocity from 'velocity-animate';
-import { Vue, Component, Prop, VModel, Watch } from 'vue-property-decorator';
-import type { IZoneItem } from './interfaces/IBuildingItem';
-import type { ISpaceSelectorItem } from './interfaces/ISpaceSelectorItem';
-import SpaceSelectorItem from './SpaceSelectorItem.vue';
-import { convertZonesToISpaceSelectorItems } from './convertZonesToISpaceSelectorItems';
-import { computed } from 'vue';
+import Velocity from "velocity-animate";
+import { Vue, Component, Prop, VModel, Watch } from "vue-property-decorator";
+import type { IZoneItem, IButton } from "./interfaces/IBuildingItem";
+import type { ISpaceSelectorItem } from "./interfaces/ISpaceSelectorItem";
+import SpaceSelectorItem from "./SpaceSelectorItem.vue";
+import { convertZonesToISpaceSelectorItems } from "./convertZonesToISpaceSelectorItems";
 
 @Component({
   components: {
@@ -75,49 +119,40 @@ import { computed } from 'vue';
   },
 })
 class SpaceSelector extends Vue {
-  @Prop({ type: Function, required: false })
-GetChildrenFct!: (
-item?: ISpaceSelectorItem
-) => Promise<IZoneItem[]>;
+  @Prop({ type: Array<IButton>, required: false, default: () => [] })
+  spaceSelectorItemButtons!: IButton[];
 
-  @Prop({
-    type: Number,
-    required: false,
-    default: -1,
-  })
+  @Prop({ type: String, required: false })
+  viewButtonsType!: string;
+
+  @Prop({ type: Function, required: false })
+  GetChildrenFct!: (item?: ISpaceSelectorItem) => Promise<IZoneItem[]>;
+
+  @Prop({ type: Number, required: false, default: -1 })
   maxDepth!: number;
 
   @VModel({ type: Object }) selectedZone!: ISpaceSelectorItem;
 
-  @Prop({
-    type: Boolean,
-    required: true,
-  })
+  @Prop({ type: Boolean, required: true })
   open!: boolean;
 
-  @Prop({
-    type: Boolean,
-    required: false,
-    default: true
-  })
+  @Prop({ type: Boolean, required: false, default: true })
   edge!: boolean;
+
+  @Prop({ type: String, required: true })
+  label: string;
+
   selectorHeight = 0;
 
-  @Prop({
-    type: String,
-    required: true,
-  })
-  label:string;
-
   get selectedZoneName() {
-    return this.selectedZone?.name || 'Sélectionnez une zone';
+    return this.selectedZone?.name || "Sélectionnez une zone";
   }
-  
-  isFill = 'hidden';
+
+  isFill = "hidden";
 
   buildingStructure: ISpaceSelectorItem[] = [];
 
-  @Watch('selectedZone')
+  @Watch("selectedZone")
   async onSelectedChange() {
     for (let idx = 0; idx < this.buildingStructure.length; idx++) {
       const item = this.buildingStructure[idx];
@@ -128,15 +163,15 @@ item?: ISpaceSelectorItem
         item.staticId === this.selectedZone.staticId
       ) {
         found = true;
-        if (!item.isOpen) {
-          await this.openItem(item, idx);
-        }
+        // if (!item.isOpen) {
+        //   await this.openItem(item, idx);
+        // }
       } else {
         for (const parentId of this.selectedZone.parents) {
           if (
             parentId === item.staticId &&
             (this.selectedZone.platformId === item.platformId ||
-              item.type === 'patrimoine')
+              item.type === "patrimoine")
           ) {
             found = true;
             if (!item.isOpen) {
@@ -155,33 +190,29 @@ item?: ISpaceSelectorItem
   }
 
   select(item?: ISpaceSelectorItem) {
-    this.$emit('update:open', !this.open);
-    this.$emit('input', item);
+    this.$emit("update:open", !this.open);
+    this.$emit("input", item);
   }
+
   private myDiv!: HTMLDivElement;
   checkingOverflow() {
-    const myDiv = document.getElementById('myDiv');
+    const myDiv = document.getElementById("myDiv");
     const windowHeight = window.innerHeight;
     const divHeight = myDiv!.offsetHeight;
     if (divHeight >= windowHeight - 421) {
-      this.isFill = 'auto';
+      this.isFill = "auto";
     } else {
-      this.isFill = 'hidden';
+      this.isFill = "hidden";
     }
   }
+
   async mounted() {
     const children = await this.GetChildrenFct();
     this.buildingStructure = convertZonesToISpaceSelectorItems(children);
-
-    if (this.buildingStructure.length === 1) {
-      await this.expandCollapse(this.buildingStructure[0], 0);
-    }
-    this.onSelectedChange();
   }
 
-  // on click the righht button open / close
+  // on click the right button open / close
   async expandCollapse(
-    
     item: ISpaceSelectorItem,
     index: number,
     forceOpen = false
@@ -192,14 +223,13 @@ item?: ISpaceSelectorItem
       await this.openItem(item, index);
     }
 
-    this.selectorHeight = (this.buildingStructure.length * 56) + 60 + 30;
+    this.selectorHeight = this.buildingStructure.length * 56 + 60 + 30;
     this.checkingOverflow();
   }
-  
+
   private async openItem(item: ISpaceSelectorItem, index: number) {
     item.isOpen = true;
     item.loading = true;
-    console.log('item', item);
     try {
       const children = await this.GetChildrenFct(item);
       this.buildingStructure.splice(
@@ -208,7 +238,7 @@ item?: ISpaceSelectorItem
         ...convertZonesToISpaceSelectorItems(children, item)
       );
     } catch (error) {
-      console.error('error fetch childrens.', error);
+      console.error("error fetch childrens.", error);
     }
     item.loading = false;
     this.checkingOverflow();
@@ -219,7 +249,7 @@ item?: ISpaceSelectorItem
     const toRm: typeof this.buildingStructure = [];
     for (const it of this.buildingStructure) {
       if (
-        (it.platformId === item.platformId || item.type === 'patrimoine') &&
+        (it.platformId === item.platformId || item.type === "patrimoine") &&
         it.parents.includes(item.staticId)
       ) {
         toRm.push(it);
@@ -256,22 +286,26 @@ item?: ISpaceSelectorItem
     }
   }
 
-  showSign(): void{
-    this.selectorHeight = (this.buildingStructure.length * 56) + 60 + 30;
+  showSign(): void {
+    this.selectorHeight = this.buildingStructure.length * 56 + 60 + 30;
   }
 
   // animation methods
-  beforeEnter(el: { style: { opacity: number; height: number; }; }) {
+  beforeEnter(el: { style: { opacity: number; height: number } }) {
     el.style.opacity = 0;
     el.style.height = 0;
   }
-  enter(el: { dataset: { index: number; }; }, done: any) {
+
+  enter(el: { dataset: { index: number } }, done: any) {
     var delay = el.dataset.index * 5;
     setTimeout(function () {
-      Velocity(el, { opacity: 1, height: '50px' }, { complete: done });
+      Velocity(el, { opacity: 1, height: "50px" }, { complete: done });
     }, delay);
   }
 
+  onActionClick(data) {
+    this.$emit("onActionClick", data);
+  }
 }
 export default SpaceSelector;
 </script>
@@ -300,13 +334,13 @@ export default SpaceSelector;
 .space-selector {
   z-index: 10;
   width: calc(100% - 0px);
-  /* max-width: 500px; */
   height: 59px;
   float: right;
   border-radius: 10px !important;
   overflow: hidden;
   transition: height 0.2s ease-in;
   box-shadow: none !important;
+  min-height: 59px;
 }
 .space-selector-container {
   position: absolute;
@@ -329,6 +363,7 @@ export default SpaceSelector;
 }
 
 .space-selector-header-title {
+  width: calc(100% - 20px);
   display: flex;
   align-items: center;
   margin: 0;
@@ -336,6 +371,9 @@ export default SpaceSelector;
   padding: 8px;
   font-size: 20px;
   color: #f5f5f5;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .space-selector-header-title-icon {
@@ -345,7 +383,6 @@ export default SpaceSelector;
   font-size: 20px;
 }
 .space-selector-open {
-  /* padding-bottom: 10px; */
   overflow-y: auto;
   max-height: calc(100vh - 20px);
 }
@@ -378,34 +415,16 @@ export default SpaceSelector;
   background: rgba(169, 169, 169, 0.9);
 }
 .spinal-scrollbar::-webkit-scrollbar-track {
-  /* -webkit-box-shadow: inset 0 0 3px rgba(0, 0, 0, 0.3);
-  box-shadow: inset 0 0 3px rgba(0, 0, 0, 0.3); */
   -webkit-border-radius: 5px;
   border-radius: 5px;
 }
-
-/* .backdrop-handler {
-  color: #bfbfbf;
-  position: absolute;
-  top: 0px;
-  width: 100vw;
-  left: 0px;
-  height: calc(100vh - 10px);
-  background-color: #fff;
-  z-index: 999;
-  background: rgba(215, 215, 215, 0.1);
-  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
-  backdrop-filter: blur(1px);
-  -webkit-backdrop-filter: blur(1px);
-} */
-
 .legend {
-    color: #fff;
-    font-size: 9px;
-    position: absolute;
-    top: 3px;
-    left: 11px;
-    letter-spacing: 1.1px;
+  color: #fff;
+  font-size: 9px;
+  position: absolute;
+  top: 3px;
+  left: 11px;
+  letter-spacing: 1.1px;
 }
 </style>
 

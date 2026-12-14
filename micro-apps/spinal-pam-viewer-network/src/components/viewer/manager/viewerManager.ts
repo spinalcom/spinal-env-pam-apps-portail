@@ -76,12 +76,6 @@ export class ViewerManager {
 
 	public async loadInViewer(item: IPlayload, loadOnlyThisModel: boolean = true, body?: IViewInfoBody & { dbIdsToAdd?: { bimFileId: string; dbIds: number[] }[] }) {
 		// if (this._viewerStartedList[item.staticId]) return;
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/components/viewer/manager/viewerManager.ts
-		
-		console.warn(body?.equipements , ' rayane');
-		
-========
->>>>>>>> origin/Alaeddine:micro-apps/spinal-pam-viewer-network/src/components/viewer/manager/viewerManager.ts
 		if (this._viewerStartedList[item.dynamicId]) {
 			this.showAllObjects();
 			return;
@@ -105,8 +99,6 @@ export class ViewerManager {
 				this._addViewLoaded(data.id, data.models);
 			});
 
-			console.log(res , 'rayane 2');
-			
 			const viewerInfo = await getViewInfoFormatted(buildingId, res, item);
 			emitter.emit(VIEWER_START_LOAD_MODEL, viewerInfo);
 		});
@@ -114,11 +106,6 @@ export class ViewerManager {
 
 	public async getViewerInfoMerged(argItem: IPlayload | IPlayload[], body?: IViewInfoBody & { dbIdsToAdd?: { bimFileId: string; dbIds: number[] }[] }): Promise<IViewInfoItemRes[]> {
 		const datas = await this.getViewerInfo(argItem, undefined, body);
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/components/viewer/manager/viewerManager.ts
-		console.log(datas , 'datas r');
-		
-========
->>>>>>>> origin/Alaeddine:micro-apps/spinal-pam-viewer-network/src/components/viewer/manager/viewerManager.ts
 		const res = [];
 
 		for (const _item of datas) {
@@ -138,7 +125,6 @@ export class ViewerManager {
 		}
 
 		const items = Array.isArray(argItem) ? argItem : [argItem];
-		console.log(items , 'tt ?');
 		const buildingId = argBuildingId || items[0].buildingId;
 		const ids = items.map((el) => el.dynamicId);
 		const res: any[] = [];
@@ -152,20 +138,17 @@ export class ViewerManager {
 				nodeTofetech.push(dynId);
 			}
 		}
-		console.log(ids , ' :ids'  ,'res :'  , res ,'nodeTofetech :' , nodeTofetech ,'buildingId :', buildingId);
 
 		if (nodeTofetech.length > 0) {
 			if (!body) body = { dynamicId: nodeTofetech, floorRef: true, roomRef: true, equipements: false };
 			const datas = await getViewInfo(buildingId, body);
-			console.log(datas , 'GAB!!');
-			
+
 			for (const _item of datas) {
 				this._viewerStores["GET_VIEWER_INFO"][_item.dynamicId] = generator(_item);
 				res.push(_item);
 			}
 		}
 
-		console.log('icici' , res);
 		return res;
 
 		async function* generator(data): AsyncGenerator<Awaited<any>> {
@@ -179,26 +162,8 @@ export class ViewerManager {
 		return this._fctViewerIteract(VIEWER_OBJ_SELECT, item);
 	}
 
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/components/viewer/manager/viewerManager.ts
-
-
-	public hide(item: IPlayload) {
-		console.log('HIHIHIHIHIHHIHIHIII', item);
-		return this._fctViewerIteract(VIEWER_REM_SPHERE, item.items, item.config);
-	}
-
-
-
-	public isolate(item: IPlayload) {
-		console.log(item, 'tututututu');
-
-		this.hide(item) //TODO A BASCULER SUR UNE AUTRE ACTION ........  GABRIEL
-
-		return this._fctViewerIteract(VIEWER_OBJ_ISOLATE, item.item, item.config);
-========
 	public isolate(item: IPlayload) {
 		return this._fctViewerIteract(VIEWER_OBJ_ISOLATE, item);
->>>>>>>> origin/Alaeddine:micro-apps/spinal-pam-viewer-network/src/components/viewer/manager/viewerManager.ts
 	}
 
 	public showAllObjects() {
@@ -267,13 +232,7 @@ export class ViewerManager {
 		}));
 	}
 
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/components/viewer/manager/viewerManager.ts
-	private async _fctViewerIteract(eventName: keyof ViewerEventWithData, playload: (IPlayload | string) | (IPlayload | string)[], isolateConfig?: any,): Promise<any> {
-		console.log('TOTO', eventName, playload);
-
-========
 	private async _fctViewerIteract(eventName: keyof ViewerEventWithData, playload: (IPlayload | string) | (IPlayload | string)[]): Promise<any> {
->>>>>>>> origin/Alaeddine:micro-apps/spinal-pam-viewer-network/src/components/viewer/manager/viewerManager.ts
 		const emitter = EmitterViewerHandler.getInstance();
 		if (eventName === (VIEWER_EVENTS.UNLOAD as any)) {
 			playload = Array.isArray(playload) ? playload : [playload];
@@ -292,30 +251,9 @@ export class ViewerManager {
 			
 			return;
 		}
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/components/viewer/manager/viewerManager.ts
-		console.log('aa');
-
-
-		let data: IViewInfoItemRes[];
-		if (isolateConfig) {
-			console.log('je suis totototo');
-			
-			const body = {
-				dynamicId: playload['dynamicId'],
-				floorRef: isolateConfig.viewerInfo.roomRef,
-				roomRef: isolateConfig.viewerInfo.roomRef,
-				equipements: isolateConfig.viewerInfo.equipments,
-			};
-			data = await this.getViewerInfoMerged(playload as IPlayload, body);
-		} else {
-			data = await this.getViewerInfoMerged(playload as IPlayload);
-		}
-
-========
 		
 		if (!playload) return emitter.emit(eventName, []);
 		const data: IViewInfoItemRes[] = await this.getViewerInfoMerged(playload as IPlayload);
->>>>>>>> origin/Alaeddine:micro-apps/spinal-pam-viewer-network/src/components/viewer/manager/viewerManager.ts
 		const res = data.map((it) => {
 			return {
 				dbIds: it.dbIds,
@@ -323,21 +261,9 @@ export class ViewerManager {
 				modelId: (playload as IPlayload).floorId || (playload as IPlayload).id || (playload as IPlayload).dynamicId,
 			};
 		});
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/components/viewer/manager/viewerManager.ts
-		console.log('aaaaaaaaaaaaaa', eventName, res);
-
-
-		try {
-			emitter.emit(eventName, res);
-		} catch (error) {
-			console.error('Erreur dans emitter.emit :', error);
-		}
-		console.log('saaaasassasasassasass');
-========
 		
 
 		emitter.emit(eventName, res);
->>>>>>>> origin/Alaeddine:micro-apps/spinal-pam-viewer-network/src/components/viewer/manager/viewerManager.ts
 	}
 
 	private _addViewLoaded(nodeId: string, models: any[]) {

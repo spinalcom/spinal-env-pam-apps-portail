@@ -22,13 +22,20 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-import { IConfig, ITemporality, ISource } from "./interfaces/IConfig";
+import { IConfig, ITemporality } from "./interfaces/IConfig";
+
+export const ticketConfig = {
+  buildingName: "Patrimoine DEI",
+  steps: {
+    closed: ["Archived", "Refusée", "Clôturée"],
+  },
+  workflowList: ["Ticket Mission", "Demande d'intervention"],
+};
 
 export const config: IConfig = {
   viewButtons: "base",
-  sprites: false,
-  statusClignote: true,
-  viewerInfo: { roomRef: true, floorRef: true, equipments: "all" },
+  sprites: true,
+  viewerInfo: { roomRef: true, floorRef: true, equipments: "ticket" },
   temporality: [
     ITemporality.currentValue,
     ITemporality.day,
@@ -36,15 +43,5 @@ export const config: IConfig = {
     ITemporality.month,
     ITemporality.year,
   ],
-  typologiesSource: {
-    context: "Gestion des équipements",
-    category: "Typologie",
-  },
-  source: [
-    {
-      name: "Présence",
-      type: "controlPoint",
-      objectType: "equipments",
-    },
-  ],
+  workflowList: ["Demande d'intervention"],
 };

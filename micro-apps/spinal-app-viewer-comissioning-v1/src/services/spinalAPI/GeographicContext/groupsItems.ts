@@ -32,13 +32,10 @@ export async function getGroupsItems(config: IConfig, buildingId: string): Promi
    let tree;
    if (config.entryPoint.context && !config.entryPoint.category) tree = await getGroupContextTree(buildingId, config.entryPoint.context);
    else tree = await getGroupContextTreeByNames(buildingId, config.entryPoint);
-
    const items = getItemsInTree(tree);
    // map.set("items", itemsObj);
    return classifyItemsByGeographicTypes(buildingId, items);
-
 }
-
 
 export async function getAllCategoriesTree(buildingId: string, contextName: string) {
    let contexts = await _getContextRequest(buildingId, contextName);
@@ -57,7 +54,6 @@ export async function getAllCategoriesTree(buildingId: string, contextName: stri
          }
          return obj;
       }, {});
-
    })
 
 
@@ -141,18 +137,6 @@ async function getGroupTreeFromGroup(buildingId: string, contextId: number, cate
    })
 
    return Promise.all(promises);
-}
-
-
-export async function getequipementList(buildingId: string, contextDynId: number, categoryDynId: number, groupDynId: number): Promise<IZoneItem[]> {
-
-console.warn('lelelelelllelelelelelellele');
-
-   const spinalAPI = SpinalAPI.getInstance();
-   const url = spinalAPI.createUrlWithPlatformId(buildingId, `api/v1/equipementsGroup/${contextDynId}/category/${categoryDynId}/group/${groupDynId}/equipementList`);
-   let result = await spinalAPI.get<any>(url);
-   return result.data;
-   
 }
 
 ////////////////////////////////////////////////

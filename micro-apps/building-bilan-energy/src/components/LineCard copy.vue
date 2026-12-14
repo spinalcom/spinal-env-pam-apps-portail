@@ -17,8 +17,8 @@
         <v-icon  icon size="default">mdi-layers-triple</v-icon>
       </div> -->
       <div v-if="next && prev" style="height: 40px; align-self: flex-start; padding-top: 10px; padding-right: 10px;">
-        <v-btn @click="$emit('nav', -1)" style="font-size: 0.875em !important; border-radius: 10px;  min-width: 36px !important; box-shadow: none;"><v-icon style="color: #14202c !important" icon>mdi-chevron-left</v-icon> {{ prev }}</v-btn>
-        <v-btn @click="$emit('nav', +1)" style="font-size: 0.875em !important; border-radius: 10px;  min-width: 36px !important; box-shadow: none;">{{ next }}<v-icon style="color: #14202c !important" icon>mdi-chevron-right</v-icon></v-btn>
+        <v-btn @click="$emit('nav', -1)" style="font-size: 14px !important; border-radius: 10px;  min-width: 36px !important; box-shadow: none;"><v-icon style="color: #14202c !important" icon>mdi-chevron-left</v-icon> {{ prev }}</v-btn>
+        <v-btn @click="$emit('nav', +1)" style="font-size: 14px !important; border-radius: 10px;  min-width: 36px !important; box-shadow: none;">{{ next }}<v-icon style="color: #14202c !important" icon>mdi-chevron-right</v-icon></v-btn>
       </div>
     </v-card-title>
       <div class="d-flex flex-column flex-grow-1 flex-shrink-1" style="height:0">
@@ -213,7 +213,7 @@ export default {
 .desc {
   margin-left: 23px;
   font-family: "Charlevoix Pro";
-  font-size: 1em !important;
+  font-size: 16px !important;
 }
 .v-application {
   font-family: "Charlevoix Pro";
@@ -222,13 +222,13 @@ export default {
 .bar-card {
   background-color: #f9f9f9;
   font-family: "Charlevoix Pro";
-  font-size: 0.875em;
+  font-size: 14px;
 }
 
 .card-title {
   letter-spacing: 1.1px !important;
   color: #000000DE !important;
-  font-size: 1.25em !important;
+  font-size: 20px !important;
 }
 .line-card {
   font-family: "Charlevoix Pro";
@@ -238,7 +238,7 @@ export default {
   letter-spacing: 1.1px;
   color: #214353;
   opacity: 1;
-  font-size: 1.25em !important;
+  font-size: 20px !important;
 }
 .bar-height {
 height: 100%;

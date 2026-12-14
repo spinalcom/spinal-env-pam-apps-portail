@@ -42,6 +42,4 @@ export const state = {
 	itemSelected: undefined,
 	dataVizExtn: undefined,
 	data: undefined as any,
-	hardwareequipementColor: new Map<number, string>(),
-	hardwareColor: new Map<number, string>(),
 };

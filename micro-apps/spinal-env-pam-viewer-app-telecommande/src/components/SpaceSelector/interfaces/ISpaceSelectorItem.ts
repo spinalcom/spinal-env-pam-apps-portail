@@ -1,5 +1,5 @@
 /*
- * Copyright 2025 SpinalCom - www.spinalcom.com
+ * Copyright 2022 SpinalCom - www.spinalcom.com
  *
  * This file is part of SpinalCore.
  *
@@ -27,12 +27,10 @@ export interface ISpaceSelectorItem extends IZoneItem {
   level: number;
   isOpen: boolean;
   loading?: boolean;
-  platformId: string;
+  buildingId: string;
   patrimoineId: string;
-  parents: string[];
+  parents: any[];
   isLastInGrp: boolean;
   drawLink: number[];
   haveChildren: boolean;
-  area: number,
-  cp: number
 }

@@ -143,7 +143,6 @@ class App extends Vue {
   onTimeSelectOpen(item?: any): { name: string; staticId: string; dynamicId: number; level: number; isOpen: boolean; loading: boolean; patrimoineId: string; parents: never[]; isLastInGrp: boolean; drawLink: never[]; haveChildren: boolean; }[] {
     // return [];
     if (item) {
-      console.log('item: ', item)
       // if (item.name == 'Journée') {
       //   this.selectedTime.next = 'Jour suivant';
       //   this.selectedTime.prev = 'Jour précédent';
@@ -254,7 +253,6 @@ class App extends Vue {
     //   drawLink: [],
     //   haveChildren: false,
     // });
-    console.log('timeOptions: ', timeOptions)
       return timeOptions;
   }
   async onSpaceSelectOpen(item?: ISpaceSelectorItem): Promise<any> {

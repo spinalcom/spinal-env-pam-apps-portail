@@ -22,17 +22,6 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/interfaces/vuexStoreTypes.ts
-import { ActionContext } from "vuex";
-import { MutationsAppData } from "../services/store/appDataStore/mutations";
-import type { StateAppData } from "../services/store/appDataStore/state";
-import { INodeItem } from "../interfaces/INodeItem";
-
-export type AugmentedActionContextAppData = {
-	commit<K extends keyof MutationsAppData>(key: K, payload: Parameters<MutationsAppData[K]>[1]): ReturnType<MutationsAppData[K]>;
-} & Omit<ActionContext<StateAppData, StateAppData>, "commit">;
-========
->>>>>>>> origin/abraham:global-components/VueStore/interfaces/ActionTypes.ts
 
 export enum ActionTypes {
 	GET_BUILDINGS = "GET_BUILDINGS",
@@ -42,7 +31,6 @@ export enum ActionTypes {
 	SELECT_ITEMS = "SELECT_ITEMS",
 	FIT_TO_VIEW_ITEMS = "FIT_TO_VIEW_ITEMS",
 	ISOLATE_ITEMS = "ISOLATE_ITEMS",
-	spaceSelectedIdspaceSelectedId = "HIDE_ITEMS",
 	UNLOAD_MODEL = "UNLOAD_MODEL",
 	GET_FLOORS = "GET_FLOORS",
 	GET_ROOMS = "GET_ROOMS",
@@ -57,25 +45,5 @@ export enum ActionTypes {
 	REGROUP_ITEMS = "REGROUP_ITEMS",
 	REMOVE_ALL_SPRITES = "REMOVE_ALL_SPRITES",
 	SELECT_SPRITES = "SELECT_SPRITES",
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/interfaces/vuexStoreTypes.ts
-	GET_REFERENCE_OBJECT_LIST_MULTIPLE = "GET_REFERENCE_OBJECT_LIST_MULTIPLE",
-	GET_STATIC_DETAILS = "GET_STATIC_DETAILS",
-	GET_NODE_READ = "GET_NODE_READ",
-	GET_STATIC_DETAILS_EQUIPEMENT = "GET_STATIC_DETAILS_EQUIPEMENT",
-	GET_INVENTORY_MULTIPLE = "GET_INVENTORY_MULTIPLE",
-	GET_FLOOR_STATIC_DETAILS = "GET_FLOOR_STATIC_DETAILS",
-	GET_BIM_OBJECT_INFO = "GET_BIM_OBJECT_INFO",
-	GET_BUILDING_INFO = "GET_BUILDING_INFO",
-	GET_BUILDING_STATIC_DETAILS = "GET_BUILDING_STATIC_DETAILS",
-	GET_POSTION_EQUIPEMENT = "GET_POSTION_EQUIPEMENT",
-	GET_POSTION_ROOM = "GET_POSTION_ROOM",
-	GET_DOCUMENTATION = "GET_DOCUMENTATION",
-	POST_DOWNLOAD_FILE = "POST_DOWNLOAD_FILE",
-	GET_PARENT = "GET_PARENT",
-	GET_TICKET = "GET_TICKET",
-	GET_ATTRIBUT_LIST_MULTIPLE = "GET_ATTRIBUT_LIST_MULTIPLE",
-	HIDE_ITEMS = "HIDE_ITEMS"
-========
 	UPDATE_SELECTED_CHART_ITEMS = "UPDATE_SELECTED_CHART_ITEMS"
->>>>>>>> origin/abraham:global-components/VueStore/interfaces/ActionTypes.ts
 }

@@ -24,13 +24,11 @@ with this file. If not, see
 
 <template>
   <div
-  class="dataView"
-  :id="item.dynamicId"
-  :class="{ subItem: !isTitle, isSelected: isSelected() }"
-  @click.stop="clickEvent"
+    class="dataView"
+    :id="item.dynamicId"
+    :class="{ subItem: !isTitle, isSelected: isSelected() }"
+    @click="clickEvent"
   >
-  <alert :show="showAlert" :text="messageAlert" :type_alert="typeAlert" />
-  <edit-endpoint :_dialog="dialog" :item="edit_item" @close="closeEdit" @update="updateEndpointValue" />
     <div class="value_div">
       <div class="color" :style="{ background: color }"></div>
       <div class="value" style="margin-right: 1px">
@@ -39,18 +37,11 @@ with this file. If not, see
       <div>{{ unit }}</div>
     </div>
     <div class="name">{{ item.name }}</div>
-    <v-icon size="20" v-if="is_controllable" style="padding-right: 5px;" @click.stop="EditEndpoint(item)" >mdi-square-edit-outline</v-icon>
-    <div v-if="isChartPossible">
-      <v-btn
-        icon
-        x-small
-        @click.stop="clickChart"
+    <div v-if="!isTitle && isChartPossible">
+      <v-btn icon x-small @click.stop="changeSelectedItem"
+        ><v-icon>mdi-chart-line</v-icon></v-btn
       >
-        <v-icon v-if="!isItemSelectedInChart">mdi-chart-line</v-icon>
-        <v-icon v-else>mdi-close</v-icon>
-      </v-btn>
     </div>
-    
   </div>
 </template>
 
@@ -63,32 +54,15 @@ import {
 } from "spinal-viewer-event-manager";
 import { ITemporality } from "../../interfaces/IConfig";
 import { MutationTypes } from "../../services/store/appDataStore/mutations";
-import { ActionTypes } from "../../interfaces/vuexStoreTypes";
-import EditEndpoint from "../EditEndpoint.vue";
-import {config} from '../../config'
-import Alert from "../Alert.vue";
 
 export default {
   name: "dataView",
+  displayChart: true,
   props: {
     item: {},
     isTitle: { type: Boolean, default: () => false },
     color: { type: String, default: () => "" },
     unit: { type: String, default: () => "" },
-  },
-  components: {
-    EditEndpoint,
-    Alert,
-  },
-  data  () {
-    return {
-      dialog: false,
-      edit_item: null,
-      is_controllable: false,
-      showAlert: false,
-      messageAlert: '',
-      typeAlert: ''
-    }
   },
   filters: {
     round(value) {
@@ -110,61 +84,21 @@ export default {
         ITemporality.currentValue
       );
     },
-    isItemSelectedInChart() {
-      return this.$store.state.appDataStore.selectedChartItems.some(
-        (selectedItem) => selectedItem.dynamicId === this.item.dynamicId
-      );
-    },
   },
-
-  watch: {
-    showAlert(newVal) {
-      if (newVal) {
-        setTimeout(() => {
-          this.showAlert = false;
-        }, 7000); // Notification disappears after 5 seconds
-      }
-    },
-  },
-
   methods: {
-    updateEndpointValue(response) {
-      if (response.statusCode === 200) {
-        this.messageAlert = response.text;
-        this.typeAlert = response.status;
-        this.showAlert = true;
-        
-      } else {
-        this.messageAlert = response.text;
-        this.typeAlert = response.status;
-        this.showAlert = true;
-
-      }
-
-      
-    },
-
-
     clickEvent() {
       this.$emit("onClick");
     },
 
-    isSelected() {      
-      // console.log('isSelected: ', this.item.dynamicId, this.$store.state.appDataStore.itemSelected);
-      
+    isSelected() {
       const itemSelected = this.$store.state.appDataStore.itemSelected;
       return itemSelected && itemSelected.dynamicId == this.item.dynamicId;
     },
+
     inDbids(data, to_search) {
       to_search = isArray(to_search) ? to_search : [to_search];
       for (const id of to_search) if (data.dbIds.includes(id)) return true;
       return false;
-    },
-
-    clickChart() {
-      this.$store.dispatch(ActionTypes.UPDATE_SELECTED_CHART_ITEMS, this.item);
-    
-      //this.changeSelectedItem();
     },
 
     changeSelectedItem() {
@@ -173,52 +107,25 @@ export default {
         this.item.dynamicId ===
           this.$store.state.appDataStore.itemSelected.dynamicId
       ) {
+        this.displayChart = !this.displayChart;
+        this.$emit("chartView", this.displayChart);
         return;
       }
+      this.displayChart = true;
       this.$store.commit(MutationTypes.SET_ITEM_SELECTED, this.item);
-    },
-
-    EditEndpoint(item) {
-      this.dialog = true;
-      this.edit_item = item;
-    },
-    closeEdit() {
-      this.dialog = false;
+      this.$emit("chartView", this.displayChart);
     },
   },
 
-  async mounted() {
+  mounted() {
     const emitterHandler = EmitterViewerHandler.getInstance();
     const vm = this;
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-insights2/src/components/inshight_data/dataView.vue
-========
-   const sources = config.source;
-   let source = {}
-  //  const itemType = this.item.type;
-    if(this.item.children && this.item.children.length > 0) {
-      source = sources.find((el) => el.name === this.item.children[0].endpoint.name)
-     this.$store.state.appDataStore.temporalitySelected.name == "Valeur courante" ? this.is_controllable = source.controllable.on : this.is_controllable = false;
-    }
-    else {
-       if(this.item.endpoint && this.item.endpoint.name) {
-          source = sources.find((el) => el.name === this.item.endpoint.name);
-       }
-        if(source && source.controllable) {
-          this.$store.state.appDataStore.temporalitySelected.name == "Valeur courante" ?  this.is_controllable = source.controllable.on : this.is_controllable = false;
-        }
-        else {
-          this.is_controllable = false;
-        }
-
-    }
->>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-insight/src/components/inshight_data/dataView.vue
-    // emitterHandler.on(VIEWER_AGGREGATE_SELECTION_CHANGED, (data) => {
-    //   if (data[0] && this.inDbids(data[0], vm.item.dbid)) {
-    //     console.log('dataView emit')
-    //     vm.$emit("onClick");
-    //     emitterHandler.emit(VIEWER_SPRITE_CLICK, { node: vm.item });
-    //   }
-    // });
+    emitterHandler.on(VIEWER_AGGREGATE_SELECTION_CHANGED, (data) => {
+      if (data[0] && this.inDbids(data[0], vm.item.dbid)) {
+        vm.$emit("onClick");
+        emitterHandler.emit(VIEWER_SPRITE_CLICK, { node: vm.item });
+      }
+    });
   },
 };
 </script>
@@ -270,10 +177,5 @@ export default {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.green-icon {
-  background-color: green !important;
-  color: white !important;
 }
 </style>

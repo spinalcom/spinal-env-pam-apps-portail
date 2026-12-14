@@ -22,38 +22,9 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-import "@mdi/font/css/materialdesignicons.css";
+import Axios from "axios";
+import { IAecData } from "../interfaces/IAECData";
 
-import './polyfills';
-import { SpinalAPI } from './services/spinalAPI/SpinalAPI';
-// Setup SpinalAPI
-SpinalAPI.getInstance(process.env.SPINAL_API_URL);
-import Vue from 'vue';
-import App from './App.vue';
-import Vuetify from "vuetify";
-import { store } from './services/store';
-import FloatingVue from 'floating-vue';
-import 'floating-vue/dist/style.css';
-import './index.css';
-import "@mdi/font/css/materialdesignicons.css";
-import 'vuetify/dist/vuetify.min.css';
-
-Vue.use(FloatingVue);
-Vue.use(Vuetify);
-const vuetify = new Vuetify({
-	theme: {
-		themes: {
-			light: {
-				primary: '#14202c', // #E53935
-				secondary: '#f9f9f9', // #FFCDD2
-				accent: '#14202c', // #3F51B5
-			},
-		},
-	},
-});
-// Vue.prototype.$vuetify = vuetify;
-new Vue({
-	vuetify,
-	store,
-	render: h => h(App),
-}).$mount('#app');
+export async function getAecModelData(aecPath: string): Promise<IAecData> {
+  return (await Axios.get(aecPath)).data;
+}

@@ -23,14 +23,14 @@
  */
 
 import { IButton } from "../../interfaces/IConfig";
-import { ActionTypes } from "../VueStore/interfaces/ActionTypes";
+import { ActionTypes } from "../../interfaces/vuexStoreTypes";
 import { config } from "../../config";
 
 const spaceSelectorButtons: { [key: string]: IButton } = {
   load: {
     title: "charger",
     icon: "mdi-video-3d",
-    onclickEvent: "OPEN_VIEWER",
+    onclickEvent: ActionTypes.OPEN_VIEWER,
     isShownTypes: ["geographicFloor"],
   },
 

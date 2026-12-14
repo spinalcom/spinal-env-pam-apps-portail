@@ -63,11 +63,7 @@ export const config: IConfig = {
       unit: "%",
       controllable: {
         on: true,
-<<<<<<<< HEAD:micro-apps/spinal-app-viewer-insight/src/config.ts-equipement
         type: 'controlValue',
-========
-        type: 'currentValue',
->>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-insight/src/config.ts
       },
       legend: {
         min: { value: 0, color: "#24CBD9" },
@@ -79,19 +75,11 @@ export const config: IConfig = {
       name: "Maintenance ELEC",
       profileName: "Maintenance élec",
       type: "controlPoint",
-<<<<<<<< HEAD:micro-apps/spinal-app-viewer-insight/src/config.ts-equipement
       objectType: "equipments",
       unit: "kwh",
       controllable: {
         on: false,
         valueControl: 'controlValue',
-========
-      objectType: "rooms",
-      unit: "",
-      controllable: {
-        on: false,
-        type: 'controlValue',
->>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-insight/src/config.ts
       },
       legend: {
         min: { value: 0, color: "#00FF00" },
@@ -103,19 +91,11 @@ export const config: IConfig = {
       name: "Maintenance CVC",
       profileName: "Maintenance élec",
       type: "controlPoint",
-<<<<<<<< HEAD:micro-apps/spinal-app-viewer-insight/src/config.ts-equipement
       objectType: "equipments",
       unit: "Kwh",
       controllable: {
         on: false,
         valueControl: 'controValue',
-========
-      objectType: "rooms",
-      unit: "",
-      controllable: {
-        on: false,
-        type: 'controlValue',
->>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-insight/src/config.ts
       },
       legend: {
         min: { value: 0, color: "#00FF00" },
@@ -123,26 +103,7 @@ export const config: IConfig = {
         max: { value: 2000, color: "#FF0000" },
       },
     },
-<<<<<<<< HEAD:micro-apps/spinal-app-viewer-insight/src/config.ts-equipement
     
-========
-    {
-      name: "Température",
-      profileName: "Control Point",
-      type: "controlPoint",
-      objectType: "rooms",
-      unit: "°C",
-      controllable: {
-        on: false,
-        type: 'currentValue',
-      },
-      legend: {
-        min: { value: 15, color: "#0074FF" },
-        median: { value: 27.5, color: "#FFFF00" },
-        max: { value: 40, color: "#FF004B" },
-      },
-    }
->>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-insight/src/config.ts
   ],
   regroupement: [
     {

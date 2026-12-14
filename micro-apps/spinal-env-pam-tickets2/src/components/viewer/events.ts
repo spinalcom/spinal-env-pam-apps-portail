@@ -22,22 +22,13 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-import { IConfig, ITemporality, ISource } from "./interfaces/IConfig";
+import Vue from "vue";
 
-export const config: IConfig = {
-  viewButtons: "base",
-  sprites: false,
-  statusClignote: true,
-  viewerInfo: { roomRef: true, floorRef: true, equipments: "all" },
-  typologiesSource: {
-    context: "Gestion des équipements",
-    category: "Typologie",
-  },
-  source: [
-    {
-      name: "Présence",
-      type: "controlPoint",
-      objectType: "equipments",
-    },
-  ],
-};
+export const enum VIEWER_EVENTS {
+	UNLOAD = "unload",
+	UNLOADED = "unloaded",
+	LOADED = "loaded",
+	VIEWER_ADD_COMPONENT_SPRITE = "viewer add component as sprite",
+}
+
+export const EventBus = new Vue();

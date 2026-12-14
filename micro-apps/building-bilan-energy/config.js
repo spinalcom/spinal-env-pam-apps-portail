@@ -7,21 +7,12 @@ module.exports = {
         left: {
             name: 'kWh',
             shortName: 'kWh',
-<<<<<<<< HEAD:micro-apps/building-bilan-energy/config.js
             icon: 'mdi-lightning-bolt', // visit this link to search for icons that work with this project https://v2.vuetifyjs.com/en/features/icon-fonts/#material-design-icons
         },
         right: {
             name: 'Personnes',
             shortName: 'kWh/m²',
             icon: 'mdi-lightning-bolt', // visit this link to search for icons that work with this project https://v2.vuetifyjs.com/en/features/icon-fonts/#material-design-icons
-========
-            icon: 'mdi-percent', // visit this link to search for icons that work with this project https://v2.vuetifyjs.com/en/features/icon-fonts/#material-design-icons
-        },
-        right: {
-            name: 'euro',
-            shortName: '€',
-            icon: 'mdi-account-multiple', // visit this link to search for icons that work with this project https://v2.vuetifyjs.com/en/features/icon-fonts/#material-design-icons
->>>>>>>> origin/abraham:micro-apps/spinal-board-bilan-occupation/config.js
         }
     },
     selectTitle: 'Espace sélectionné',
@@ -36,25 +27,16 @@ module.exports = {
             title: 'Energie globale',
             type: 'controlEndpoint', // [controlEndpoint, endpoint]
             name: 'Energie globale',
-<<<<<<<< HEAD:micro-apps/building-bilan-energy/config.js
             profile: 'KPI',
             capacity: 1,
             max: null,
             min: null,
             color: '#14202C',
-========
-            profile: 'KPI USI',
-            capacity: 500,
-            max: 100,
-            min: 0,
-            color: '#4287f5',
->>>>>>>> origin/abraham:micro-apps/spinal-board-bilan-occupation/config.js
         },
         {
             title: 'CVC',
             type: 'controlEndpoint', // [controlEndpoint, endpoint]
             name: 'CVC',
-<<<<<<<< HEAD:micro-apps/building-bilan-energy/config.js
             profile: 'KPI',
             capacity: 1,
             max: null,
@@ -70,13 +52,6 @@ module.exports = {
             max: null,
             min: null,
             color: '#E8D712',
-========
-            profile: 'KPI USI',
-            capacity: 500,
-            max: 100,
-            min: 0,
-            color: '#4287f5',
->>>>>>>> origin/abraham:micro-apps/spinal-board-bilan-occupation/config.js
         },
     ],
     weekmap: {
