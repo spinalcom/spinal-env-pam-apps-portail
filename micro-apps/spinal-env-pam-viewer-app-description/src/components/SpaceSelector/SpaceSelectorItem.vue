@@ -115,8 +115,6 @@ class SpaceSelectorItem extends Vue {
 
   
   public get icon(): string {
-    console.log(this.item?.isOpen);
-    
     return this.item?.isOpen ? 'mdi-chevron-down' : 'mdi-chevron-up';
   }
 
@@ -166,7 +164,10 @@ class SpaceSelectorItem extends Vue {
   }
 
   getButton() {
+    console.error(this.item.type , '////////////////////////////////////////////////////////////////////////////////////////////////////////////////');
     if (this.item.type === "building") return;
+    
+    
 
     if (this.item.type === "geographicFloor")
       return this.spaceSelectorItemButtons.find(el => el.onclickEvent === ActionTypes.OPEN_VIEWER);

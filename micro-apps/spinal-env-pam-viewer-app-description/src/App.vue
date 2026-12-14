@@ -22,16 +22,19 @@ with this file. If not, see
 <http://resources.spinalcom.com/licenses.pdf>.
 -->
 <template>
+
   <v-app v-if="pageSate === PAGE_STATES.loaded" class="app">
+
+
     <div class="selectors">
       <div class="DButton">
         <ScDownloadButton :fileName="'insight_data'" :csv="true" :data="getDataFormatted()" />
       </div>
-
-      <div class="temporality">
+      
+      <!-- <div class="temporality">
         <space-selector :edge="false" ref="space-selector2" :open.sync="openTemporalitySelector"
           :GetChildrenFct="onTemporalitySelectOpen" :maxDepth="0" v-model="temporalitySelected" label="TEMPORALITÉ" />
-      </div>
+      </div> -->
 
       <div class="space">
         <space-selector ref="space-selector" :open.sync="openSpaceSelector" :maxDepth="2"
@@ -46,7 +49,7 @@ with this file. If not, see
       <dataSideApp :floor="floor" :DActive="isActive3D" :ActiveData="isActive"
         :class="{ 'active': isActive, 'inactive': isActive3D }" class="appContainer" :config="config"
         :selectedZone="selectedZone" :data="displayedData" @changeRoute="changeApp" @clickOnDataView="onDataViewClicked"
-        @buttonClicked="toggleActive" @buttonClicked3D="toggleActive3D">
+        @buttonClicked="toggleActive" @buttonClicked3D="toggleActive3D" @full3D="full3D()">
       </dataSideApp>
     </div>
   </v-app>
@@ -81,6 +84,11 @@ import {
   EmitterViewerHandler,
   VIEWER_SPRITE_CLICK,
   VIEWER_AGGREGATE_SELECTION_CHANGED,
+} from "spinal-viewer-event-manager";
+
+import {
+  VIEWER_REM_SPHERE,
+
 } from "spinal-viewer-event-manager";
 
 import "spinal-components/dist/spinal-components.css";
@@ -125,9 +133,22 @@ class App extends Vue {
     spaceSelectedId: '',
     buildingId: ''
   };
-  floor: any
+  floor: any = null
   async mounted() {
 
+    //refresh de l'instace pour VIEWER_REM_SPHERE
+    // const emitterHandler = EmitterViewerHandler.getInstance();
+    // emitterHandler.off(VIEWER_REM_SPHERE);
+
+    this.initializeEventHandlers();
+
+
+    if (window.innerWidth < 900) {
+      // console.log(window.innerWidth);
+
+      this.isActive = true;
+      this.isActive3D = false;
+    }
 
     try {
       this.pageSate = PAGE_STATES.loading;
@@ -138,10 +159,25 @@ class App extends Vue {
     }
 
     this.$nextTick(() => {
+
       this.query.app = "eyJuYW1lIjoiRGVzY3JpcHRpb24iLCJ0eXBlIjoiQnVpbGRpbmdBcHAiLCJpZCI6ImRhZGUtYTljYi1lMzc5LTE4ZjBmZGExZTI1IiwiZGlyZWN0TW9kaWZpY2F0aW9uRGF0ZSI6MTcxMzk1NzkyMTg4NiwiaW5kaXJlY3RNb2RpZmljYXRpb25EYXRlIjoxNzEzOTU3OTAzOTA5LCJpY29uIjoibWRpLWJvb2staW5mb3JtYXRpb24tdmFyaWFudCIsImRlc2NyaXB0aW9uIjoic3BpbmFsLWVudi1wYW0tdmlld2VyLWFwcC1kZXNjcmlwdGlvbiIsInRhZ3MiOlsiRGVzY3JpcHRpb24iXSwiY2F0ZWdvcnlOYW1lIjoiIiwiZ3JvdXBOYW1lIjoiIiwiaGFzVmlld2VyIjpmYWxzZSwicGFja2FnZU5hbWUiOiJzcGluYWwtZW52LXBhbS12aWV3ZXItYXBwLWRlc2NyaXB0aW9uIiwiaXNFeHRlcm5hbEFwcCI6ZmFsc2UsImxpbmsiOiIiLCJyZWZlcmVuY2VzIjp7fSwicGFyZW50Ijp7InBvcnRvZm9saW9JZCI6IjM3ZGUtMDJiOC1lMThiLTE4NTA2NDNiNjhhIiwiYnVpbGRpbmdJZCI6IjU5MzItNjA4Ni05ZTFhLTE4NTA2NDc4NDYwIn19"
+      // console.warn('/////////////////////////////////////////////////////');
+      // console.log(window.parent.router.query);
+      window.parent.router.query.app = this.query.app
+      // console.log(window.parent.router.query);
+
+      console.warn('/////////////////////////////////////////////////////');
+
       const currentQuery = { ...window.parent.routerFontion.apps[0]._route.query }
       this.applyURLParam(currentQuery);
     });
+  }
+
+  initializeEventHandlers() {
+    const emitterHandler = EmitterViewerHandler.getInstance();
+    emitterHandler.off(VIEWER_REM_SPHERE);
+
+
   }
 
   changeApp(e) {
@@ -163,7 +199,6 @@ class App extends Vue {
 
     if (v.type == "geographicFloor")
       this.floor = this.query.spaceSelectedId
-    console.log('TOTO' , this.floor);
 
     this.$store.commit(MutationTypes.SET_SELECTED_ZONE, v);
   }
@@ -177,6 +212,9 @@ class App extends Vue {
   }
 
   applyURLParam(query) {
+    console.log('apply url parame ??');
+
+
     this.query.mode = query.mode
     this.query.buildingId = query.buildingId
     this.query.spaceSelectedId = query.spaceSelectedId
@@ -188,7 +226,7 @@ class App extends Vue {
     } else if (query.mode == "data") {
       this.isActive = true
     }
-    console.warn(query.spaceSelectedId);
+    // console.warn(query.spaceSelectedId);
 
 
     if (query.spaceSelectedId) {
@@ -205,6 +243,9 @@ class App extends Vue {
           "geographicFloor"
         ]
       }
+
+      console.warn(button, '/////////////////////////////////////////////////////////////////////////////////////////////////////////');
+
       this.onActionClick({ button, item })
 
 
@@ -216,6 +257,7 @@ class App extends Vue {
         "buildingId": query.buildingId,
         "type": "geographicFloor",
       }
+      // this.$refs['space-selector'].getButton();
 
       if (this.$refs['space-selector']) {
         this.$refs['space-selector'].select(itemToSelect);
@@ -248,9 +290,26 @@ class App extends Vue {
     this.handleRouteChange();
   }
 
+  full3D() {
+    if (this.isActive) {
+      this.isActive = false
+      this.isActive3D = true;
+    } else {
+      this.isActive = true
+      this.isActive3D = false
+    }
+
+
+    this.handleRouteChange();
+  }
+
   async onSpaceSelectOpen(item?: ISpaceSelectorItem): Promise<IZoneItem[]> {
+    console.log("APPPPPPPPPPLY 2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222");
+
     switch (item?.type) {
       case undefined:
+        console.warn(item?.type, '////////////////////////');
+
         const buildingId = localStorage.getItem("idBuilding");
         const playload = {
           config,
@@ -274,11 +333,13 @@ class App extends Vue {
           },
         ];
       case "building":
+        console.warn(item?.type, '////////////////////////');
         return await this.$store.dispatch(ActionTypes.GET_FLOORS, {
           buildingId: item.staticId,
           patrimoineId: item.patrimoineId,
         });
       case "geographicFloor":
+        console.warn(item?.type, '////////////////////////');
         //@ts-ignore
         return await this.$store.dispatch(ActionTypes.GET_ROOMS, {
           floorId: item.dynamicId,
@@ -292,6 +353,8 @@ class App extends Vue {
   }
 
   onTemporalitySelectOpen(item?: any) {
+    console.log('APPPPPPPPPPPPPLY 333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333');
+
     switch (item?.type) {
       case undefined:
         return config.temporality.map((temp, index) => ({
@@ -349,23 +412,38 @@ class App extends Vue {
 
   onActionClick({ button, item }) {
 
-    console.warn("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", item);
-    // button.onclickEvent = "OPEN_VIEWER"
+    console.warn("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa555", item, button);
+
+
+    // const data = {
+    //   "isOpen": false,
+    //   "loading": false,
+    //   "dynamicId": 44035200,
+    //   "name": "194-Hall d'accueil",
+    //   "buildingId": "5932-6086-9e1a-18506478460",
+    //   "type": "geographicFloor"
+    // }
+
+    const buildingId = localStorage.getItem("idBuilding");
 
     const data = {
-      buildingId: item.buildingId, //important viewer
+      "isOpen": false,
+      "loading": false,
+      buildingId: buildingId, //important viewer
       // staticId: item.staticId,//can
       // id: item.dynamicId,
       dynamicId: item.dynamicId,//important viewer
-      parents: item.parents
+      parents: item.parents,
       // floorId: item.floorId,//can
       // roomId: item.roomId,//can
       // type: item.type,//can
     };
 
+
     switch (button.onclickEvent) {
+
       case ActionTypes.OPEN_VIEWER:
-        console.log('laaaaaaaaaaaalalaalallalalalalalalalala');
+        // console.log('laaaaaaaaaaaalalaalallalalalalalalalala');
         this.$store.dispatch(button.onclickEvent, {
           onlyThisModel: true,
           config: this.config,
@@ -373,7 +451,7 @@ class App extends Vue {
         });
         break;
       case ActionTypes.ISOLATE_ITEMS:
-        console.log('totototototototototototoototototot');
+        // console.log('totototototototototototoototototot');
         this.$store.dispatch(button.onclickEvent, {
           onlyThisModel: true,
           config: this.config,
@@ -381,7 +459,7 @@ class App extends Vue {
         });
         break;
       case "OPEN_VIEWER_PLUS":
-        console.log('uvuvuvuvvuuvvuvuvuvuvuuvvuvuvuvuvuvuvuuvv');
+        // console.log('uvuvuvuvvuuvvuvuvuvuvuuvvuvuvuvuvuvuvuuvv');
         this.$store.dispatch(ActionTypes.OPEN_VIEWER, {
           onlyThisModel: false,
           config: this.config,
@@ -398,11 +476,68 @@ class App extends Vue {
     const emitterHandler = EmitterViewerHandler.getInstance();
     emitterHandler.on(VIEWER_SPRITE_CLICK, (result: any) => {
       this.$store.commit(MutationTypes.SET_ITEM_SELECTED, result.node);
-      if (result.node.dynamicId) {
+      // console.warn('uuujuuuu', result.navigate, 'test');
+      if (result.navigate) {
+        // console.warn('information');
+        // console.log(result.node);
+        this.query.spaceSelectedId = result.node.dynamicId
+        this.query.name = result.node.name
+        this.query.buildingId = result.node.buildingId
+
+
+        const item = {
+          buildingId: result.node.buildingId,
+          dynamicId: result.node.dynamicId,
+          name: result.node.name
+        };
+        const button = {
+          "title": "charger",
+          "icon": "mdi-video-3d",
+          "onclickEvent": "OPEN_VIEWER",
+          "isShownTypes": [
+            "geographicFloor"
+          ]
+        }
+        this.onActionClick({ button, item })
+
+        const itemToSelect = {
+          "isOpen": false,
+          "loading": false,
+          "dynamicId": result.node.dynamicId,
+          "name": result.node.name,
+          "buildingId": result.node.buildingId,
+          "type": "geographicFloor",
+        }
+
+        if (this.$refs['space-selector']) {
+          this.$refs['space-selector'].select(itemToSelect);
+          // this.$refs['space-selector'].closeItem(itemToSelect);
+        }
+
+
+        // // this.replaceRoute();
+        // console.log("ttototo ?", this.query);
+
+        // const item = {
+        //   buildingId: result.node.buildingId,
+        //   dynamicId:  result.node.dynamicId,
+        // };
+        // const button = {
+        //   "title": "charger",
+        //   "icon": "mdi-video-3d",
+        //   "onclickEvent": "OPEN_VIEWER",
+        //   "isShownTypes": [
+        //     "geographicFloor"
+        //   ]
+        // }
+        // this.onActionClick({ button, item })
+      }
+      else if (result.node?.dynamicId) {
         const a = document.createElement("a");
         a.setAttribute("href", `#${result.node.dynamicId}`);
         a.click();
       }
+
     });
   }
 
@@ -460,10 +595,8 @@ export default App;
 .app {
   width: 100%;
   height: 100%;
-
   $selectorHeight: 60px;
-
-
+  overflow: hidden;
 
   ::v-deep .card-colored {
     background-color: #14202c !important;
@@ -486,6 +619,14 @@ export default App;
       height: 60px;
     }
 
+    @media (max-width: 960px) {
+      .DButton {
+        display: none;
+      }
+
+    }
+
+
     .temporality {
       position: relative;
       width: 200px;
@@ -497,6 +638,22 @@ export default App;
       width: 40%;
       height: $selectorHeight;
     }
+
+
+
+
+    @media (max-width: 960px) {
+      .space {
+        position: relative;
+        width: 80%;
+        height: $selectorHeight;
+        margin-top: 2px;
+      }
+
+    }
+
+
+
   }
 
 
@@ -520,7 +677,7 @@ export default App;
       transition: 0.5s;
       position: absolute;
       margin-right: 6px;
-      height: 92%;
+      height: 91%;
       right: 0px;
     }
 
@@ -532,6 +689,16 @@ export default App;
       right: 0px;
       margin-right: 6px;
       height: 92%;
+    }
+
+    @media (max-width: 960px) {
+      .active {
+        height: 83vh;
+      }
+
+      .inactive {
+        height: 83vh !important;
+      }
     }
 
     .inactive {
