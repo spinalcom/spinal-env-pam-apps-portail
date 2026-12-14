@@ -207,7 +207,7 @@ class dataSideApp extends Vue {
     this.$store.commit(MutationTypes.SET_LOADING_TEXT, `Chargement des contextes d'équipements...`);
     let dispatchObject = {
       buildingId: localStorage.getItem("idBuilding"),
-      patrimoineId: JSON.parse(localStorage.getItem("patrimoine")).id
+      patrimoineId: JSON.parse(localStorage.getItem("patrimoine"))?.id
     } as any;
     dispatchObject.forceUpdate = true;
 
@@ -228,7 +228,7 @@ class dataSideApp extends Vue {
     if (!this.$store.state.appDataStore.user_selected.ctx) {
       let dispatchObject = {
       buildingId: localStorage.getItem("idBuilding"),
-      patrimoineId: JSON.parse(localStorage.getItem("patrimoine")).id,
+      patrimoineId: JSON.parse(localStorage.getItem("patrimoine"))?.id,
       nodeIds: this.$store.state.appDataStore.user_selection_list.ctx.map(ctx => ctx.dynamicId),
       includeChildrenRelations : true,
       includeParentRelations : false
@@ -247,7 +247,7 @@ class dataSideApp extends Vue {
     if (!this.$store.state.appDataStore.user_selected.cat) {
       let dispatchObject = {
       buildingId: localStorage.getItem("idBuilding"),
-      patrimoineId: JSON.parse(localStorage.getItem("patrimoine")).id,
+      patrimoineId: JSON.parse(localStorage.getItem("patrimoine"))?.id,
       nodeIds: this.$store.state.appDataStore.user_selection_list.cat.map(cat => cat.dynamicId),
       includeChildrenRelations : true,
       includeParentRelations : false
@@ -267,7 +267,7 @@ class dataSideApp extends Vue {
       if(this.selectedZone.type === "building"){ // otherwise we would already have the info from calling inventory
         let dispatchObject = {
         buildingId: localStorage.getItem("idBuilding"),
-        patrimoineId: JSON.parse(localStorage.getItem("patrimoine")).id,
+        patrimoineId: JSON.parse(localStorage.getItem("patrimoine"))?.id,
         nodeIds: this.$store.state.appDataStore.user_selection_list.grp.map(grp => grp.dynamicId),
         includeChildrenRelations : true,
         includeParentRelations : false
@@ -295,8 +295,6 @@ class dataSideApp extends Vue {
 
     }
 
-    
-
   }
 
   async getAndUpdateEquipmentCategories(){
@@ -306,7 +304,7 @@ class dataSideApp extends Vue {
     let actionType = ActionTypes.GET_CATEGORY_LIST
     let dispatchObject = {
       buildingId: localStorage.getItem("idBuilding"),
-      patrimoineId: JSON.parse(localStorage.getItem("patrimoine")).id,
+      patrimoineId: JSON.parse(localStorage.getItem("patrimoine"))?.id,
       contextDynId: matchingContext.dynamicId
     } as any;
     dispatchObject.forceUpdate = true;
@@ -336,7 +334,7 @@ class dataSideApp extends Vue {
       let actionType = ActionTypes.GET_GROUP_LIST
       let dispatchObject = {
         buildingId: localStorage.getItem("idBuilding"),
-        patrimoineId: JSON.parse(localStorage.getItem("patrimoine")).id,
+        patrimoineId: JSON.parse(localStorage.getItem("patrimoine"))?.id,
         contextDynId: matchingContext.dynamicId,
         categoryDynId: matchingCategory.dynamicId
       } as any;
@@ -423,7 +421,7 @@ class dataSideApp extends Vue {
     try {
       let result: any[] = [];
       if(this.$store.state.appDataStore.zoneSelected.type === 'building'){
-        result = await this.$store.dispatch(ActionTypes.GET_EQUIPEMENT_LIST, { buildingId: localStorage.getItem("idBuilding"),patrimoineId: JSON.parse(localStorage.getItem("patrimoine")).id,contextDynId: matchingContext.dynamicId,categoryDynId: matchingCategory.dynamicId,groupDynId: matchingGroup.dynamicId, forceUpdate: true });
+        result = await this.$store.dispatch(ActionTypes.GET_EQUIPEMENT_LIST, { buildingId: localStorage.getItem("idBuilding"),patrimoineId: JSON.parse(localStorage.getItem("patrimoine"))?.id,contextDynId: matchingContext.dynamicId,categoryDynId: matchingCategory.dynamicId,groupDynId: matchingGroup.dynamicId, forceUpdate: true });
       }
       else {
         result = this.$store.state.appDataStore.inventory.find(it => it.dynamicId === matchingGroup.dynamicId).groupItems;
@@ -456,7 +454,7 @@ class dataSideApp extends Vue {
   async enrichItemsWithChildrenReadings(items){
     const readings = await this.$store.dispatch(ActionTypes.READ_NODE_MULTIPLE, {
     buildingId: localStorage.getItem("idBuilding"),
-    patrimoineId: JSON.parse(localStorage.getItem("patrimoine")).id,
+    patrimoineId: JSON.parse(localStorage.getItem("patrimoine"))?.id,
     nodeIds: items.map(eq => eq.dynamicId),
     includeChildrenRelations : true,
     includeParentRelations : false
@@ -543,10 +541,6 @@ class dataSideApp extends Vue {
   async putAllFiltredData(allFilteredData) {
     this.allFilteredData = allFilteredData
 
-    setTimeout(() => {
-      this.watchData(allFilteredData, 'AllFiltredData');
-    }, 1);
-
   }
 
   selectDataView(item) {
@@ -582,22 +576,14 @@ class dataSideApp extends Vue {
     this.displaydata = false;
   }
 
-  @Watch('selected_attr')
-  onSelectedAttrChange(newVal, oldVal) {
-    if (this.allFilteredData) {
-      this.watchData(this.allFilteredData, 'AllFiltredData');
-    } else
-      this.watchData(newVal, 'selected_attr');
-  }
-
   @Watch("selectedZone")
   async watchSelectedZone() {
-
-    if (this.selectedZone.level < 2 ){
+    if(!this.$store.state.appDataStore.user_selection_list.ctx) return;
+    if (['geographicFloor','building'].includes(this.selectedZone.type) ){
       this.$store.commit(MutationTypes.SET_LAST_LOADED_ZONE, this.selectedZone);
     }
 
-    console.log('SELECTED ZONE CHANGED TO : ', this.selectedZone);
+    console.log('SELECTED ZONE CHANGED TO : ', structuredClone(this.selectedZone));
     await this.getAndUpdateEquipmentGroups();
     await this.updateTableData();
   }
@@ -605,55 +591,6 @@ class dataSideApp extends Vue {
   @Watch('element_clicked', { immediate: true, deep: true })
   onElementClickedChange(newVal, oldVal) {
     this.updateComponentProp(newVal);
-  }
-
-  async watchData(newVal, changedProperty) {
-    // if(!this.$store.state.appDataStore.user_selected.ctx ||
-    //   !this.$store.state.appDataStore.user_selected.cat ||
-    //   !this.$store.state.appDataStore.user_selected.grp
-    // ) return;
-    // if (this.config.sprites)
-    //   this.$store.dispatch(ActionTypes.REMOVE_ALL_SPRITES);
-    // //if (this.isBuildingSelected) return; // If building is selected don't add sprites
-
-    // let itemsToColor, originalArray;
-
-    // if (changedProperty === 'AllFiltredData') {
-    //   originalArray = newVal;
-    // } else {
-    //   originalArray = this.$store.state.appDataStore.data;
-    // }
-
-    // // originalArray = this.$store.state.appDataStore.data;
-    // console.log('originalArray', originalArray);
-
-    // itemsToColor = originalArray.map((el) => el.children || []).flat();
-    // let newArray = originalArray.map(item => {
-    //   // La logique reste la même
-    //   let spatial = item.categoryAttributes.find(cat => cat.name === "Spatial");
-    //   let position;
-    //   if (spatial) {
-    //     let xyz = spatial.attributs.find(attr => attr.label === "XYZ center");
-    //     if (xyz) {
-    //       let [x, y, z] = xyz.value.split(';').map(Number);
-    //       position = { x, y, z };
-    //     }
-    //   }
-    //   return { ...item, position: position || null, displayValue: "-", toto: position, attr: this.selected_attr };
-    // });
-    // if (this.config.sprites) {
-    //   this.$store.dispatch(ActionTypes.ADD_COMPONENT_AS_SPRITES, {
-    //     items: newArray,
-    //     buildingId: this.selectedZone.buildingId || this.selectedZone.staticId,
-    //     component: SpriteComponent,
-    //   });
-    //   return;
-    // }
-
-    // this.$store.dispatch(ActionTypes.COLOR_ITEMS, {
-    //   items: newArray,
-    //   buildingId: this.selectedZone.buildingId || this.selectedZone.staticId,
-    // });
   }
 }
 

@@ -26,7 +26,9 @@ import axios from 'axios';
 
 export class SpinalAPI {
   axiosInstance = axios.create({ baseURL: this.apiUrl });
+  
   get apiUrl() {
+    
     return `${this._apiUrl}${this._apiUrl.endsWith('/') ? '' : '/'}`;
   }
 
@@ -48,7 +50,7 @@ export class SpinalAPI {
    */
   public static getInstance(apiUrl?: string): SpinalAPI {
     if (SpinalAPI.#instance) return SpinalAPI.#instance;
-    SpinalAPI.#instance = new SpinalAPI(apiUrl);
+    SpinalAPI.#instance = new SpinalAPI(apiUrl || process.env.SPINAL_API_URL);
 
     return SpinalAPI.#instance;
   }
@@ -66,10 +68,7 @@ export class SpinalAPI {
   get = this.axiosInstance.get;
   post = this.axiosInstance.post;
 
-  async *createIteratorCall<K extends (...args) => any>(
-    fct: K,
-    ...args: Parameters<K>
-  ): AsyncGenerator<Awaited<ReturnType<K>>> {
+  async *createIteratorCall<K extends (...args) => any>(fct: K, ...args: Parameters<K>): AsyncGenerator<Awaited<ReturnType<K>>> {
     const res = await fct(...args);
     while (true) {
       yield res;

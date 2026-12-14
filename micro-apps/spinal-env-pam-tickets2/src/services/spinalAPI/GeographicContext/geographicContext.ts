@@ -28,7 +28,7 @@ import type {
   IZoneItem,
   IEquipmentItem,
   IRefItem,
-} from "../../../components/SpaceSelector/interfaces/IBuildingItem";
+} from "../../../../../../global-components/SpaceSelector/interfaces/IBuildingItem";
 
 export async function getBuilding(platformId: string) {
   const spinalAPI = SpinalAPI.getInstance();
@@ -56,6 +56,14 @@ export async function getFloors(
     return obj;
   });
   return res;
+}
+
+
+export async function getBuildingInfo(buildingId: string): Promise<IZoneItem[]> {
+  const spinalAPI = SpinalAPI.getInstance();
+  const url = spinalAPI.createUrlWithPlatformId(buildingId, `api/v1/building/read`);
+  let result = await spinalAPI.get<IZoneItem[]>(url);
+  return result.data;
 }
 
 export async function getRooms(
@@ -129,35 +137,15 @@ export async function getRoomsRef(
   return result.data.infoReferencesObjects;
 }
 
-export async function equipment_get_position_multiple(dynamicIds: number[]) {
-  const platformId = localStorage.getItem("idBuilding") || "";
+export async function getRoomsRefMultiple(
+  platformId: string,
+  roomDynIds: number[]
+): Promise<IEquipmentItem[]> {
   const spinalAPI = SpinalAPI.getInstance();
   const url = spinalAPI.createUrlWithPlatformId(
     platformId,
-    `api/v1/equipment/get_position_multiple`
+    `api/v1/room/reference_object_list_multiple`
   );
-  let result = await spinalAPI.post(url, dynamicIds);
-  return result.data;
-}
-
-export async function equipment_read_details_multiple(dynamicIds: number[]) {
-  const platformId = localStorage.getItem("idBuilding") || "";
-  const spinalAPI = SpinalAPI.getInstance();
-  const url = spinalAPI.createUrlWithPlatformId(
-    platformId,
-    `api/v1/equipment/read_static_details_multiple`
-  );
-  let result = await spinalAPI.post(url, dynamicIds);
-  return result.data;
-}
-
-export async function room_get_position_multiple(dynamicIds: number[]) {
-  const platformId = localStorage.getItem("idBuilding") || "";
-  const spinalAPI = SpinalAPI.getInstance();
-  const url = spinalAPI.createUrlWithPlatformId(
-    platformId,
-    `api/v1/room/get_position_multiple`
-  );
-  let result = await spinalAPI.post(url, dynamicIds);
-  return result.data;
+  const refs = await spinalAPI.post(url, roomDynIds);
+  return refs.data;
 }

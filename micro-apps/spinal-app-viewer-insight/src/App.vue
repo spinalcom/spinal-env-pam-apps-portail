@@ -25,37 +25,41 @@ with this file. If not, see
   <v-app v-if="pageSate === PAGE_STATES.loaded" class="app">
     <div class="selectors">
       <div class="DButton">
-        <sc-download-button fileName="insight_data" csv :data="getDataFormatted()"></sc-download-button>
+        <sc-download-button
+          fileName="insight_data"
+          csv
+          :data="getDataFormatted()"
+        ></sc-download-button>
       </div>
 
       <div class="temporality">
-        <space-selector :edge="false" ref="space-selector2" :open.sync="openTemporalitySelector"
-          :GetChildrenFct="onTemporalitySelectOpen" :maxDepth="0" v-model="temporalitySelected" label="TEMPORALITÉ" />
+        <space-selector
+          :edge="false"
+          ref="space-selector2"
+          :open.sync="openTemporalitySelector"
+          :GetChildrenFct="onTemporalitySelectOpen"
+          :maxDepth="0"
+          v-model="temporalitySelected"
+          label="TEMPORALITÉ"
+        />
       </div>
 
       <div class="space">
-        <space-selector ref="space-selector" :open.sync="openSpaceSelector" :maxDepth="2"
-          :GetChildrenFct="onSpaceSelectOpen" v-model="selectedZone" label="ESPACE"
-          :spaceSelectorItemButtons="spaceSelectorButtons" :viewButtonsType="config.viewButtons"
-          @onActionClick="onActionClick" />
+        <space-selector
+          ref="space-selector"
+          :open.sync="openSpaceSelector"
+          :maxDepth="2"
+          :GetChildrenFct="onSpaceSelectOpen"
+          v-model="selectedZone"
+          label="ESPACE"
+          :spaceSelectorItemButtons="spaceSelectorButtons"
+          :viewButtonsType="config.viewButtons"
+          @onActionClick="onActionClick"
+        />
       </div>
     </div>
 
     <div class="dataBody">
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-insights2/src/App.vue
-      <viewerApp v-if="!vueChart" class="viewerContainer" :class="{ active3D: isActive3D }"></viewerApp>
-      <sc-line-card v-else class="viewerContainer" :class="{ active3D: isActive3D }" :title="title"
-        :labels="labelDisplay" :datasets="chartData" :step="labels.length / 4" :tooltipCallbacks="{
-          title: (context) => toTooltipDate(context[0].raw.x),
-          label: (tooltipItem) =>
-            `${tooltipItem.parsed.y.toFixed(2)} ${selectedItem.unit}`,
-        }"></sc-line-card>
-      <InsightApp class="appContainer" :DActive="isActive3D" :ActiveData="isActive"
-        :class="{ active: isActive, inactive: isActive3D }" :config="config" :selectedZone="selectedZone"
-        :selectedTime="temporalitySelected" :data="displayedData" @clickOnDataView="onDataViewClicked"
-        @buttonClicked="toggleActive" @buttonClicked3D="toggleActive3D" @chartView="switchView" @full3D="full3D()">
-      </InsightApp>
-========
       <viewerApp
         class="viewerContainer"
         :class="{ active3D: isActive3D }"
@@ -77,7 +81,6 @@ with this file. If not, see
         @chartView="switchView"
         @sourceChanged="onSourceChange"
       ></InsightApp>
->>>>>>>> origin/bos-microapp:micro-apps/spinal-app-viewer-insight/src/App.vue
     </div>
     <div
       class="hide"
@@ -107,8 +110,17 @@ with this file. If not, see
     </div>
   </v-app>
 
-  <v-container class="loading" v-else-if="pageSate === PAGE_STATES.loading" fluid>
-    <v-progress-circular :size="70" :width="3" color="purple" indeterminate></v-progress-circular>
+  <v-container
+    class="loading"
+    v-else-if="pageSate === PAGE_STATES.loading"
+    fluid
+  >
+    <v-progress-circular
+      :size="70"
+      :width="3"
+      color="purple"
+      indeterminate
+    ></v-progress-circular>
   </v-container>
 </template>
 
@@ -218,21 +230,12 @@ class App extends Vue {
     spaceSelectedType: string;
     buildingId: string;
   } = {
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-insights2/src/App.vue
-      app: "",
-      mode: "null",
-      name: "",
-      spaceSelectedId: "",
-      buildingId: "",
-    };
-========
     app: '',
     mode: 'null',
     name: '',
     spaceSelectedId: '',
     buildingId: '',
   };
->>>>>>>> origin/bos-microapp:micro-apps/spinal-app-viewer-insight/src/App.vue
   vueChart: boolean = false;
 
   switchView(item) {
@@ -271,17 +274,6 @@ class App extends Vue {
     this.handleRouteChange();
   }
 
-  full3D() {
-    if (this.isActive) {
-      this.isActive = false
-      this.isActive3D = true;
-    } else {
-      this.isActive = true
-      this.isActive3D = false
-    }
-    // this.handleRouteChange();
-  }
-
   toDate(date) {
     switch (this.$store.state.appDataStore.temporalitySelected.name) {
       case ITemporality.hour:
@@ -317,17 +309,27 @@ class App extends Vue {
   }
 
   async mounted() {
-    if (window.innerWidth < 900) {
-      console.log(window.innerWidth);
-      
-      this.isActive = true;
-      this.isActive3D = false;
-    }
+    const buildingId = localStorage.getItem('idBuilding');
+    const realBuilding = await this.$store.dispatch(
+            ActionTypes.GET_BOS_BUILDING,
+            { buildingId }
+          )
+          console.log('realBuilding: ',realBuilding);
+      const item = {
+        buildingId: buildingId,
+        dynamicId: realBuilding.dynamicId,
+        isOpen: false,
+        loading: false,
+        name: realBuilding.name,
+        type: 'building',
+      };
+      this.$store.commit(MutationTypes.SET_SELECTED_ZONE, item);
+      this.onActionClick({ button: { onclickEvent: 'OPEN_VIEWER' }, item });
     try {
       this.pageSate = PAGE_STATES.loading;
       this.listenSpritesEvent();
       this.pageSate = PAGE_STATES.loaded;
-
+      
       if (window.innerWidth < 900) {
         this.isMobileDisplay = true;
         this.mobileDisplayMode = 1;
@@ -337,10 +339,8 @@ class App extends Vue {
     } catch (error) {
       this.pageSate = PAGE_STATES.error;
     }
-
+    
     this.$nextTick(() => {
-      console.log('TOOTO ,,');
-
       const currentQuery = window.parent.routerFontion.apps[0]._route.query;
       this.applyURLParam(currentQuery);
     });
@@ -368,8 +368,6 @@ class App extends Vue {
   // }
 
   applyURLParam(query) {
-    console.log('APPLY', query);
-
     this.query.mode = query.mode;
     this.query.buildingId = query.buildingId;
     this.query.spaceSelectedId = query.spaceSelectedId;
@@ -428,8 +426,9 @@ class App extends Vue {
   }
 
   onSourceChange(newVal) {
+    console.log('onSourceChange', newVal);
     this.chartTitle = newVal;
-    console.log();
+ 
   }
 
   public get selectedZone(): ISpaceSelectorItem {
@@ -614,7 +613,7 @@ class App extends Vue {
   }
 
   public get displayedData() {
-    return this.$store.state.appDataStore.data;
+      return this.$store.state.appDataStore.data;
   }
 
   public getDataFormatted() {
@@ -625,7 +624,6 @@ class App extends Vue {
 
   private _getRows(list: any[]) {
     if (!list) return [];
-
     return list.flatMap((el) => {
       return [
         {
@@ -642,12 +640,8 @@ class App extends Vue {
 
 export default App;
 </script>
+
 <style scoped lang="scss">
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-insights2/src/App.vue
-.app {
-  width: 100%;
-  height: 100%;
-========
 ::v-deep .card-colored {
   background-color: #14202c !important;
   border-radius: 10px !important;
@@ -664,14 +658,7 @@ export default App;
     }
   }
 
->>>>>>>> origin/bos-microapp:micro-apps/spinal-app-viewer-insight/src/App.vue
   $selectorHeight: 60px;
-  overflow: hidden;
-
-  ::v-deep .card-colored {
-    background-color: #14202c !important;
-    border-radius: 8px !important;
-  }
 
   .selectors {
     position: absolute;
@@ -690,29 +677,12 @@ export default App;
       transform: translate(-50px, 0px);
     }
 
-    @media (max-width: 960px) {
-      .DButton {
-        display: none;
-      }
-
-    }
-
-
     .temporality {
       position: relative;
       width: 200px;
       height: $selectorHeight;
     }
 
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-insights2/src/App.vue
-    @media (max-width: 970px) {
-      .temporality {
-      position: absolute;
-      width: 150px;
-      top: 75px;
-      height: $selectorHeight;
-    }
-========
     @media (max-width: 500px) {
       .temporality {
         top: 60px;
@@ -724,7 +694,6 @@ export default App;
       .DButton {
         transform: translate(0, 0);
       }
->>>>>>>> origin/bos-microapp:micro-apps/spinal-app-viewer-insight/src/App.vue
     }
 
     .space {
@@ -732,47 +701,22 @@ export default App;
       width: 40%;
       height: $selectorHeight;
     }
-
-
-
-
-    @media (max-width: 960px) {
-      .space {
-        position: relative;
-        width: 80%;
-        height: $selectorHeight;
-        margin-top: 2px;
-      }
-
-    }
-
-
-
   }
-
-
 
   .dataBody {
     height: calc(100% - #{$selectorHeight + 30px});
     margin: 80px 8px 0 8px;
 
     .viewerContainer {
-      width: 60%;
+      width: calc(60% - 4px);
       height: 100%;
       float: left;
     }
 
-
-
     .appContainer {
       width: 40%;
-      z-index: 7;
+      height: 100%;
       float: right;
-      transition: 0.5s;
-      position: absolute;
-      margin-right: 6px;
-      height: 91%;
-      right: 0px;
     }
 
     .active {
@@ -782,17 +726,7 @@ export default App;
       z-index: 7;
       right: 0px;
       margin-right: 6px;
-      height: 92%;
-    }
-
-    @media (max-width: 960px) {
-      .active {
-        height: 83vh;
-      }
-
-      .inactive {
-        height: 83vh !important;
-      }
+      height: 91%;
     }
 
     @media (max-width: 960px) {
@@ -808,7 +742,7 @@ export default App;
       // display: none;
       position: absolute;
       width: 0%;
-      height: 92%;
+      height: 91%;
       right: 0px;
     }
 
@@ -818,7 +752,6 @@ export default App;
       float: left;
       position: absolute;
     }
-
   }
 }
 
@@ -831,25 +764,6 @@ export default App;
 </style>
 
 <style>
-.forge-spinner {
-  /* background-color: rgba(146, 70, 70, 0.63) !important; */
-  width: 800px !important;
-}
-
-.forge-spinner img {
-  display: none !important;
-}
-
-#app>div>div.dataBody>div.viewer-div-container.viewerContainer>div>div.forge-spinner {
-  width: 800px !important;
-}
-
-.forge-spinner {
-  background: url('./assets/spinalcore.png') center/contain no-repeat !important;
-  width: 1500px;
-  height: 800px;
-}
-
 #app {
   font-family: Avenir, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -906,7 +820,13 @@ body {
   border-radius: 5px;
 }
 
-.appContainer .dataContainer .calcul_content .calcul .select .v-text-field.v-text-field--solo .v-input__control {
+.appContainer
+  .dataContainer
+  .calcul_content
+  .calcul
+  .select
+  .v-text-field.v-text-field--solo
+  .v-input__control {
   min-height: unset !important;
 }
 </style>

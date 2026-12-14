@@ -22,10 +22,10 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-export * from './interfaces/ISpaceSelectorItem';
-export * from './interfaces/IBuildingItem';
-export * from './convertZonesToISpaceSelectorItems';
+import Axios from 'axios';
+import { IAecData } from '../interfaces/IAECData';
 
-import SpaceSelector from './SpaceSelector.vue';
-
-export { SpaceSelector };
+export async function getAecModelData(aecPath: string): Promise<IAecData> {
+  const a  = await Axios.get(aecPath)
+  return a.data;
+}

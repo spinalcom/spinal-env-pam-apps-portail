@@ -1,7 +1,7 @@
 <template>
-  <v-dialog v-model="isDialogOpen" persistent max-width="65%"
-    style="display: flex !important;gap: 20px !important; font-size: 12px !important; overflow: hidden; background: white !important;   border-radius: 20px !important;">
-    <div class="content">
+  <v-dialog v-model="isDialogOpen" persistent
+    style="display: flex !important;gap: 20px !important; font-size: 12px !important; overflow: hidden; background: white !important;border-radius: 20px !important;">
+    <div class="contentPop">
 
 
       <div v-if="loadingStatus === 'loading'"
@@ -19,7 +19,8 @@
       </div>
 
 
-      <div style="padding: 10px; align-items: center;" class="w-full flex justify-between border-bottom">
+      <div style="padding: 10px; align-items: center;max-height: 100px;"
+        class="w-full flex justify-between border-bottom">
         <span class="headline">Creer un inventaire</span>
         <div style="display: flex; gap: 10px;">
           <!-- <button type="submit" class="save-btn">
@@ -29,10 +30,9 @@
         </div>
 
       </div>
-      <v-card elevation="0"
-        style="overflow-y: auto !important; width: 100% !important; height: 100%; padding-top: 10px;">
-        <div class="w-full h-full overflow-hidden overflow-y-auto">
-          <div style="width: 100%; padding: 25px;">
+      <v-card elevation="0" style="width: 100% !important; height: 100%; padding-top: 10px;">
+        <div style="display: flex;" class="w-full h-full overflow-hidden overflow-y-auto">
+          <!-- <div style="width: 100%; padding: 25px;">
             <v-card-text style="min-height: 50px;">
               <div class="col">
                 <v-row v-if="showalert"
@@ -43,7 +43,8 @@
                 <v-row class="flex justify-center items-center" style="padding: 10px">
                   <span style="text-align: center; font-weight: 800; font-size: 16px;">Selectionez un type d'inventaire:
                   </span>
-                  <span style="width: 150px; height: 38px;" :class="['cursor-pointer chip', { 'checked': item.checked }]" v-for="(item, index) in prioritie"
+                  <span style="width: 150px; height: 38px;"
+                    :class="['cursor-pointer chip', { 'checked': item.checked }]" v-for="(item, index) in prioritie"
                     @click="checkPrioritie(index)">
                     <span class="icon-check" v-if="item.checked">&#10003;</span>
                     <span style="font-weight: 700; text-transform: capitalize;"> {{ item.name }}</span>
@@ -53,16 +54,62 @@
               </div>
               <p v-if="isValid" class="valid_formText">{{ valid_message }}</p>
             </v-card-text>
-          </div>
+          </div> -->
+
           <div style="padding: 20px;" class="category-list">
-            <div style="font-weight: bold;" v-if="categories.length > 0">Selectionez une categorie</div>
-            <div @click="selectCategory(category.name)" v-for="category in categories" :key="category.dynamicId">
-              <div :class="{ selected: selectedCategory === category.name }" class="category-item">
-                <span class="material-icons">{{ category.icon }}</span>
-                <span class="category-name">{{ category.name }}</span>
+            <div style="font-weight: bold;" v-if="categories.length > 0">Selectionez un context</div>
+            <div v-if="!selectedContext">
+              <div @click="selectContext(category.name, category.dynamicId)" v-for="category in context"
+                :key="category.dynamicId">
+                <div :class="{ selected: selectedCategory === category.name }" class="category-item">
+                  <span class="material-icons">{{ category.icon }}</span>
+                  <span class="category-name">{{ category.name }}</span>
+                </div>
+              </div>
+            </div>
+            <div style="color : green" v-else>
+              <div class="validate">{{ selectedContext.name }}</div>
+              <div class="cancel" style="color:  red; cursor: pointer;font" @click="deleteContext">annuler</div>
+            </div>
+          </div>
+
+          <div style="padding: 20px;" class="category-list">
+            <div style="font-weight: bold;" v-if="categories.length > 0 && selectedContext">Selectionez une categorie
+            </div>
+            <div v-if="selectedContext">
+              <div v-if="!selectedCat">
+                <div @click="selectCategory(category)" v-for="category in categories" :key="category.dynamicId">
+                  <div :class="{ selected: selectedCategory === category.name }" class="category-item">
+                    <span class="material-icons">{{ category.icon }}</span>
+                    <span class="category-name">{{ category.name }}</span>
+                  </div>
+                </div>
+              </div>
+              <div v-else>
+                <div class="validate">{{ selectedCat }}</div>
+                <div class="cancel" style="color:  red; cursor: pointer;font" @click="deleteCat">annuler</div>
+
               </div>
             </div>
           </div>
+
+          <div style="padding: 20px" class="category-list">
+            <div style="font-weight: bold;" v-if="grp.length > 0">Selectionez un groupe</div>
+            <div v-if="selectedCat">
+              <div v-for="category in grp" :key="category.dynamicId" @click="selectGrp(category)">
+                <div :class="['category-item', { selected: isSelected(category) }]">
+                  <span class="material-icons">{{ category.icon }}</span>
+                  <span class="category-name">{{ category.name }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <div style="display: flex;justify-content :  flex-end">
+          <div @click="GetInventory"
+            style="font-weight: bold;margin-right: 10px;padding: 12px;border-radius: 7px;margin-top: 10px;border:1px solid #14202c">
+            Valider</div>
         </div>
       </v-card>
     </div>
@@ -109,6 +156,7 @@ export default {
       description: '',
       isDialogOpen: this.value,
       selectedCategory: null,
+      selectedContext: null,
       prioritie: [
         {
           name: 'equipement',
@@ -131,58 +179,38 @@ export default {
       isValid: false,
       valid_message: '',
       categories: [],
+      context: [],
+      grp: [],
       getIcon: getIcon,
       selectedCtx: null,
       selectedCat: null,
-      currentType: ''
+      currentType: '',
+      selectedGrp: [],
+      groupString: []
     };
 
   },
   async mounted() {
 
+
+
+    this.getFirstContextList();
+
     this.$emit('inventory-loaded', []);
-    const buildingId = localStorage.getItem("idBuilding");
+    await this.initvalue()
 
-    const promises_node = [
-      this.$store.dispatch(ActionTypes.GET_NODE_READ, {
-        buildingId,
-        referenceIds: [this.selectedId]
-      }),
-    ];
 
-    const results = await Promise.all(promises_node);
-
-    this.currentType = results[0].type
-
-    if (this.typedata == "room") {
-      this.prioritie = [
-        {
-          name: 'equipement',
-          color: 'green',
-          value: 0,
-          checked: true,
-        },
-      ]
-    }
-    else {
-      this.prioritie = [
-        {
-          name: 'equipement',
-          color: 'green',
-          value: 0,
-          checked: true,
-        },
-        {
-          name: 'espace',
-          color: 'orange',
-          value: 1,
-          checked: false,
-        },
-      ]
-    }
     // this.workflowlist = await this.getWorkFlowList();
   },
   watch: {
+    async selectedId() {
+
+      await this.initvalue()
+      this.$nextTick(() => {
+        this.GetInventory()
+      });
+
+    },
     value(newVal) {
       this.isDialogOpen = newVal;
     },
@@ -193,15 +221,14 @@ export default {
       if (newVal != null) {
         setTimeout(() => {
           this.remove_animation = null;
-        }, 500);
+        }, 200);
       }
     },
     loadingStatus(newVal) {
-      console.warn('la new val ', newVal);
       if (newVal === 'end') {
         setTimeout(() => {
           this.loadingStatus = 'idle';
-        }, 1500); // 2000ms = 2 secondes
+        }, 1300); // 2000ms = 2 secondes
       }
     },
     prioritie: {
@@ -242,10 +269,86 @@ export default {
     }
   },
   methods: {
-    selectCategory(name) {
-      this.selectedCategory = name;
-      this.selectedCat = name
-      this.GetInventory();
+    async initvalue() {
+      const buildingId = sessionStorage.getItem("idBuilding");
+
+      const promises_node = [
+        this.$store.dispatch(ActionTypes.GET_NODE_READ, {
+          buildingId,
+          referenceIds: [this.selectedId]
+        }),
+      ];
+
+      const results = await Promise.all(promises_node);
+
+      this.currentType = results[0].type
+
+      if (this.typedata == "room") {
+        this.prioritie = [
+          {
+            name: 'equipement',
+            color: 'green',
+            value: 0,
+            checked: true,
+          },
+        ]
+      }
+      else {
+        this.prioritie = [
+          {
+            name: 'equipement',
+            color: 'green',
+            value: 0,
+            checked: true,
+          },
+          {
+            name: 'espace',
+            color: 'orange',
+            value: 1,
+            checked: false,
+          },
+        ]
+      }
+    },
+    selectCategory(cate) {
+      this.selectedCategory = cate.name;
+      this.selectedCat = cate.name
+      this.getGroup(this.selectedContext.dynamicId, cate.dynamicId)
+    },
+    selectGrp(grp) {
+      const index = this.selectedGrp.findIndex(g => g.dynamicId === grp.dynamicId);
+      if (index === -1) {
+        this.selectedGrp.push(grp);
+      } else {
+        this.selectedGrp.splice(index, 1);
+      }
+
+      // Met à jour le tableau des noms sélectionnés
+      this.groupString = this.selectedGrp.map(g => g.name);
+      console.log('les grp', this.groupString);
+
+    },
+    isSelected(grp) {
+      return this.selectedGrp.some(g => g.dynamicId === grp.dynamicId);
+    },
+
+
+    selectContext(name, dynamicId) {
+      this.selectedContext = {
+        name: name,
+        dynamicId: dynamicId
+      }
+
+      this.getCategories(this.selectedContext.dynamicId)
+    },
+
+    deleteContext() {
+      this.selectedContext = null
+      this.selectedCat = null
+    },
+    deleteCat() {
+      // this.selectedContext = null
+      this.selectedCat = null
     },
 
     closeDialog() {
@@ -279,21 +382,32 @@ export default {
         typeofvalue = 'Gestion des équipements'
       }
 
-      this.getContextList(typeofvalue)
+      // this.getContextList(typeofvalue)
     },
 
-    async getContextList(typeofvalue) {
-      const buildingId = localStorage.getItem("idBuilding");
+    async getFirstContextList() {
+      let types = ["BIMObjectGroupContext", "geographicRoomGroupContext"];
+      const buildingId = sessionStorage.getItem("idBuilding");
       const contextList = await this.$store.dispatch(ActionTypes.GET_CONTEXT_LIST, { buildingId });
-      const targetContext = contextList.find(ctx => ctx.name === typeofvalue);
-      this.getCategories(targetContext.dynamicId)
-      this.selectedCtx = targetContext.name
+      const targetContexts = contextList.filter(ctx => types.includes(ctx.type));
 
-    }
-    ,
+      console.log('la liste des contexts', targetContexts);
+      this.context = targetContexts
+    },
+
+
+    // async getContextList(typeofvalue) {
+    //   const buildingId = sessionStorage.getItem("idBuilding");
+    //   const contextList = await this.$store.dispatch(ActionTypes.GET_CONTEXT_LIST, { buildingId });
+    //   const targetContext = contextList.find(ctx => ctx.name === typeofvalue);
+    //   this.getCategories(targetContext.dynamicId)
+    //   this.selectedCtx = targetContext.name
+
+    // }
+
 
     async getCategories(contextId) {
-      const buildingId = localStorage.getItem("idBuilding");
+      const buildingId = sessionStorage.getItem("idBuilding");
       const resultCategory = await this.$store.dispatch(
         ActionTypes.GET_CONTEXT_CATEGORY_LIST,
         { buildingId, contextId }
@@ -302,10 +416,23 @@ export default {
 
     },
 
+    async getGroup(contextId, categoryDynId) {
+
+      const buildingId = sessionStorage.getItem("idBuilding");
+      const resultCategory = await this.$store.dispatch(
+        ActionTypes.GET_CONTEXT_CATEGORY_GROUP_LIST,
+        { buildingId, contextId, categoryDynId }
+      );
+      this.grp = resultCategory
+      // console.warn(grp);
+
+
+    },
+
     async GetInventory() {
-      this.loadingStatus = 'loading'; 
-      console.warn('l inventaire charche 1 ' ,  this.currentType ,this.typedata);
-      
+      this.loadingStatus = 'loading';
+      console.warn('l inventaire charche 1 ', this.currentType, this.typedata);
+
       try {
         if (this.typedata === 'equipement' || this.currentType == "BIMObject") {
           this.loadingStatus = 'end';
@@ -315,33 +442,34 @@ export default {
         if (this.typedata === 'room' || this.currentType == "geographicRoom") {
           const inventoryResponse = await this.$store.dispatch(ActionTypes.GET_ROOM_INVENTORY, {
             id: this.selectedId,
-            body: { context: this.selectedCtx, category: this.selectedCat },
+            body: { context: this.selectedContext.name, category: this.selectedCat, groups: this.groupString },
             includeArea: true,
             onlyDynamicId: false,
           });
+          console.warn(this.groupString, ' warn sssssssssssss');
 
           this.$emit('inventory-loaded', inventoryResponse);
-        
-          this.loadingStatus = 'end'; 
+
+          this.loadingStatus = 'end';
         }
 
-        else if (this.typedata === 'floor' || this.currentType == "geographicFloor" ) {
-          console.warn('l inventaire charche 2 , floor ');
+        else if (this.typedata === 'floor' || this.currentType == "geographicFloor") {
 
           const inventoryResponse = await this.$store.dispatch(ActionTypes.GET_FLOOR_INVENTORY, {
             id: this.selectedId,
-            body: { context: this.selectedCtx, category: this.selectedCat },
+            body: { context: this.selectedContext.name, category: this.selectedCat, groups: this.groupString },
             onlyDynamicId: false,
           });
+          console.warn(this.groupString, ' warn sssssssssssss');
 
           this.$emit('inventory-loaded', inventoryResponse);
 
-          this.loadingStatus = 'end'; // ⬅️ Chargement terminé
+          this.loadingStatus = 'end';
         }
 
         else {
-          const buildingId = localStorage.getItem("idBuilding");
-          const patrimoineId = JSON.parse(localStorage.getItem("patrimoine"))?.id;
+          const buildingId = sessionStorage.getItem("idBuilding");
+          const patrimoineId = JSON.parse(sessionStorage.getItem("patrimoine"))?.id;
           const floorsResult = await this.$store.dispatch(ActionTypes.GET_FLOORS, {
             buildingId,
             patrimoineId,
@@ -354,7 +482,7 @@ export default {
             try {
               const inventoryResponse = await this.$store.dispatch(ActionTypes.GET_FLOOR_INVENTORY, {
                 id: floorId,
-                body: { context: this.selectedCtx, category: this.selectedCat },
+                body: { context: this.selectedContext.name, category: this.selectedCat, groups: this.groupString },
                 includeArea: true,
                 onlyDynamicId: false,
               });
@@ -372,11 +500,12 @@ export default {
           }
 
           this.$emit('inventory-loaded', allInventories);
-          this.loadingStatus = 'end'; 
+          this.loadingStatus = 'end';
         }
       } catch (err) {
         console.error("Erreur GetInventory globale :", err);
-        this.loadingStatus = 'error'; 
+        this.$emit('inventory-loaded', []);
+        this.loadingStatus = 'error';
       }
     }
     ,
@@ -407,7 +536,7 @@ export default {
       //     description: this.description,
       //   }
 
-      //   const buildingId = localStorage.getItem("idBuilding");
+      //   const buildingId = sessionStorage.getItem("idBuilding");
       //   const res = await this.$store.dispatch(ActionTypes.ADD_TICKET, { buildingId, data, file });
       //   if (res) {
       //     this.resetForm();
@@ -434,6 +563,20 @@ export default {
 
 
 <style>
+.contentPop {
+  background-color: #fff;
+  border-radius: 24px;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  width: 100%;
+  /* height: calc(100vh - 200px); */
+  min-height: 80vh;
+  display: flex;
+  position: relative;
+  overflow: hidden;
+}
+
 .category-item.selected {
   background-color: #14202c;
   color: white;
@@ -441,17 +584,18 @@ export default {
 }
 
 .category-list {
-  display: flex;
+  background-color: #f3f3f3;
+  border: 1px solid #cecece;
+  border-radius: 5px;
   flex-direction: column;
   gap: 10px;
-  border: 1px solid rgb(206, 206, 206);
+  width: 100%;
+  height: 600px;
   margin: 10px;
-  border-radius: 5px;
-  background-color: rgb(243, 243, 243);
-  max-height: 80%;
-  /* height: 80%; */
-  overflow-y: auto;
   padding: 10px;
+  margin: 10px;
+  display: flex;
+  overflow-y: auto;
 }
 
 .category-item {
@@ -496,6 +640,25 @@ export default {
   animation: slide-in-bottom 0.5s cubic-bezier(0.250, 0.460, 0.450, 0.940) both;
   margin-bottom: 100px;
   /* font-weight: bold; */
+}
+
+.validate {
+  background-color: #14202c;
+  color: white;
+  border-radius: 5px;
+  padding: 16px;
+  margin-top: 7px;
+}
+
+.cancel {
+  color: red;
+  cursor: pointer;
+  border: 1px solid red;
+  justify-content: center;
+  align-items: center;
+  display: flex;
+  margin-top: 20px;
+  border-radius: 5px;
 }
 
 @-webkit-keyframes slide-in-bottom {

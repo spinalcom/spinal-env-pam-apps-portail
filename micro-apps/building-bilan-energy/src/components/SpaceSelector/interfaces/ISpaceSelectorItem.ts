@@ -22,6 +22,7 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
+<<<<<<<< HEAD:micro-apps/building-bilan-energy/src/components/SpaceSelector/interfaces/ISpaceSelectorItem.ts
 import { IZoneItem } from './IBuildingItem';
 export interface ISpaceSelectorItem extends IZoneItem {
   level: number;
@@ -36,4 +37,15 @@ export interface ISpaceSelectorItem extends IZoneItem {
   area: number;
   cp: number;
   source: any[];
+========
+export function getAPINormalisePath(path: string, buildingId: string = ''): string {
+  let res = path;
+  const orig = process.env.SPINAL_API_URL || "";
+  if(!path.startsWith("/")) path = "/" + path;
+
+  if (!/https?:\/\//.test(path)) {
+    res = `${orig}${orig.endsWith('/') ? '' : '/'}api/v2/building/${buildingId}/BIM/file${path}`;
+  }
+  return res;
+>>>>>>>> origin/merge-viewer:micro-apps/spinal-pam-viewer-network/src/components/viewer/utils/getAPINormalisePath.ts
 }

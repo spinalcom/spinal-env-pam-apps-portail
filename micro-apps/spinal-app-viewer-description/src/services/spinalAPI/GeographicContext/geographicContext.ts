@@ -59,6 +59,7 @@ export async function getStaticDetails(buildingId: string, roomDynId: number): P
   let result = await spinalAPI.get<IZoneItem[]>(url);
   return result.data;
 }
+
 export async function getNodeRead(buildingId: string, roomDynId: number): Promise<IZoneItem[]> {
   const spinalAPI = SpinalAPI.getInstance();
   const url = spinalAPI.createUrlWithPlatformId(buildingId, `api/v1/node/${roomDynId}/read`);
@@ -79,6 +80,12 @@ export async function getpositionRoom(buildingId: string, roomDynId: number): Pr
   let result = await spinalAPI.get<IZoneItem[]>(url);
   return result.data;
 }
+// export async function getNodeParent(buildingId: string, roomDynId: number): Promise<IZoneItem[]> {
+//   const spinalAPI = SpinalAPI.getInstance();
+//   const url = spinalAPI.createUrlWithPlatformId(buildingId, `api/v1/node/${roomDynId}/  `);
+//   let result = await spinalAPI.get<IZoneItem[]>(url);
+//   return result.data;
+// }
 
 export async function getTimeSeriesAsync(buildingId: string, endpointId: string, begin: number, end: number) {
   const spinalAPI = SpinalAPI.getInstance();
@@ -144,6 +151,20 @@ export async function getParent(buildingId: string, referenceIds: number): Promi
 }
 
 
+export async function getNodeParent(buildingId: string, referenceIds: number[]): Promise<any> {
+  const spinalAPI = SpinalAPI.getInstance();
+  const url = spinalAPI.createUrlWithPlatformId(buildingId, '/api/v1/node/parents_multiple');
+  try {
+    const response = await spinalAPI.post<any>(url, referenceIds);
+    return response.data;
+  } catch (error) {
+    console.error('Erreur lors de la récupération des objets de référence:', error);
+    throw error;
+  }
+}
+
+
+
 export async function getAttributListMultiple(buildingId: string, referenceIds: number[]): Promise<any> {
   const spinalAPI = SpinalAPI.getInstance();
   const url = spinalAPI.createUrlWithPlatformId(buildingId, '/api/v1/node/attribute_list_multiple');
@@ -184,9 +205,9 @@ export async function postBIMObjectInfo(buildingId: string, referenceIds: any): 
   }
 }
 
-export async function postFloorInventory(id: number, body: { context: string; category: string }, includePosition?: boolean, includeArea: boolean = true, onlyDynamicId: boolean = true): Promise<any> {
+export async function postFloorInventory(id: number, body: { context: string; category: string; groups: any }, includePosition?: boolean, includeArea: boolean = true, onlyDynamicId: boolean = true): Promise<any> {
   const spinalAPI = SpinalAPI.getInstance();
-  const buildingId = localStorage.getItem("idBuilding");
+  const buildingId = sessionStorage.getItem("idBuilding");
   const url = spinalAPI.createUrlWithPlatformId(buildingId, `/api/v1/floor/${id}/inventory`);
 
   const params = new URLSearchParams();
@@ -204,9 +225,9 @@ export async function postFloorInventory(id: number, body: { context: string; ca
 }
 
 
-export async function postRoomInventory(id: number, body: { context: string; category: string }, includePosition?: boolean, onlyDynamicId: boolean = true): Promise<any> {
+export async function postRoomInventory(id: number, body: { context: string; category: string; groups: [] }, includePosition?: boolean, onlyDynamicId: boolean = true): Promise<any> {
   const spinalAPI = SpinalAPI.getInstance();
-  const buildingId = localStorage.getItem("idBuilding");
+  const buildingId = sessionStorage.getItem("idBuilding");
   const url = spinalAPI.createUrlWithPlatformId(buildingId, `/api/v1/room/${id}/inventory`);
 
   const params = new URLSearchParams();

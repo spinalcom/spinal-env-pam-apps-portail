@@ -72,7 +72,6 @@ export function createISpaceselectorItem(
   drawLink: number[]
 ): ISpaceSelectorItem {
   return {
-    ...item,
     staticId: item.staticId!,
     name: item.name!,
     platformId,

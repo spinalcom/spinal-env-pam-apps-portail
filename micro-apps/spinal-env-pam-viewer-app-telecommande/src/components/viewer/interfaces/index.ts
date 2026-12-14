@@ -22,7 +22,13 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
+<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/components/viewer/interfaces/index.ts
 export * from "./IAECData";
 export * from "./ILoadModelTask";
 export * from "./IPlayload";
 export * from "./IViewerColorData";
+========
+export * from "./manager";
+export * from "./viewer.vue";
+export * from "./interfaces";
+>>>>>>>> origin/merge-viewer:micro-apps/spinal-pam-viewer-network/src/components/viewer/index.ts

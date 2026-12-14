@@ -25,7 +25,11 @@ import Vue from 'vue';
 import Vuex, { Store as VuexStore, CommitOptions, DispatchOptions } from 'vuex';
 import { StateAppData, state } from './appDataStore/state';
 import { MutationsAppData, mutations } from './appDataStore/mutations';
+<<<<<<<< HEAD:micro-apps/test-spinal-board/src/services/store/index.ts
 import { actions, Actions } from './appDataStore/actions';
+========
+import { Actions, actions } from './appDataStore/actions';
+>>>>>>>> origin/merge-viewer:micro-apps/building-spinal-board-commissioning/src/services/store/index.ts
 Vue.use(Vuex);
 
 export const store = new Vuex.Store({

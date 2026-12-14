@@ -26,12 +26,14 @@ import type {
   IEquipmentItem,
   IZoneItem,
   ISpaceSelectorItem,
-} from "../../../components/SpaceSelector";
+} from "../../../../../../global-components/SpaceSelector";
 import type { IGetAllBuildingsRes } from "../../../interfaces/IGetAllBuildingsRes";
-import { IViewInfoItemRes } from "../../../services/spinalAPI/GeographicContext/getViewInfo";
+import { IViewInfoItemRes } from "../../spinalAPI/GeographicContext/getViewInfo";
 import type { MutationTree } from "vuex";
 import type { StateAppData } from "./state";
 import { INodeItemTree } from "../../../interfaces/INodeItem";
+import { getContextId, getCurrentData } from "../../websocket/Current";
+import { ILoading } from "../../../interfaces/ILoading";
 
 export enum MutationTypes {
   SET_BUILDINGS = "SET_BUILDINGS",
@@ -45,7 +47,22 @@ export enum MutationTypes {
   REMOVE_VIEWER_LOADED = "REMOVE_VIEWER_LOADED",
   SET_ITEM_SELECTED = "SET_ITEM_SELECTED",
   SET_DATA = "SET_DATA",
-  SET_SELECTED_TICKETS = "SET_SELECTED_TICKETS",
+  ADD_CHART_ITEM = "ADD_ITEM",
+  REMOVE_CHART_ITEM = "REMOVE_ITEM",
+  UPDATE_CHART_ITEM = "UPDATE_ITEM",
+  SET_SOURCE = "SET_SOURCE",
+  SET_T_INDEX= "SET_T_INDEX",
+  SET_ENDPOINT = "SET_ENDPOINT",
+  SET_STRIPE_DATA = "SET_STRIPE_DATA",
+  SET_CONTEXT = "SET_CONTEXT",
+  SET_CATEGORIES_CONTEXT = "SET_CATEGORIES_CONTEXT",
+  SET_GROUP_EQUIP = "SET_GROUP_EQUIP",
+  SET_LOADING = "SET_LOADING",
+  SET_LOADER = "SET_LOADER",
+  RESET_LOADING = "RESET_LOADING",
+  SET_FILTER_DATA = "SET_FILTER_DATA",
+  SET_CANCEL_FILTER = "SET_CANCEL_FILTER",
+  SET_SOURCE_LIST = "SET_SOURCE_LIST",
 }
 
 export type MutationsAppData<S = StateAppData> = {
@@ -77,7 +94,18 @@ export type MutationsAppData<S = StateAppData> = {
   ): void;
   [MutationTypes.SET_ITEM_SELECTED](state: StateAppData, item): void;
   [MutationTypes.SET_DATA](state: StateAppData, data: INodeItemTree[]): void;
-  [MutationTypes.SET_TEMPORALITY](state: StateAppData, payload: number[]): void;
+  [MutationTypes.SET_ENDPOINT](state: StateAppData, children: any[]): void;
+  [MutationTypes.SET_STRIPE_DATA](state: StateAppData, dataStripe: any[]): void;
+  [MutationTypes.SET_CONTEXT](state: StateAppData, context: any): void;
+  [MutationTypes.SET_CATEGORIES_CONTEXT](state: StateAppData, categoriesContext: any): any;
+  [MutationTypes.SET_GROUP_EQUIP](state: StateAppData, groupEquipement: any): any;
+  [MutationTypes.SET_LOADING](state: StateAppData, payload: ILoading): void;
+  [MutationTypes.RESET_LOADING](state: StateAppData): void;
+  [MutationTypes.SET_FILTER_DATA](state: StateAppData, filter: any): void;
+  [MutationTypes.SET_CANCEL_FILTER](state: StateAppData, cancelFilter: boolean): void;
+  [MutationTypes.SET_LOADER](state: StateAppData, loader: boolean): void;
+  [MutationTypes.SET_SOURCE_LIST](state: StateAppData, sourceList: any[]): void;
+
 };
 
 export const mutations: MutationTree<StateAppData> & MutationsAppData = {
@@ -143,14 +171,70 @@ export const mutations: MutationTree<StateAppData> & MutationsAppData = {
     state.itemSelected = item;
   },
 
+  [MutationTypes.ADD_CHART_ITEM](state: StateAppData, item): void {
+    state.selectedChartItems.push(item);
+  },
+
+  [MutationTypes.REMOVE_CHART_ITEM](state: StateAppData, item): void {
+    state.selectedChartItems = state.selectedChartItems.filter(
+      (selectedItem) => selectedItem.dynamicId !== item.dynamicId
+    );
+  },
+  [MutationTypes.SET_T_INDEX](state: StateAppData, index: number): void {
+    state.t_index = index;
+  },
   [MutationTypes.SET_DATA](state: StateAppData, data: INodeItemTree[]): void {
     state.data = data;
   },
 
-  [MutationTypes.SET_SELECTED_TICKETS](
-    state: StateAppData,
-    payload: number[]
-  ): void {
-    state.ticketsSelected = payload;
+  [MutationTypes.SET_SOURCE](state: StateAppData, source): void {
+    state.selectedSource = source;
   },
+  [MutationTypes.SET_ENDPOINT]: async function (state: StateAppData, children): Promise<void> {
+  
+  },
+  [MutationTypes.SET_STRIPE_DATA](state: StateAppData, dataStripe: any[]): void {
+    state.StripeDataList = dataStripe;
+  },
+
+  [MutationTypes.SET_CONTEXT](state: StateAppData, context: any): void {
+    state.context = context;
+  },
+  [MutationTypes.SET_CATEGORIES_CONTEXT](state: StateAppData, categoriesContext: any): void {
+    state.categoriesContext = categoriesContext;
+  },
+  [MutationTypes.SET_GROUP_EQUIP](state: StateAppData, groupEquipement: any): void {
+    state.groupEquipement = groupEquipement;
+  },
+  [MutationTypes.SET_LOADING](state: StateAppData, payload: ILoading): void {
+    state.progressLoader = {...state.progressLoader, ...payload }; 
+  },
+  [MutationTypes.RESET_LOADING](state: StateAppData): void {
+    state.progressLoader = {
+      isLoading: false,
+      message: '',
+      total: 0,
+      completed: 0,
+      percent: 0,
+      isError : null,
+      logs: [],
+    };
+  },
+  
+  [MutationTypes.SET_FILTER_DATA](state: StateAppData, filter: any): void {
+    state.filterData = filter;
+
+  },
+
+  [MutationTypes.SET_CANCEL_FILTER](state: StateAppData, cancelFilter: boolean): void {
+    state.cancelFilter = cancelFilter;
+  },
+  [MutationTypes.SET_LOADER](state: StateAppData, loader: boolean): void {
+    state.Loading = loader;
+  },
+
+  [MutationTypes.SET_SOURCE_LIST](state: StateAppData, sourceList: any[]): void {
+    state.SourceList = sourceList;
+  },
+
 };

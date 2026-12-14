@@ -58,12 +58,7 @@
             <div
               style="background-color: white;border-radius: 2px;border: 1px solid #ebebeb; width: 50px; height: 50px;display: flex;justify-content: center;align-items: center;">
               <v-icon color="#14202c" size="40">{{ item.icon }}</v-icon>
-              <!-- <v-card-text>
-                <v-btn color="primary" dark @click="dialog3 = !dialog3">
-                  Open Dialog 3
-                </v-btn>
-                <v-select :items="select" label="A Select List" item-value="text"></v-select>
-              </v-card-text> -->
+
             </div>
           </div>
 
@@ -77,17 +72,9 @@
             </div>
             <div style="margin-left: 10px;width: 90%;">{{ item.description }}</div>
 
-            <!-- <div class="gotoApp">
-              <svg xmlns="http://www.w3.org/2000/svg" width="27" height="27" fill="#14202c" class="bi bi-chevron-right"
-                viewBox="0 0 16 16">
-                <path fill-rule="evenodd"
-                  d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708" />
-              </svg>
-            </div> -->
           </div>
         </div>
       </div>
-      <!-- </div> -->
 
     </div>
 
@@ -98,9 +85,12 @@
       <ShowDocumentation :referenceId="idDoc" :file_prop="nameFile" :closecomp="ActiveData"
         @closeDialog="closeVueDoc" />
     </div>
-    <div v-if="ActiveData && selection == 'Indicateur' && labelsChart" class="graphContainer">
 
-      <LineCardComponent :title="'Donnée Insight'" :labels="labelsChart" :datasets="chartData"
+    <div
+    v-if="ActiveData && activeChartData.length > 0 && (selection == 'Indicateur' || selection == 'Points de mesures')"
+      class="graphContainer">
+
+      <!-- <LineCardComponent :title="'Donnée Insight'" :labels="labelsChart" :datasets="chartData"
         :step="labelsChart.length" :tooltipCallbacks="{
           title: (context) => { },
           label: (tooltipItem) =>
@@ -108,7 +98,18 @@
               2
             )} `,
           footer: (data) => { },
-        }"></LineCardComponent>
+        }"></LineCardComponent> -->
+
+      <FastLineCardComponent :title="'Donnée Insight'" :labels="labelsChart" :datasets="chartData"
+        :step="labelsChart.length" :tooltipCallbacks="{
+          title: (context) => { },
+          label: (tooltipItem) =>
+            `${tooltipItem.dataset.label}: ${tooltipItem.parsed.y.toFixed(
+              2
+            )} `,
+          footer: (data) => { },
+        }"></FastLineCardComponent>
+
     </div>
     <div
       style="max-height: 100%; display:flex; overflow: hidden ; overflow-y: auto; flex-direction: column; align-content:space-between;"
@@ -212,7 +213,7 @@
 
       <ProgressBar v-if="data_loading < 100" :value="data_loading" :size="120" :width="20" />
 
-      <div v-if="data_loading >= 100" class="inventory">
+      <div v-show="data_loading >= 100" class="inventory">
 
 
         <div v-if="selection == 'Vue Globale'">
@@ -541,8 +542,21 @@
             </div>
             <div v-else class="inventory-container">
               <div class="inventory-item"
-                style="color:#14202c;padding: 16px;border-radius: 5px;padding-left: 6px ;background-color: #f9f9f9;box-shadow: rgba(0, 0, 0, 0.05) 0px 6px 24px 0px, rgba(0, 0, 0, 0.08) 0px 0px 0px 1px;width: 100%;">
-                <li> {{ item.name }}: {{ item.value }} {{ item.unit || '' }}</li>
+                style=" color:#14202c;padding: 16px;border-radius: 5px;padding-left: 6px ;background-color: #f9f9f9;box-shadow: rgba(0, 0, 0, 0.05) 0px 6px 24px 0px, rgba(0, 0, 0, 0.08) 0px 0px 0px 1px;width: 100%;">
+                <li style="    width: calc(100% - 30px);
+    overflow: hidden;
+    text-overflow: ellipsis;"> {{ item.name }}: {{ item.value }} {{ item.unit || '' }}</li>
+
+                <v-icon @click="() => {
+                  fullData()
+                  addOrRemove(item.dynamicId, item.name);
+                  resize();
+                }"
+                  v-if="endpointIdToDraw.includes(item.dynamicId) && !activeChartData.includes(item.dynamicId)">mdi-chart-line</v-icon>
+                <v-icon @click="() => {
+                  addOrRemove(item.dynamicId, item.name);
+                }" v-if="activeChartData.includes(item.dynamicId)">mdi-close</v-icon>
+
               </div>
             </div>
           </div>
@@ -562,8 +576,11 @@
                   v-for="(item, index2) in floorstaticDetails[0].controlEndpoint[index].endpoints" :key="index2">
                   <div class=" inventory-item"
                     :style="{ width: '100%', color: '#14202c', padding: '16px', borderRadius: '5px', paddingLeft: '6px', boxShadow: 'rgba(0, 0, 0, 0.05) 0px 6px 24px 0px, rgba(0, 0, 0, 0.08) 0px 0px 0px 1px' }">
-                    <li> {{ item.name }}: {{ typeof item.value === 'number' ? item.value.toFixed(2) : item.value }} {{
-                      item.unit }} </li>
+                    <li style="    width: calc(100% - 30px);
+    overflow: hidden;
+    text-overflow: ellipsis;"> {{ item.name }}: {{ typeof item.value === 'number' ? item.value.toFixed(2) : item.value
+    }} {{
+                        item.unit }} </li>
                     <v-icon @click="() => {
                       fullData()
                       addOrRemove(item.dynamicId, item.name);
@@ -582,82 +599,71 @@
 
         <!-- ONGLET INVENTAIRE -->
         <div v-if="selection == 'Inventaire'"
-          style="display: flex; flex-direction: column; overflow: hidden !important; overflow-y: auto !important ;">
+          style="display: flex; flex-direction: column; overflow: hidden !important; overflow-y: auto !important;">
+
           <div @click="fshowDialogInventory()" class="btn_inventory">
-            <v-icon color="white" size="35px">
-              mdi-plus
+            <v-icon color="#14202c" size="35px">
+              mdi-table-plus
             </v-icon>
             <div v-if="formattedInventory.length < 1" style="margin-top: 3px;margin-left: 10px;">
               Séléctionner un inventaire
             </div>
             <div v-else style="margin-top: 3px;margin-left: 10px;">
-              Modifier l'inventaire
+              Modifier l'inventaire Séléctionné
             </div>
           </div>
-          <div v-if="formattedInventory.length > 1 && formattedInventory">
 
-            <div v-for="category in formattedInventory" :key="category.name" class="blocInformation"
-              style="margin-bottom: 20px;">
-              <span
-                style="font-size: 19px; font-family: Arial, Helvetica, sans-serif; font-weight: bold; display: block; margin-bottom: 10px;">
-                Inventaire des {{ category.name }}
-              </span>
-
-              <div v-if="!category.groupItems || category.groupItems.length === 0"
-                style="text-align: center; font-style: italic; color: #888; margin: 10px 0;">
-                PAS DE DONNÉES DISPONIBLES
-              </div>
-
-              <div v-else class="inventory-container" style="display: flex; flex-wrap: wrap;">
-                <div v-for="item in category.groupItems" :key="item.dynamicId" class="inventory-item"
-                  style="display: flex; align-items: center; width: 100%; border: 1px solid #ddd; padding: 14px 5px; border-radius: 5px;">
-                  <li style="flex: 1; font-size: 16px; font-family: Arial, Helvetica, sans-serif;">
-                    {{ item.name }}
-                  </li>
-
-                  <!-- <v-icon v-if="!eyes[category.name] || eyes[category.name].indexOf(item.dynamicId) === -1"
-                    @click="() => { hideelement(item.dynamicId, category.name); closeeyes(item.dynamicId, category.name) }"
-                    style="cursor: pointer; margin-left: 10px;">
-                    mdi-eye-outline
-                  </v-icon>
-                  <v-icon v-else
-                    @click="() => { hideelement(item.dynamicId, category.name); closeeyes(item.dynamicId, category.name) }"
-                    style="cursor: pointer; margin-left: 10px;">
-                    mdi-eye-off-outline
-                  </v-icon>
-
-                  <v-icon v-if="!ink[category.name] || ink[category.name].indexOf(item.dynamicId) === -1"
-                    @click="() => { showIconElement(item.dynamicId, category.name); closeink(item.dynamicId, category.name) }"
-                    style="cursor: pointer; margin-left: 10px;">
-                    mdi-map-marker-circle
-                  </v-icon>
-                  <v-icon v-else
-                    @click="() => { deleteIconElement(item.dynamicId, category.name); closeink(item.dynamicId, category.name) }"
-                    :style="{ cursor: 'pointer', marginLeft: '10px', color: iconColors[`${category.name}-${item.dynamicId}`] || '#000' }">
-                    mdi-map-marker-remove-variant
-                  </v-icon>
-
-                  <v-icon v-if="!col[category.name] || col[category.name].indexOf(item.dynamicId) === -1"
-                    @click="() => { colorElement(item.dynamicId, category.name); closecol(item.dynamicId, category.name) }"
+          <div class="inventory-wrapper">
+            <div v-for="(category, index) in formattedInventory" :key="category.name" class="category-block">
+              <div class="category-header" @click="toggle(index)">
+                <span class="category-title">{{ category.name }} ({{ category.groupItems.length }})</span>
+                <div>
+                  <v-icon v-if="!groupColored.includes(category.name)" @click.stop="colorCategory(category)"
                     style="cursor: pointer; margin-left: 10px;">
                     mdi-invert-colors
                   </v-icon>
-                  <v-icon v-else
-                    @click="() => { descolorElement(item.dynamicId, category.name); closecol(item.dynamicId, category.name) }"
-                    :style="{ cursor: 'pointer', marginLeft: '10px', color: iconColors[`${category.name}-${item.dynamicId}`] || '#000' }">
+                  <v-icon v-else @click.stop="descolorCategory(category)" style="cursor: pointer; margin-left: 5px;">
                     mdi-invert-colors-off
-                  </v-icon> -->
+                  </v-icon>
+                  <span class="toggle-arrow">{{ openGroups.includes(index) ? '▲' : '▼' }}</span>
+                </div>
+
+              </div>
+
+              <!-- Liste déroulante -->
+              <div v-if="openGroups.includes(index)" class="item-list">
+                <div v-for="item in category.groupItems" :key="item.id" class="item-row">
+                  <span class="item-name">⎯ {{ item.name }}</span>
+                  <div class="item-icons">
+                    <!-- <v-icon v-if="coloredElement && !coloredElement.includes(item.dynamicId)"
+                      @click="colorselected(item)" style="cursor: pointer; margin-left: 10px;">
+                      mdi-invert-colors
+                    </v-icon>
+                    <v-icon v-if="coloredElement && coloredElement.includes(item.dynamicId)"
+                      @click="descolorselected(item)"
+                      :style="{ cursor: 'pointer', marginLeft: '10px', color: item.color }">
+                      mdi-invert-colors-off
+                    </v-icon> -->
+                    <v-icon @click="zoomselected(item)" style="cursor: pointer; margin-left: 10px;">
+                      mdi-magnify-plus-outline
+                    </v-icon>
+                    <v-icon @click="selectselected(item)" style="cursor: pointer; margin-left: 10px;">
+                      mdi-select-place
+                    </v-icon>
+                    <v-icon @click="gotoselected(item)" style="cursor: pointer; margin-left: 10px;">
+                      mdi-arrow-down-left-bold
+                    </v-icon>
+
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-          <div class="blocInformation" v-else>
-            PAS DE DONNÉES DISPONIBLES
-          </div>
+
 
           <FormInventaire @inventory-loaded="handleInventory" :selectedId="stockedZone" :config="config"
-            :typedata="typdata" :value="showDialogInventory" @close-dialog="ShowDialog()" :selectedZone="selectedZone"
-            @add-ticket="showAlert" />
+            :typedata="typdata" :value="showDialogInventory" @close-dialog="fcloseDialogInventory"
+            :selectedZone="selectedZone" @add-ticket="showAlert" />
         </div>
 
 
@@ -751,10 +757,6 @@
         </div>
       </div>
 
-
-
-
-
     </div>
   </div>
 </template>
@@ -784,6 +786,7 @@ import {
 } from "spinal-viewer-event-manager";
 import TicketTable from "./DataTable.vue";
 import LineCardComponent from "./LineCardComponent.vue";
+import FastLineCardComponent from "./FastLineCardComponent.vue";
 import moment from 'moment';
 import FormTicket from "../FormTicket.vue";
 import FormInventaire from "../FormInventaire.vue";
@@ -799,7 +802,9 @@ import OverMenu from "./OverMenu.vue";
 import ConfirmDelete from "./ConfirmDelete.vue";
 import ProgressBar from "./ProgressBar.vue";
 import { EventBus } from '../../../../../global-components/SpaceSelector/eventBus';
-import { log } from "console";
+import { getViewInfoReactive } from '../../../../../global-components/viewer/requests/GeographicContext/ViewInfoMemory';
+
+import { error, log } from "console";
 
 @Component({
   components: {
@@ -821,7 +826,8 @@ import { log } from "console";
     ConfirmDelete,
     ProgressBar,
     TicketTable,
-    FormInventaire
+    FormInventaire,
+    FastLineCardComponent
   },
   filters: {},
 })
@@ -844,6 +850,7 @@ class dataSideApp extends Vue {
   retry: Function;
   referenceObjects: any[];
   inventory: any;
+  openGroups: any[] = [];
   appTab: any[] = [];
   dataListInfo: any[] = [];
   inventoyList: any = null;
@@ -870,6 +877,7 @@ class dataSideApp extends Vue {
   stockedZone: any = 0;
   referencedType: any = 'building';
   cpIdToDraw: [];
+  endpointIdToDraw: [];
   beginDate: any = null
   endDate: any = null
   dataTable: any = [];
@@ -904,6 +912,7 @@ class dataSideApp extends Vue {
   activeChartData: any = []
   coloredElement: any = []
   coloredRoom: any = []
+  groupColored: any = []
   confirmIdReferenceDelete: number | null = null
   confirmIdFileDelete: number | null = null
   showConfirmDelete = false
@@ -915,10 +924,13 @@ class dataSideApp extends Vue {
   stockedData: any = []
   typdata = 'building'
   currentId = 0;
-
+  viewInfo = null
+  state = getViewInfoReactive();
 
   get dynamicItems(): string[] {
     let items = ['Vue Globale', 'Attribut', 'Documentation', 'Tickets', 'Inventaire'];
+    console.log(this.floorstaticDetails, ' les floors');
+
 
     if (this.floorstaticDetails.some(detail =>
       detail?.controlEndpoint?.some(endpoint => endpoint?.endpoints?.length > 0)
@@ -935,6 +947,10 @@ class dataSideApp extends Vue {
     }
 
     return items;
+  }
+
+  public get selectedZoneType(): ISpaceSelectorItem {
+    return this.$store.state.appDataStore.zoneSelected.type;
   }
 
   get dynamicHeaders() {
@@ -958,6 +974,15 @@ class dataSideApp extends Vue {
       this.$emit('changeRoute', this.filteredApp.id);
     }
   }
+
+  toggle(index) {
+    if (!this.openGroups.includes(index)) {
+      this.openGroups.push(index);
+    } else {
+      this.openGroups = this.openGroups.filter(i => i !== index);
+    }
+  }
+
 
   get filteredData() {
     return this.searchName
@@ -1020,7 +1045,7 @@ class dataSideApp extends Vue {
   async descolorAll() {
     this.allColored = false
 
-    const buildingId = localStorage.getItem("idBuilding");
+    const buildingId = sessionStorage.getItem("idBuilding");
 
     const itemsToDescolor = this.stockedData.map(item => ({
       buildingId: buildingId,
@@ -1038,12 +1063,13 @@ class dataSideApp extends Vue {
   }
 
   handleInventory(data) {
+
     if (Array.isArray(data) && data[0]?.inventory) {
       // cas building : on fusionne les inventories avec le floorId comme préfixe
       this.formattedInventory = data.flatMap(d =>
         d.inventory.map(cat => ({
           ...cat,
-          name: `étages (${d.floorName}) : ${cat.name}`,
+          name: `${d.floorName} : ${cat.name}`,
         }))
       );
     } else if (Array.isArray(data)) {
@@ -1056,7 +1082,7 @@ class dataSideApp extends Vue {
   colorAll() {
     this.allColored = true
 
-    const buildingId = localStorage.getItem("idBuilding");
+    const buildingId = sessionStorage.getItem("idBuilding");
 
     const itemsToColor = this.stockedData.map(item => ({
       buildingId: buildingId,
@@ -1075,12 +1101,14 @@ class dataSideApp extends Vue {
   }
 
   fshowDialogInventory() {
-    this.showDialogInventory = !this.showDialogInventory
+    this.showDialogInventory = true
     this.currentId = this.$store.state.appDataStore.zoneSelected.dynamicId
+  }
+  fcloseDialogInventory() {
+    this.showDialogInventory = false
   }
 
   ShowDialog() {
-    console.log('hahahaha');
 
     this.showFormTicket = !this.showFormTicket;
   }
@@ -1100,7 +1128,7 @@ class dataSideApp extends Vue {
     }
   }
   async showAlert(v) {
-    const buildingId = localStorage.getItem("idBuilding");
+    const buildingId = sessionStorage.getItem("idBuilding");
     if (v.status === 'success') {
       this.alert = true
       this.alert_ind = v.message
@@ -1172,7 +1200,7 @@ class dataSideApp extends Vue {
     const delay = 1000;
     for (let i = 0; i < max; i++) {
       const result = this.$store.dispatch(ActionTypes.GET_DOCUMENTATION, {
-        buildingId: localStorage.getItem("idBuilding"),
+        buildingId: sessionStorage.getItem("idBuilding"),
         referenceIds: this.selectedZone.dynamicId,
       })
       const documentation = await result.then((res => {
@@ -1215,7 +1243,7 @@ class dataSideApp extends Vue {
 
   async DeleteAttribut(referenceId: number, cateId: number, name: string) {
     const result = await this.$store.dispatch(ActionTypes.DELETE_ATTRIBUT, {
-      buildingId: localStorage.getItem("idBuilding"),
+      buildingId: sessionStorage.getItem("idBuilding"),
       referenceId: referenceId,
       cateId: cateId,
       name: name
@@ -1229,7 +1257,7 @@ class dataSideApp extends Vue {
 
 
     const result = await this.$store.dispatch(ActionTypes.UPDATE_ATTRIBUT, {
-      buildingId: localStorage.getItem("idBuilding"),
+      buildingId: sessionStorage.getItem("idBuilding"),
       referenceId: referenceId,
       cateId: cateId,
       name: name,
@@ -1244,7 +1272,7 @@ class dataSideApp extends Vue {
 
 
     const result = await this.$store.dispatch(ActionTypes.DELETE_CATE_ATTRIBUT, {
-      buildingId: localStorage.getItem("idBuilding"),
+      buildingId: sessionStorage.getItem("idBuilding"),
       referenceId: referenceId,
       cateId: cateId
     })
@@ -1257,7 +1285,7 @@ class dataSideApp extends Vue {
   async updateCateAttr(referenceId: number, cateId: number, name: string, item: object) {
 
     const result = await this.$store.dispatch(ActionTypes.UPDATE_CATE_ATTRIBUT, {
-      buildingId: localStorage.getItem("idBuilding"),
+      buildingId: sessionStorage.getItem("idBuilding"),
       referenceId: referenceId,
       cateId: cateId,
       item: item
@@ -1361,7 +1389,7 @@ class dataSideApp extends Vue {
     }
 
     const groupData = categoryData[itemType];
-    const buildingId = localStorage.getItem("idBuilding");
+    const buildingId = sessionStorage.getItem("idBuilding");
     const itemsToColor = [];
     for (const [bimFileId, entries] of Object.entries(groupData)) {
       entries.forEach(equipment => {
@@ -1385,32 +1413,23 @@ class dataSideApp extends Vue {
   }
 
   async gotoselected(item) {
-    if (localStorage.getItem("viewer_loaded") != "unload")
+    if (sessionStorage.getItem("viewer_loaded") != "unload")
       this.$emit("gotoView", item);
   }
 
   async zoomselected(item) {
-    const buildingId = localStorage.getItem("idBuilding");
+    const buildingId = sessionStorage.getItem("idBuilding");
 
     this.$store.dispatch(ActionTypes.FIT_TO_VIEW_ITEMS, [{ buildingId: buildingId, dynamicId: item.dynamicId }]);
   }
 
   async selectselected(item) {
 
-    const buildingId = localStorage.getItem("idBuilding");
-    const promises_node = [
-      this.$store.dispatch(ActionTypes.GET_NODE_READ, {
-        buildingId,
-        referenceIds: [item.dynamicId]
-      }),
-    ];
+    const buildingId = sessionStorage.getItem("idBuilding");
 
+    if (item.type == "geographicRoom") {
 
-    const node_read = await Promise.all(promises_node);
-
-    if (node_read[0].type == "geographicRoom") {
-
-      const referenceIds = [node_read[0].dynamicId]
+      const referenceIds = [item.dynamicId]
       const promises = [
         this.$store.dispatch(ActionTypes.GET_REFERENCE_OBJECT_LIST_MULTIPLE, {
           buildingId,
@@ -1418,6 +1437,7 @@ class dataSideApp extends Vue {
         }),
       ];
       const result = await Promise.all(promises);
+
       const solObjects = result[0][0].infoReferencesObjects.filter(refObj => refObj.name.includes("Sol"));
 
       if (solObjects.length === 0) {
@@ -1427,14 +1447,17 @@ class dataSideApp extends Vue {
 
       const firstSol = solObjects[0];
 
+
       const itemsToColor = {
         buildingId: buildingId,
-        dynamicId: firstSol.dynamicId,
+        dynamicId: item.dynamicId,
         floorId: this.$store.state.appDataStore.zoneSelected.dynamicId,
         staticId: firstSol.staticId,
-        type: item.type,
+        type: firstSol.type,
         name: item.name
       };
+
+      console.warn(itemsToColor, 'ite to color');
 
       // Envoi via le store
       await this.$store.dispatch(ActionTypes.SELECT_ITEMS, itemsToColor);
@@ -1456,7 +1479,7 @@ class dataSideApp extends Vue {
     }
   }
   async colorselected(item) {
-    const buildingId = localStorage.getItem("idBuilding");
+    const buildingId = sessionStorage.getItem("idBuilding");
 
     const itemsToColor = [{
       buildingId: buildingId,
@@ -1475,7 +1498,7 @@ class dataSideApp extends Vue {
   }
 
   async descolorselected(item) {
-    const buildingId = localStorage.getItem("idBuilding");
+    const buildingId = sessionStorage.getItem("idBuilding");
 
     const itemsToColor = [{
       buildingId: buildingId,
@@ -1494,6 +1517,69 @@ class dataSideApp extends Vue {
 
   }
 
+
+  async colorCategory(category) {
+    const buildingId = sessionStorage.getItem("idBuilding");
+
+    // Utilise la couleur du premier item du groupe comme couleur commune
+    const commonColor = category.groupItems[0]?.color || '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0'); // rouge par défaut si aucune couleur définie
+
+
+    // Mets à jour tous les items du groupe avec la même couleur
+    for (const item of category.groupItems) {
+      item.color = commonColor;
+    }
+
+    const itemsToColor = category.groupItems.map(item => ({
+      buildingId: buildingId,
+      dynamicId: item.dynamicId,
+      color: commonColor,
+      floorId: this.$store.state.appDataStore.zoneSelected.dynamicId || this.$store.state.appDataStore.buildingInfo.dynamicId,
+    }));
+
+    await this.$store.dispatch(ActionTypes.COLOR_ITEMS, {
+      items: itemsToColor,
+      buildingId: buildingId,
+    });
+
+    for (const item of category.groupItems) {
+      if (!this.coloredElement.includes(item.dynamicId)) {
+        this.coloredElement.push(item.dynamicId);
+      }
+    }
+
+    if (!this.groupColored.includes(category.name)) {
+      this.groupColored.push(category.name);
+    }
+  }
+
+
+
+  async descolorCategory(category) {
+    const buildingId = sessionStorage.getItem("idBuilding");
+
+    const itemsToColor = category.groupItems.map(item => ({
+      buildingId: buildingId,
+      dynamicId: item.dynamicId,
+      color: null,
+      floorId: this.$store.state.appDataStore.zoneSelected.dynamicId || this.$store.state.appDataStore.buildingInfo.dynamicId,
+    }));
+
+    this.$store.dispatch(ActionTypes.COLOR_ITEMS, {
+      items: itemsToColor,
+      buildingId: buildingId,
+    });
+
+    // Supprime les items de coloredElement
+    this.coloredElement = this.coloredElement.filter(
+      id => !category.groupItems.some(item => item.dynamicId === id)
+    );
+
+    // Supprime le groupe de groupColored
+    this.groupColored = this.groupColored.filter(name => name !== category.name);
+  }
+
+
   async descolorElement(item, categoryName) {
 
     const itemType = item.substring(item.indexOf(' ') + 1);
@@ -1505,7 +1591,7 @@ class dataSideApp extends Vue {
     }
 
     const groupData = categoryData[itemType];
-    const buildingId = localStorage.getItem("idBuilding");
+    const buildingId = sessionStorage.getItem("idBuilding");
     const itemsToColor = [];
     for (const [bimFileId, entries] of Object.entries(groupData)) {
       entries.forEach(equipment => {
@@ -1526,13 +1612,16 @@ class dataSideApp extends Vue {
     });
   }
 
+
+
+
   getColorForGroup(categoryName, groupIndex) {
     const category = this.spaceInventoryData.find(item => item.category === categoryName);
     return category.groups[groupIndex].color// Retourne la couleur stockée ou noir par défaut
   }
 
   colorSpace(categoryName, groupIndex) {
-    const buildingId = localStorage.getItem("idBuilding");
+    const buildingId = sessionStorage.getItem("idBuilding");
     //console.log(this.spaceInventoryData.find(item => item.category === categoryName));
     const category = this.spaceInventoryData.find(item => item.category === categoryName);
     if (!category) return console.warn(`Catégorie "${categoryName}" non trouvée`);
@@ -1567,7 +1656,7 @@ class dataSideApp extends Vue {
 
 
   descolorSpace(categoryName, groupIndex) {
-    const buildingId = localStorage.getItem("idBuilding");
+    const buildingId = sessionStorage.getItem("idBuilding");
 
     const category = this.spaceInventoryData.find(item => item.category === categoryName);
     if (!category) return console.warn(`Catégorie "${categoryName}" non trouvée`);
@@ -1630,7 +1719,7 @@ class dataSideApp extends Vue {
       return;
     }
 
-    const buildingId = localStorage.getItem("idBuilding");
+    const buildingId = sessionStorage.getItem("idBuilding");
     const batchSize = 50;
     const batchedPromises = [];
 
@@ -1659,7 +1748,6 @@ class dataSideApp extends Vue {
       obj.categoryAttributes.forEach(category => {
         category.attributs.forEach(attr => {
           if (attr.label === "XYZ center") {
-            // Transformer la string "-37.1215;-45.4714;1.25" en un objet { x, y, z }
             const values = attr.value.split(";").map(Number);
             if (values.length === 3) {
               center = { x: values[0], y: values[1], z: values[2] };
@@ -1737,14 +1825,12 @@ class dataSideApp extends Vue {
   }
 
   async mounted() {
-    // window.parent.router.query.app = 'toto'
-    // console.log('totototototoottoto windows query');
-    console.warn('aaaaaaaaaaaaaaaaaaaaaa');
-    this.countSpaceInventory()
 
 
+    this.watchData();
 
-
+    // if(this.)
+    // this.countSpaceInventory()
 
     document.querySelectorAll('.v-input__icon').forEach(el => {
       el.style.width = '150%';
@@ -1753,13 +1839,9 @@ class dataSideApp extends Vue {
       el.style.transform = 'translate(-51%, -28%)';
     });
 
-    // document.querySelectorAll(".v-menu__content").forEach(el => {
-    //   el.style.marginLeft = '20px';
-    // });
-
 
     EventBus.$on('vignette', async (data) => {
-      const buildingId = localStorage.getItem("idBuilding");
+      const buildingId = sessionStorage.getItem("idBuilding");
       const promises = [
         this.$store.dispatch(ActionTypes.GET_STATIC_DETAILS_EQUIPEMENT, {
           buildingId,
@@ -1777,6 +1859,7 @@ class dataSideApp extends Vue {
 
     EventBus.$on('loadedviewer', async (data) => {
       this.$store.dispatch(ActionTypes.FIT_TO_VIEW_ITEMS, [{ dynamicId: this.selectedZone.dynamicId }]);
+
     });
 
 
@@ -1799,6 +1882,12 @@ class dataSideApp extends Vue {
     this.isBuildingSelected = true;
 
     this.data_loading += 15
+
+
+    // this.$nextTick(() => {
+    //   console.warn('je suis monté', this.selectedZone, this.$store.state.appDataStore.zoneSelected.type);
+    // });
+
   }
 
   async loadBuildingInfo() {
@@ -1824,7 +1913,7 @@ class dataSideApp extends Vue {
 
 
   async getTicket(data) {
-    const buildingId = localStorage.getItem("idBuilding");
+    const buildingId = sessionStorage.getItem("idBuilding");
     const elementDynamicId = data[0].dynamicId
 
     const parentPromise = [
@@ -1877,7 +1966,7 @@ class dataSideApp extends Vue {
 
   async getDocumentation(data) {
 
-    const buildingId = localStorage.getItem("idBuilding");
+    const buildingId = sessionStorage.getItem("idBuilding");
     const elementDynamicId = data[0].dynamicId;
 
     const parentPromise = [
@@ -1936,7 +2025,7 @@ class dataSideApp extends Vue {
 
     const promises = [
       this.$store.dispatch(ActionTypes.GET_BUILDING_STATIC_DETAILS, {
-        buildingId: localStorage.getItem("idBuilding"),
+        buildingId: sessionStorage.getItem("idBuilding"),
         referenceIds: this.buildingInfo[0].dynamicId
       }),
     ];
@@ -1946,7 +2035,7 @@ class dataSideApp extends Vue {
   async downloadFile(referenceIds, name) {
     const promises = [
       this.$store.dispatch(ActionTypes.POST_DOWNLOAD_FILE, {
-        buildingId: localStorage.getItem("idBuilding"),
+        buildingId: sessionStorage.getItem("idBuilding"),
         referenceIds: referenceIds
       }),
     ];
@@ -1969,7 +2058,7 @@ class dataSideApp extends Vue {
 
 
   async getBuildingInfo() {
-    const buildingId = localStorage.getItem("idBuilding");
+    const buildingId = sessionStorage.getItem("idBuilding");
 
     const promises = [
       this.$store.dispatch(ActionTypes.GET_BUILDING_INFO, {
@@ -1984,7 +2073,8 @@ class dataSideApp extends Vue {
 
 
   async getBIMInfo(referenceIds) {
-    const buildingId = localStorage.getItem("idBuilding");
+    const buildingId = sessionStorage.getItem("idBuilding");
+
     const promises = [
       this.$store.dispatch(ActionTypes.GET_BIM_OBJECT_INFO, {
         buildingId,
@@ -2000,88 +2090,303 @@ class dataSideApp extends Vue {
     return list.some(item => item.name === "hasReferenceObject.ROOM");
   }
 
+  async getReferenceObjectRoom(dynamicId: number) {
 
-  async findDynamicIdByDbid(dbidToFind, data) {
-    const buildingId = localStorage.getItem("idBuilding");
-    const BimObject = [
-      {
-        "bimFileId": data.modelId.bimFileId,
-        "dbids": data.dbIds
-      }
-    ]
-    const referenceResult = await this.getBIMInfo(BimObject)
-
-    const isRoom = this.checkForReferenceObjectRoom(referenceResult[0][0].bimObjects[0].parent_relation_list)
-
-    if (isRoom) {
-      const objects = this.referenceObjects;
-      for (const obj of objects[0]) {
-        if (Array.isArray(obj.infoReferencesObjects)) {
-          for (const ref of obj.infoReferencesObjects) {
-            if (ref.dbid === dbidToFind && data.modelId.bimFileId == obj.bimFileId) {
-              const referenceIds = obj.dynamicId
-              const promises = [
-                this.$store.dispatch(ActionTypes.GET_STATIC_DETAILS, {
-                  buildingId,
-                  referenceIds
-                }),
-              ];
-              const result = await Promise.all(promises);
-              this.forgeItem(result, buildingId, ref.dbid, obj.bimFileId, data.center)
-
-              return;
-            }
-          }
-        }
-      }
-
-      return null;
-    }
-    else {
-      const referenceIds = referenceResult[0][0].bimObjects[0].dynamicId
-      const promises = [
-        this.$store.dispatch(ActionTypes.GET_STATIC_DETAILS_EQUIPEMENT, {
-          buildingId,
-          referenceIds
-        }),
-      ];
-
-
-      const result = await Promise.all(promises);
-      this.forgeItem(result, buildingId, data.dbIds[0], data.modelId.bimFileId[0], data.center)
-
+    const buildingId = sessionStorage.getItem("idBuilding");
+    if (!buildingId) {
+      console.error("Aucun buildingId trouvé dans le sessionStorage");
       return;
     }
 
 
-  }
-
-  async getfloorstaticdetails(id) {
-    const buildingId = localStorage.getItem("idBuilding");
-
-    const promises = [
-      this.$store.dispatch(ActionTypes.GET_FLOOR_STATIC_DETAILS, {
-        buildingId,
-        referenceIds: id || this.$store.state.appDataStore.zoneSelected.dynamicId
-      }),
+    const element = [
+      {
+        dynamicId: dynamicId,
+        relations: ["hasReferenceObject.ROOM"]
+      }
     ];
-    const result = await Promise.all(promises);
-    this.floorstaticDetails = result
-    this.typdata = 'floor'
-    this.filteredEndpoints('floor')
-    this.getListinfo('floor', id)
-    this.getDocumentation(result)
-    this.filtredAttribut('floor')
-    this.getTicket(result)
-    this.createApp()
-    this.$forceUpdate();
+
+    try {
+      const resultRaw = await this.$store.dispatch(ActionTypes.GET_NODE_PARENTS, {
+        buildingId,
+        referenceIds: element
+      });
+
+      return resultRaw?.[0] ?? [];
+    } catch (error) {
+      console.error("Erreur lors de la récupération des parents :", error);
+      return [];
+    }
+    //FAIRE LA RECHERCHE DE SI IL Y A UN hasReferenceObject.ROOM si oui TODO
+
   }
+
+  getDynamicId(dbId, bimFileId) {
+    for (const item of this.viewInfo) {
+      for (const model of item.data) {
+        if (model.bimFileId === bimFileId) {
+          const index = model.dbIds.indexOf(dbId);
+          if (index !== -1) {
+            return model.dynamicIds[index];
+          }
+        }
+      }
+    }
+    return null; // rien trouvé
+  }
+
+
+
+
+  async findDynamicIdByDbid(dbidToFind, data) {
+
+    const buildingId = sessionStorage.getItem("idBuilding");
+    const bimFileId = data.modelId.bimFileId;
+
+    const dynamicId = this.getDynamicId(dbidToFind, bimFileId)
+
+    // faire getModelsId fair le filtre pour récupéré le dynamicID correspondant au dbids / bimbileId
+
+    const isRoom = await this.getReferenceObjectRoom(dynamicId); //renvoi false /  si non sinon renvoi la room de référence 
+
+    if (isRoom?.nodes[0]) {
+      const resultRaw = await this.$store.dispatch(ActionTypes.GET_STATIC_DETAILS, {
+        buildingId,
+        referenceIds: isRoom?.nodes[0]?.dynamicId
+      });
+      const result = [resultRaw];
+
+      this.forgeItem(result, buildingId, dbidToFind, bimFileId, data.center);
+      return;
+    } else {
+
+      const resultRaw = await this.$store.dispatch(ActionTypes.GET_STATIC_DETAILS_EQUIPEMENT, {
+        buildingId,
+        referenceIds: dynamicId
+      });
+
+      const result = [resultRaw];
+      this.forgeItem(result, buildingId, data.dbIds[0], data.modelId.bimFileId[0], data.center);
+    }
+
+  }
+
+
+  // async findDynamicIdByDbid(dbidToFind, data) {
+
+
+  //   const buildingId = sessionStorage.getItem("idBuilding");
+  //   const bimFileId = data.modelId.bimFileId;
+  //   const zoneType = this.$store.state.appDataStore.zoneSelected?.type;
+
+  //   // Cas où zoneType est "building" ou undefined → ancienne logique complète
+  //   if (!zoneType || zoneType === "building") {
+  //     const BimObject = [
+  //       {
+  //         bimFileId: bimFileId,
+  //         dbids: data.dbIds
+  //       }
+  //     ];
+
+  //     const referenceResult = await this.getBIMInfo(BimObject);
+
+  //     const isRoom = this.checkForReferenceObjectRoom(referenceResult[0][0].bimObjects[0].parent_relation_list);
+
+  //     if (isRoom) {
+
+  //       const objects = this.referenceObjects;
+  //       for (const obj of objects[0]) {
+  //         if (Array.isArray(obj.infoReferencesObjects)) {
+  //           for (const ref of obj.infoReferencesObjects) {
+  //             if (ref.dbid === dbidToFind && bimFileId === obj.bimFileId) {
+  //               const referenceIds = obj.dynamicId;
+  //               const resultRaw = await this.$store.dispatch(ActionTypes.GET_STATIC_DETAILS, {
+  //                 buildingId,
+  //                 referenceIds
+  //               });
+  //               const result = [resultRaw];
+
+  //               this.forgeItem(result, buildingId, ref.dbid, obj.bimFileId, data.center);
+  //               return;
+  //             }
+  //           }
+  //         }
+  //       }
+
+  //       return null;
+  //     } else {
+  //       const referenceIds = referenceResult[0][0].bimObjects[0].dynamicId;
+
+  //       const resultRaw = await this.$store.dispatch(ActionTypes.GET_STATIC_DETAILS_EQUIPEMENT, {
+  //         buildingId,
+  //         referenceIds
+  //       });
+
+  //       const result = [resultRaw];
+
+  //       this.forgeItem(result, buildingId, data.dbIds[0], data.modelId.bimFileId[0], data.center);
+  //       return;
+  //     }
+  //   }
+
+  //   // Sinon → nouvelle logique via le store
+  //   const roomReferenceMap = this.$store.state.appDataStore.roomReferenceObjects;
+
+  //   for (const [dynamicId, refs] of Object.entries(roomReferenceMap)) {
+  //     const match = refs.find(ref => ref.dbid === dbidToFind && ref.bimfileId === bimFileId);
+  //     if (match) {
+  //       console.log('→ Room trouvée via le store (zone)');
+
+  //       const referenceIds = parseInt(dynamicId, 10);
+
+  //       const resultRaw = await this.$store.dispatch(ActionTypes.GET_STATIC_DETAILS, {
+  //         buildingId,
+  //         referenceIds
+  //       });
+  //       const result = [resultRaw];
+
+  //       this.forgeItem(result, buildingId, dbidToFind, bimFileId, data.center);
+  //       return;
+  //     }
+  //   }
+
+  //   // Fallback équipement si non trouvé dans le store
+  //   const BimObject = [
+  //     {
+  //       bimFileId: bimFileId,
+  //       dbids: data.dbIds
+  //     }
+  //   ];
+
+  //   const referenceResult = await this.getBIMInfo(BimObject);
+
+  //   const referenceIds = referenceResult[0][0].bimObjects[0].dynamicId;
+
+  //   const resultRaw = await this.$store.dispatch(ActionTypes.GET_STATIC_DETAILS_EQUIPEMENT, {
+  //     buildingId,
+  //     referenceIds
+  //   });
+
+  //   const result = [resultRaw];
+
+  //   this.forgeItem(result, buildingId, data.dbIds[0], data.modelId.bimFileId[0], data.center);
+  // }
+
+
+
+  // async findDynamicIdByDbid(dbidToFind, data) {
+  //   const buildingId = sessionStorage.getItem("idBuilding");
+  //   const bimFileId = data.modelId.bimFileId;
+
+  //   // ✅ On vérifie si dbid + bimfileId sont dans le store des rooms
+  //   const roomReferenceMap = this.$store.state.appDataStore.roomReferenceObjects;
+
+  //   // Recherche du dynamicId d'une room déjà connue
+  //   for (const [dynamicId, refs] of Object.entries(roomReferenceMap)) {
+  //     const match = refs.find(ref => ref.dbid === dbidToFind && ref.bimfileId === bimFileId);
+  //     if (match) {
+  //       console.log('cest bien une room haha');
+
+  //       const referenceIds = parseInt(dynamicId, 10);
+
+  //       const resultRaw = await this.$store.dispatch(ActionTypes.GET_STATIC_DETAILS, {
+  //         buildingId,
+  //         referenceIds
+  //       });
+  //       const result = [resultRaw];
+
+  //       this.forgeItem(result, buildingId, dbidToFind, bimFileId, data.center);
+  //       return;
+  //     }
+  //   }
+
+  //   // ❌ Pas trouvé dans le store → c’est un équipement → ancienne logique
+  //   const BimObject = [
+  //     {
+  //       bimFileId: bimFileId,
+  //       dbids: data.dbIds
+  //     }
+  //   ];
+
+  //   const referenceResult = await this.getBIMInfo(BimObject);
+
+  //   const referenceIds = referenceResult[0][0].bimObjects[0].dynamicId;
+
+  //   const resultRaw = await this.$store.dispatch(ActionTypes.GET_STATIC_DETAILS_EQUIPEMENT, {
+  //     buildingId,
+  //     referenceIds
+  //   });
+
+  //   const result = [resultRaw];
+
+  //   this.forgeItem(result, buildingId, data.dbIds[0], data.modelId.bimFileId[0], data.center);
+  // }
+
+
+  // async findDynamicIdByDbid(dbidToFind, data) {
+
+  //   const buildingId = sessionStorage.getItem("idBuilding");
+  //   const BimObject = [
+  //     {
+  //       "bimFileId": data.modelId.bimFileId,
+  //       "dbids": data.dbIds
+  //     }
+  //   ]
+  //   const referenceResult = await this.getBIMInfo(BimObject)
+
+  //   const isRoom = this.checkForReferenceObjectRoom(referenceResult[0][0].bimObjects[0].parent_relation_list)
+
+  //   if (isRoom) {
+  //     const objects = this.referenceObjects;
+  //     console.log('this.referenceObjects' , this.referenceObjects);
+
+  //     for (const obj of objects[0]) {
+  //       if (Array.isArray(obj.infoReferencesObjects)) {
+  //         for (const ref of obj.infoReferencesObjects) {
+  //           if (ref.dbid === dbidToFind && data.modelId.bimFileId == obj.bimFileId) {
+  //             const referenceIds = obj.dynamicId
+  //             const promises = [
+  //               this.$store.dispatch(ActionTypes.GET_STATIC_DETAILS, {
+  //                 buildingId,
+  //                 referenceIds
+  //               }),
+  //             ];
+  //             const result = await Promise.all(promises);
+  //             this.forgeItem(result, buildingId, ref.dbid, obj.bimFileId, data.center)
+
+  //             return;
+  //           }
+  //         }
+  //       }
+  //     }
+
+  //     return null;
+  //   }
+  //   else {
+  //     const referenceIds = referenceResult[0][0].bimObjects[0].dynamicId
+  //     const promises = [
+  //       this.$store.dispatch(ActionTypes.GET_STATIC_DETAILS_EQUIPEMENT, {
+  //         buildingId,
+  //         referenceIds
+  //       }),
+  //     ];
+
+
+  //     const result = await Promise.all(promises);
+  //     this.forgeItem(result, buildingId, data.dbIds[0], data.modelId.bimFileId[0], data.center)
+
+  //     return;
+  //   }
+
+
+  // }
+
 
   async getListinfo(typeData, id) {
 
     if (typeData == 'floor') {
-      const buildingId = localStorage.getItem("idBuilding");
-      const patrimoineId = JSON.parse(localStorage.getItem("patrimoine"))?.id;
+      const buildingId = sessionStorage.getItem("idBuilding");
+      const patrimoineId = JSON.parse(sessionStorage.getItem("patrimoine"))?.id;
       const promises = [
         this.$store.dispatch(ActionTypes.GET_ROOMS, {
           buildingId,
@@ -2094,8 +2399,8 @@ class dataSideApp extends Vue {
       this.dataListInfo = result
     }
     else if (typeData == 'room') {
-      const buildingId = localStorage.getItem("idBuilding");
-      const patrimoineId = JSON.parse(localStorage.getItem("patrimoine"))?.id;
+      const buildingId = sessionStorage.getItem("idBuilding");
+      const patrimoineId = JSON.parse(sessionStorage.getItem("patrimoine"))?.id;
       const promises = [
         this.$store.dispatch(ActionTypes.GET_EQUIPMENTS, {
           buildingId,
@@ -2108,8 +2413,8 @@ class dataSideApp extends Vue {
       this.dataListInfo = result
     }
     else if (typeData == 'building') {
-      const buildingId = localStorage.getItem("idBuilding");
-      const patrimoineId = JSON.parse(localStorage.getItem("patrimoine"))?.id;
+      const buildingId = sessionStorage.getItem("idBuilding");
+      const patrimoineId = JSON.parse(sessionStorage.getItem("patrimoine"))?.id;
       const promises = [
         this.$store.dispatch(ActionTypes.GET_FLOORS, {
           buildingId,
@@ -2124,132 +2429,66 @@ class dataSideApp extends Vue {
 
   }
 
-  async getroomstaticdetails(id) {
 
-    const buildingId = localStorage.getItem("idBuilding");
-    const promises_node = [
-      this.$store.dispatch(ActionTypes.GET_NODE_READ, {
+  async getStaticDetails(id) {
+    const buildingId = sessionStorage.getItem("idBuilding");
+
+    let type = '';
+    let action = '';
+    let referenceId = id || this.$store.state.appDataStore.zoneSelected.dynamicId;
+    const currentQuery = { ...window.parent.routerFontion.apps[0]._route.query }
+
+    let zoneType = this.selectedZoneType || currentQuery.SpaceSelectedType
+
+
+    switch (zoneType) {
+      case 'geographicRoom':
+        type = 'room';
+        action = ActionTypes.GET_STATIC_DETAILS;
+        break;
+      case 'BIMObject':
+        type = 'equipement';
+        action = ActionTypes.GET_STATIC_DETAILS_EQUIPEMENT;
+        break;
+      case 'geographicFloor':
+        type = 'floor';
+        action = ActionTypes.GET_FLOOR_STATIC_DETAILS;
+        break;
+      default:
+        console.warn('Type de zone non reconnu:', this.selectedZoneType);
+        return;
+    }
+
+    this.referencedType = this.selectedZoneType;
+    this.referencedId = id;
+
+    const result = await Promise.all([
+      this.$store.dispatch(action, {
         buildingId,
-        referenceIds: [id]
+        referenceIds: Array.isArray(referenceId) ? referenceId : [referenceId],
       }),
-    ];
+    ]);
 
-
-    const node_read = await Promise.all(promises_node);
-
-    if (node_read[0].type == 'geographicBuilding') {
-      this.getListinfo('building', id)
-    }
-    else if (node_read[0].type == "geographicRoom") {
-
-      const promises = [
-        this.$store.dispatch(ActionTypes.GET_STATIC_DETAILS, {
-          buildingId,
-          referenceIds: [id]
-        }),
-      ];
-
-      this.referencedType = node_read[0].type
-      this.referencedId = id
-
-
-
-      const result = await Promise.all(promises);
-      this.typdata = 'room'
-      this.floorstaticDetails = result
-      this.filteredEndpoints('room')
-      this.getDocumentation(result)
-      this.getListinfo('room', id)
-      this.getTicket(result)
-      this.filtredAttribut('room')
-      this.createApp()
-
-
-    } else if (node_read[0].type == 'BIMObject') {
-
-
-      this.referencedType = 'BIMObject'
-      this.referencedId = id
-
-      const promises = [
-        this.$store.dispatch(ActionTypes.GET_STATIC_DETAILS_EQUIPEMENT, {
-          buildingId,
-          referenceIds: [id]
-        }),
-      ];
-
-      const result = await Promise.all(promises);
-      this.typdata = 'equipement'
-      this.floorstaticDetails = result
-      this.filteredEndpoints('equipement')
-      this.getDocumentation(result)
-      this.getTicket(result)
-      this.getListinfo('equipement', id)
-      this.filtredAttribut('equipement')
-      this.$forceUpdate();
-    } else {
-
-      this.referencedType = 'etage'
-      this.referencedId = id
-
-    }
-
-
+    this.typdata = type;
+    this.floorstaticDetails = result;
+    this.filteredEndpoints(type);
+    this.getDocumentation(result);
+    this.getListinfo(type, id);
+    this.getTicket(result);
+    this.filtredAttribut(type);
+    this.createApp();
+    this.$forceUpdate();
   }
 
 
-  // createApp(tab) {
-  //   let objetApp = [];
-  //   if (!this.config || !this.config.application) {
-  //     return [];
-  //   }
 
-  //   this.config.application.forEach(application => {
-  //     const { name, id, type, targetValue, profileName, unit } = application;
-  //     let appObject = { name, id, value: null, unit: unit };
-
-  //     if (type === "controlEndpoint") {
-  //       const matchedProfile = tab[0].controlEndpoint.find(profile => profile.profileName === profileName);
-  //       if (matchedProfile) {
-  //         if (targetValue) {
-  //           const targetEndpoint = matchedProfile.endpoints.find(endpoint => endpoint.name === targetValue);
-  //           if (targetEndpoint) {
-  //             appObject.value = targetEndpoint.value;
-  //             if (targetEndpoint.unit) {
-  //               appObject.unit = targetEndpoint.unit;
-  //             }
-  //           } else {
-  //             console.warn("Aucun endpoint correspondant trouvé pour la targetValue donnée.");
-  //           }
-  //         } else {
-  //           appObject.value = matchedProfile.endpoints?.length || 5
-  //         }
-  //       } else {
-  //         console.warn('Pas de profil qui match');
-  //       }
-  //     } else if (type === "tickets") {
-  //       if (!targetValue) {
-
-  //         appObject.value = tab[0]?.tickets?.length;
-  //       } else {
-  //         console.warn('Pas de donnée disponible pour les tickets avec targetValue.');
-  //       }
-  //     } else {
-  //       console.warn('Type non supporté, valeur non définie');
-  //     }
-
-  //     objetApp.push(appObject);
-  //   });
-  //   this.appTab = [...objetApp];
-  //   return objetApp;
-  // }
   createApp() {
     this.appTab = this.config.application
   }
 
 
   async getParentAttribut() {
-    const buildingId = localStorage.getItem("idBuilding");
+    const buildingId = sessionStorage.getItem("idBuilding");
     const elementDynamicId = this.floorstaticDetails[0].dynamicId;
 
     const parentPromise = [
@@ -2417,8 +2656,21 @@ class dataSideApp extends Vue {
 
   getTotalArea(rooms) {
     if (!rooms || rooms.length === 0) return 0;
-    return rooms.reduce((total, room) => total + (room.area || 0), 0).toFixed(2);
+
+    let total = 0;
+    for (const room of rooms) {
+      const area = Number(room.area); // Convertir en nombre
+
+      if (!isNaN(area)) {
+        total += area;
+      } else {
+        console.warn('Room with invalid area detected:', room);
+      }
+    }
+
+    return Math.round(total * 100) / 100; // Renvoie un nombre arrondi à 2 décimales
   }
+
 
   extractUniqueInventoryNames() {
     let uniqueNames = new Set();
@@ -2438,8 +2690,8 @@ class dataSideApp extends Vue {
   async retriveData() {
     try {
       this.pageSate = PAGE_STATES.loading;
-      const buildingId = localStorage.getItem("idBuilding");
-      const patrimoineId = JSON.parse(localStorage.getItem("patrimoine"))?.id;
+      const buildingId = sessionStorage.getItem("idBuilding");
+      const patrimoineId = JSON.parse(sessionStorage.getItem("patrimoine"))?.id;
       const promises = [
         this.$store.dispatch(ActionTypes.GET_ROOMS, {
           buildingId,
@@ -2472,22 +2724,48 @@ class dataSideApp extends Vue {
     this.fetchReferenceObjects(dynamicIds)
     this.getInventoryObject(dynamicIds)
   }
-  async fetchReferenceObjects(referenceIds) {
-    const buildingId = localStorage.getItem("idBuilding");
 
-    const promises = [
-      this.$store.dispatch(ActionTypes.GET_REFERENCE_OBJECT_LIST_MULTIPLE, {
-        buildingId,
-        referenceIds
-      }),
-    ];
-    const result = await Promise.all(promises);
+  async fetchReferenceObjects(referenceIds) {
+    const buildingId = sessionStorage.getItem("idBuilding");
+
+    const result = await this.$store.dispatch(ActionTypes.GET_REFERENCE_OBJECT_LIST_MULTIPLE, {
+      buildingId,
+      referenceIds
+    });
+
     this.referenceObjects = [...result];
-    this.data_loading += 15
-    // console.log('5%');
+    this.data_loading += 15;
+
+    const rooms = result.filter(room => room.type === "geographicRoom");
+
+    rooms.forEach(room => {
+      const roomId = room.dynamicId;
+      const newReferences = room.infoReferencesObjects.map(obj => ({
+        dbid: obj.dbid,
+        bimfileId: obj.bimFileId,
+      }));
+
+      const existing = this.$store.state.appDataStore.roomReferenceObjects[roomId] || [];
+
+      const merged = [...existing];
+      newReferences.forEach(ref => {
+        const isDuplicate = merged.some(e =>
+          e.dbid === ref.dbid && e.bimfileId === ref.bimfileId
+        );
+        if (!isDuplicate) merged.push(ref);
+      });
+
+      this.$store.commit(MutationTypes.SET_ROOM_REFERENCE_OBJET, {
+        roomId,
+        references: merged
+      });
+    });
   }
+
+
   async getInventoryObject(referenceIds) {
-    const buildingId = localStorage.getItem("idBuilding");
+
+    const buildingId = sessionStorage.getItem("idBuilding");
     const promises = [
       this.$store.dispatch(ActionTypes.GET_INVENTORY_MULTIPLE, {
         buildingId,
@@ -2496,18 +2774,21 @@ class dataSideApp extends Vue {
     ];
     const result = await Promise.all(promises);
     this.inventory = [...result];
+
     this.countInventoryTypes([...result]);
     this.countSpaceInventory();
     this.data_loading += 15
-    // console.log('15%');
 
   }
 
   async addOrRemove(dyn, name) {
+    console.log('super', dyn, name);
+
 
     if (this.activeChartData.includes(dyn)) {
       this.dataTable = this.dataTable.filter(item => item.dynamicId !== dyn);
       this.activeChartData = this.activeChartData.filter(id => id !== dyn);
+      this.activeChart = this.activeChart.filter(obj => obj.dynamicId !== dyn);
       this.removegraphInfoCp(dyn)
     }
     else {
@@ -2519,6 +2800,9 @@ class dataSideApp extends Vue {
       this.activeChartData.push(dyn)
       this.activeChart.push(dataSave);
     }
+
+    console.log('on va log le truc qui contien les graph :this.activeChartData ', this.activeChart);
+
   }
   async removegraphInfoCp(dyn) {
     const datatable = this.dataTable
@@ -2533,10 +2817,14 @@ class dataSideApp extends Vue {
 
   async addgraphInfoCp(dyn, name) {
 
-    if (!this.cpIdToDraw.includes(dyn)) return;
+    console.log('super 01', dyn, name, this.endpointIdToDraw, dyn, this.cpIdToDraw.includes(dyn), this.endpointIdToDraw.includes(dyn));
+
+    if (!this.cpIdToDraw.includes(dyn) && !this.endpointIdToDraw.includes(dyn)) return;
+
+    console.log('super 02 passe du passage', dyn, name);
 
     const { begintime, endtime } = this.getBeginAndEndTime();
-    const buildingId = localStorage.getItem("idBuilding");
+    const buildingId = sessionStorage.getItem("idBuilding");
     const beginTimestamp = this.parseDateString(begintime).getTime();
     const endTimestamp = this.parseDateString(endtime).getTime();
 
@@ -2547,34 +2835,25 @@ class dataSideApp extends Vue {
       end: endtime,
     });
 
-    const timeStep = 60000; // Une minute en millisecondes
-    const seenMinutes = new Map();
-
-    result.forEach(({ date, value }) => {
-      const minuteTimestamp = Math.floor(new Date(date).getTime() / timeStep) * timeStep;
-      seenMinutes.set(minuteTimestamp, value);
-    });
-
-    const processedResult = Array.from({ length: Math.floor((endTimestamp - beginTimestamp) / timeStep) + 1 }, (_, i) => {
-      const date = beginTimestamp + i * timeStep;
-      return {
-        date,
-        value: seenMinutes.get(date) ?? NaN,
-      };
-    });
+    console.log('super 03 passe du passage', result);
 
 
-    // Mettre à jour le tableau de données
+
     const actuelleTable = {
       dynamicId: dyn,
       label: name,
-      data: processedResult.map(({ date, value }) => ({ x: date, y: value })),
+      data: result.map(({ date, value }) => ({ x: date, y: value })),
       unit: "kwh",
       name: "le nom du graph",
     };
+
+
     this.dataTable = [...this.dataTable, actuelleTable];
     this.labelsChart = this.labels(begintime, endtime).map(this.toDate);
     this.chartData = this.chartDataObject(this.dataTable);
+
+    console.log('super 04 passe du passage', this.dataTable, this.labelsChart, this.chartData);
+
   }
 
   getBeginAndEndTime() {
@@ -2730,7 +3009,6 @@ class dataSideApp extends Vue {
 
   closecol(item, categoryName) {
     if (!this.col[categoryName]) {
-      // Utilisation de $set pour rendre la propriété réactive
       this.$set(this.col, categoryName, []);
     }
 
@@ -2743,187 +3021,103 @@ class dataSideApp extends Vue {
     }
   }
 
+  async getBuildingInventoryObject(ids) {
+    const dynamicIdMap = {};
+    const buildingId = sessionStorage.getItem("idBuilding");
+    const contextList = await this.$store.dispatch(ActionTypes.GET_CONTEXT_LIST, { buildingId });
 
-  // async countSpaceInventory(floors) {
-  //   const buildingId = localStorage.getItem("idBuilding");
-  //   const patrimoineId = JSON.parse(localStorage.getItem("patrimoine"))?.id;
+    // Associer chaque contexte à son dynamicId
+    for (const configItem of this.config.inventaire) {
+      if (!dynamicIdMap[configItem.ctx]) {
+        const matchingContext = contextList.find(
+          (context) => context.name === configItem.ctx
+        );
+        if (matchingContext) {
+          dynamicIdMap[configItem.ctx] = matchingContext.dynamicId;
+        } else {
+          console.warn(`Contexte "${configItem.ctx}" non trouvé dans la liste.`);
+        }
+      }
+    }
 
-  //   const dynamicIdMap = {};
-  //   const spaceInventoryMap = new Map();
+    // Maintenant, pour chaque objet inventaire (ctx + cat)
+    const categoryPromises = this.config.inventaire.map(async (configItem) => {
+      const contextId = dynamicIdMap[configItem.ctx];
+      if (!contextId) {
+        console.warn(`Pas de contextId pour "${configItem.ctx}"`);
+        return null;
+      }
 
-  //   for (const configItem of this.config.spaceInventaire) {
-  //     const contextList = await this.$store.dispatch(ActionTypes.GET_CONTEXT_LIST, { buildingId });
-  //     const matchingContext = contextList.find((context) => context.name === configItem.ctx);
+      // On récupère les catégories du contexte
+      const categories = await this.$store.dispatch(ActionTypes.GET_CONTEXT_CATEGORY_LIST, {
+        buildingId,
+        contextId,
+      });
 
-  //     if (matchingContext) {
-  //       dynamicIdMap[configItem.ctx] = matchingContext.dynamicId;
-  //     } else {
-  //       console.warn(`Contexte "${configItem.ctx}" non trouvé.`);
-  //     }
-  //   }
+      // On filtre pour ne garder que la catégorie voulue
+      const matchingCategory = categories.find(cat => cat.name === configItem.cat);
+      if (!matchingCategory) {
+        console.warn(`Catégorie "${configItem.cat}" non trouvée dans le contexte "${configItem.ctx}"`);
+      }
 
-  //   const categoryPromises = Object.entries(dynamicIdMap).map(([ctx, contextId]) =>
-  //     this.$store.dispatch(ActionTypes.GET_CONTEXT_CATEGORY_LIST, { buildingId, contextId })
-  //   );
-  //   const resultCategory = await Promise.all(categoryPromises);
+      return {
+        ctx: configItem.ctx,
+        cat: configItem.cat,
+        category: matchingCategory,
+      };
+    });
 
-  //   for (const [ctx, contextId] of Object.entries(dynamicIdMap)) {
-  //     const configItems = this.config.spaceInventaire.filter((item) => item.ctx === ctx);
-
-  //     for (const configItem of configItems) {
-  //       const configCatName = configItem.cat;
-  //       const matchingCategory = resultCategory.flat().find((category) => category.name === configCatName);
-
-  //       if (!matchingCategory) {
-  //         console.warn(`Catégorie "${configCatName}" non trouvée pour le contexte "${ctx}".`);
-  //         continue;
-  //       }
-
-  //       const categoryDynId = matchingCategory.dynamicId;
-
-  //       const groupList = await this.$store.dispatch(ActionTypes.GET_CONTEXT_CATEGORY_GROUP_LIST, {
-  //         buildingId,
-  //         contextId,
-  //         categoryDynId,
-  //       });
-
-  //       let selectedGroups = [];
-
-  //       if (Array.isArray(configItem.grp)) {
-  //         selectedGroups = configItem.grp
-  //           .map((groupName) => groupList.find((group) => group.name === groupName))
-  //           .filter(Boolean);
-  //       } else {
-  //         selectedGroups = groupList;
-  //       }
-
-  //       const key = `${ctx}-${configCatName}`;
-  //       if (!spaceInventoryMap.has(key)) {
-  //         spaceInventoryMap.set(key, {
-  //           context: ctx,
-  //           category: configCatName,
-  //           groups: [],
-  //         });
-  //       }
-
-  //       const inventoryEntry = spaceInventoryMap.get(key);
-
-  //       for (const group of selectedGroups) {
-  //         const roomList = await this.$store.dispatch(ActionTypes.GET_ROOM_LIST, {
-  //           patrimoineId,
-  //           buildingId,
-  //           contextDynId: contextId,
-  //           categoryDynId,
-  //           groupDynId: group.dynamicId,
-  //         });
-
-  //         inventoryEntry.groups.push({
-  //           groupName: group.name,
-  //           rooms: roomList || [],
-  //         });
-  //       }
-  //     }
-  //   }
-
-  //   let spaceInventoryData = Array.from(spaceInventoryMap.values());
-
-  //   const firstFloorItem = Array.isArray(floors) ? floors[0][0] : floors[0];
-
-  //   if (firstFloorItem?.error) {
-  //     console.log('Erreur détectée, aucune filtration appliquée.');
-  //   } else if (firstFloorItem?.type === "geographicRoom") {
-  //     const floorRoomIds = new Set(floors[0].map((room) => room.dynamicId));
-  //     console.log(floorRoomIds, 'has rooms id');
-
-  //     spaceInventoryData.forEach((entry) => {
-  //       entry.groups.forEach((group) => {
-  //         group.rooms = group.rooms.filter((room) => floorRoomIds.has(room.dynamicId));
-  //       });
-
-  //       entry.groups = entry.groups.filter((group) => group.rooms.length > 0);
-  //     });
-
-  //     spaceInventoryData = spaceInventoryData.filter((entry) => entry.groups.length > 0);
-  //     console.log('Filtrage appliqué, seules les rooms présentes dans floors sont conservées.' , spaceInventoryData);
-  //   }
+    const resultCategory = await Promise.all(categoryPromises);
 
 
-  //   const promises_node = [
-  //     this.$store.dispatch(ActionTypes.GET_NODE_READ, {
-  //       buildingId,
-  //       referenceIds: [this.$store.state.appDataStore.zoneSelected.dynamicId]
-  //     }),
-  //   ];
+    // Tu peux retourner le résultat si besoin
+    // return resultCategory.filter(item => item !== null);
+  }
 
 
-  //   const node_read = await Promise.all(promises_node);
-  //   console.log(node_read[0].type, ' aaaaaaaa');
-
-  //   if (node_read[0].type != 'geographicBuilding' && node_read[0].type != 'geographicFloor') {
-  //     console.log('le reead es as building ou geographicFLOOR', node_read[0].type);
-
-  //     this.spaceInventoryData = []
-  //     return
-  //   }
-
-
-
-
-
-
-  //   this.spaceInventoryData = spaceInventoryData
-  //   return spaceInventoryData; 
-  // }
   async countSpaceInventory() {
-
-
     this.data_loading = 75;
-
-    const buildingId = localStorage.getItem("idBuilding");
+    const buildingId = sessionStorage.getItem("idBuilding");
     let contextId = this.$store.state.appDataStore.zoneSelected.dynamicId;
 
     if (contextId === 0) {
       contextId = this.$store.state.appDataStore.buildingInfo.dynamicId
     }
-    // Récupération des infos du node
-    const nodeRead = await this.$store.dispatch(ActionTypes.GET_NODE_READ, {
-      buildingId,
-      referenceIds: [contextId],
-    });
 
-    if (!nodeRead) {
-      // On initialise quand même spaceInventoryData, puis on sort
+    if (this.$store.state.appDataStore.zoneSelected.type == "BIMObject" || this.$store.state.appDataStore.zoneSelected.type == "geographicRoom") {
+
       this.spaceInventoryData = [];
       this.data_loading = 100;
-      return this.spaceInventoryData;
-    }
 
-    if (nodeRead.type !== "geographicFloor" && nodeRead.type !== "geographicBuilding") {
-      this.spaceInventoryData = [];
-      this.data_loading = 100;
-      return this.spaceInventoryData;
+      return [];
     }
 
 
-    // Calcul des floorIds
+    // if (this.$store.state.appDataStore.zoneSelected.type != "geographicFloor" && this.$store.state.appDataStore.zoneSelected.type.type != "building" && this.$store.state.appDataStore.zoneSelected.type.type != undefined) {
+    //   this.spaceInventoryData = [];
+    //   this.data_loading = 100;
+    //   return this.spaceInventoryData;
+    // }
+
     let floorIds = [];
-    if (nodeRead.type === "geographicBuilding") {
-      // Vérifie qu'on est autorisé à récupérer l'inventaire côté building
+    if (this.$store.state.appDataStore.zoneSelected.type == "building" || this.$store.state.appDataStore.zoneSelected.type == undefined) {
+
       if (!this.config.BuildingInventory) {
         this.spaceInventoryData = [];
         this.data_loading = 100;
+
         return this.spaceInventoryData;
+
       }
 
-      const patrimoineId = JSON.parse(localStorage.getItem("patrimoine"))?.id;
+      const patrimoineId = JSON.parse(sessionStorage.getItem("patrimoine"))?.id;
       const floorsResult = await this.$store.dispatch(ActionTypes.GET_FLOORS, {
         buildingId,
         patrimoineId,
       });
 
-      // Vérifie qu'on a bien un tableau de floors
+
       if (!Array.isArray(floorsResult)) {
-        console.warn('[countSpaceInventory] GET_FLOORS n\'a pas renvoyé un tableau. Inventaire vide.');
         this.spaceInventoryData = [];
         this.data_loading = 100;
         return this.spaceInventoryData;
@@ -2931,28 +3125,22 @@ class dataSideApp extends Vue {
 
       floorIds = floorsResult.map(floor => floor.dynamicId);
     } else {
-      // Dans le cas d'un floor, on récupère simplement son ID
       floorIds = [contextId];
     }
 
-    // Prépare une Map pour accumuler les données d'inventaire
     const spaceInventoryMap = new Map();
 
-    // Vérifie qu'on a bien une config spaceInventaire
     if (!Array.isArray(this.config.spaceInventaire)) {
       this.spaceInventoryData = [];
       this.data_loading = 100;
       return this.spaceInventoryData;
     }
 
-    // Parcourt chaque floor pour constituer l'inventaire
     for (const floorId of floorIds) {
       for (const configItem of this.config.spaceInventaire) {
         const categoryName = configItem.cat;
         const contextName = configItem.ctx;
-
         try {
-          // Récupération de l’inventaire du floor courant
           const inventoryResponse = await this.$store.dispatch(ActionTypes.GET_FLOOR_INVENTORY, {
             id: floorId,
             body: { context: contextName, category: categoryName },
@@ -2960,28 +3148,23 @@ class dataSideApp extends Vue {
             onlyDynamicId: false,
           });
 
-          // Si pas de réponse ou pas un tableau, on skip
           if (!Array.isArray(inventoryResponse) || !inventoryResponse.length) {
-            // console.warn(`[countSpaceInventory] Aucun inventaire pour ${contextName} - ${categoryName} (floor: ${floorId}).`);
             continue;
           }
 
-          // Génère une clé unique pour regrouper
           const mapKey = `${contextName}-${categoryName}`;
           if (!spaceInventoryMap.has(mapKey)) {
             spaceInventoryMap.set(mapKey, {
               context: contextName,
               category: categoryName,
-              groups: new Map(), // Évite les doublons de groupes
+              groups: new Map(),
             });
           }
 
           const inventoryEntry = spaceInventoryMap.get(mapKey);
 
-          // Boucle sur chaque élément de la réponse d’inventaire
           for (const inventoryItem of inventoryResponse) {
             if (Array.isArray(inventoryItem.groupItems) && inventoryItem.groupItems.length > 0) {
-              // Vérifie si le groupe existe déjà, sinon on le crée
               if (!inventoryEntry.groups.has(inventoryItem.name)) {
                 inventoryEntry.groups.set(inventoryItem.name, {
                   groupName: inventoryItem.name,
@@ -2989,7 +3172,6 @@ class dataSideApp extends Vue {
                   rooms: [],
                 });
               }
-              // On ajoute les nouvelles rooms dans le groupe existant
               inventoryEntry.groups.get(inventoryItem.name).rooms.push(
                 ...inventoryItem.groupItems.map(room => ({
                   dynamicId: room.dynamicId,
@@ -3004,32 +3186,47 @@ class dataSideApp extends Vue {
       }
     }
 
-
-    // Conversion finale : Map -> Array
     this.spaceInventoryData = Array.from(spaceInventoryMap.values()).map(entry => ({
       context: entry.context,
       category: entry.category,
       groups: Array.from(entry.groups.values()),
     }));
 
+
     this.data_loading = 100;
     return this.spaceInventoryData;
   }
 
 
-
-
-
   async countInventoryTypes(floors) {
 
-    const inventoryCounts = {};
+
     const inventoryDbids = {};
-
-    const buildingId = localStorage.getItem("idBuilding");
-
+    const buildingId = sessionStorage.getItem("idBuilding");
     const contextList = await this.$store.dispatch(ActionTypes.GET_CONTEXT_LIST, { buildingId });
-
     const dynamicIdMap = {};
+
+
+    // if (this.$store.state.appDataStore.zoneSelected.type == "building" || this.$store.state.appDataStore.zoneSelected.type == undefined) {
+    //   console.log('on rentre dans le bon element de la lala');
+
+    //   if (!this.config.BuildingInventory) {
+    //     this.spaceInventoryData = [];
+    //     this.data_loading = 100;
+
+    //     return this.spaceInventoryData;
+
+    //   }
+    //   const patrimoineId = JSON.parse(sessionStorage.getItem("patrimoine"))?.id;
+    //   const floorsResult = await this.$store.dispatch(ActionTypes.GET_FLOORS, {
+    //     buildingId,
+    //     patrimoineId,
+    //   });
+    //   console.log('on rentre dans le bon element de la lala' , );
+    //   // floors = floorsResult
+    // }
+
+
 
     this.data_loading += 25
 
@@ -3060,7 +3257,6 @@ class dataSideApp extends Vue {
 
       for (const configItem of configItems) {
         const configCatName = configItem.cat;
-
         const matchingCategory = resultCategory.flat().find(
           (category) => category.name === configCatName
         );
@@ -3078,23 +3274,18 @@ class dataSideApp extends Vue {
           categoryDynId,
         });
 
-        // Gestion des groupes sous forme de tableau
         const groupIds = [];
         if (Array.isArray(configItem.grp)) {
           configItem.grp.forEach((groupName) => {
             const matchingGroup = groupList.find((group) => group.name === groupName);
             if (matchingGroup) {
               groupIds.push(matchingGroup.dynamicId);
-            } else {
-              // console.warn(`Groupe "${groupName}" non trouvé pour la catégorie "${configCatName}".`);
             }
           });
         } else if (configItem.grp) {
           const matchingGroup = groupList.find((group) => group.name === configItem.grp);
           if (matchingGroup) {
             groupIds.push(matchingGroup.dynamicId);
-          } else {
-            // console.warn(`Groupe "${configItem.grp}" non trouvé pour la catégorie "${configCatName}".`);
           }
         } else {
           groupIds.push(...groupList.map((group) => group.dynamicId));
@@ -3110,7 +3301,6 @@ class dataSideApp extends Vue {
         });
       }
     }
-
 
     const categorizedResults = {};
     floors[0].forEach((floor) => {
@@ -3129,8 +3319,6 @@ class dataSideApp extends Vue {
             if (!matchingCategory) {
               return;
             }
-
-
 
             matchingCategory.inventory.forEach((group) => {
               if (!groupIds.includes(group.dynamicId)) {
@@ -3170,13 +3358,7 @@ class dataSideApp extends Vue {
             });
           });
         }
-
-
       }
-      // else {
-      //   console.warn(`Aucun inventaire trouvé pour cet étage :`, floor);
-      // }
-
     });
 
     this.data_loading += 60
@@ -3201,20 +3383,15 @@ class dataSideApp extends Vue {
     this.referencedId = 0;
     this.referencedType = ''
     if (this.selectedZone.type != "building") {
-      // console.log('la liste 11');
-
+      this.getStaticDetails(this.selectedZone.dynamicId);
       if (this.data.length == 0) {
-        this.getroomstaticdetails(this.selectedZone.dynamicId)
         this.getInventoryObject([this.selectedZone.dynamicId])
       } else {
-        this.getfloorstaticdetails(this.floor)
         this.getDataDynamicIdtab()
       }
     }
     else {
       this.inventoyList = []
-
-
     }
 
   }
@@ -3232,6 +3409,12 @@ class dataSideApp extends Vue {
     this.timeactuelle = this.getFormattedDateFromTemporalData();
     this.reloadNewChartData();
   }
+
+  @Watch('state.viewInfo')
+  onViewInfoChanged(newVal: any) {
+    this.viewInfo = newVal
+  }
+
 
   @Watch("documentation")
   watchDocumentation(newVal) {
@@ -3261,9 +3444,6 @@ class dataSideApp extends Vue {
 
     this.itemOverflowMenu = null
     if (this.selectedZone.type === "building") {
-
-
-      // this.countSpaceInventory()
       this.loadBuildingInfo()
       this.isBuildingSelected = true;
       this.$store.commit(MutationTypes.SET_DATA, []);
@@ -3273,6 +3453,7 @@ class dataSideApp extends Vue {
       this.retriveData();
     }
   }
+
   @Watch("showDocvalue")
   watchShowDocvalue(newVal) {
     this.showDocvalue = newVal;
@@ -3285,32 +3466,61 @@ class dataSideApp extends Vue {
     }
   }
 
-
   @Watch("floorstaticDetails")
   async watchFloorstaticDetails(newVal, oldVal) {
-    const dynamicIds = newVal[0].controlEndpoint.flatMap(profile => profile.endpoints.map(endpoint => endpoint.dynamicId));
-    const buildingId = localStorage.getItem("idBuilding");
-    const parentDocPromise = [
-      this.$store.dispatch(ActionTypes.GET_ATTRIBUT_LIST_MULTIPLE, {
-        buildingId,
-        referenceIds: dynamicIds,
-      }),
-    ];
-    const attribut = await Promise.all(parentDocPromise);
-    const attributs = attribut[0]
-      .filter(element =>
-        element.categoryAttributes.some(category =>
-          category.attributs.some(attribute => attribute.label === "saveTimeSeries" && attribute.value === 1)
-        )
-      )
-      .map(element => element.dynamicId);
 
-    this.cpIdToDraw = attributs
+    const buildingId = sessionStorage.getItem("idBuilding");
 
-    if (this.selectedZone.type == 'building') {
-      this.data_loading += 100
+    // Récupération des dynamicIds depuis controlEndpoint
+    const dynamicIds = newVal[0]?.controlEndpoint?.flatMap(profile =>
+      profile.endpoints.map(endpoint => endpoint.dynamicId)
+    ) || [];
+
+    const attribut = await this.$store.dispatch(ActionTypes.GET_ATTRIBUT_LIST_MULTIPLE, {
+      buildingId,
+      referenceIds: dynamicIds,
+    });
+
+
+    const attributs = attribut.filter(element => {
+      const allAttrs = element.categoryAttributes.flatMap(cat => cat.attributs);
+      const save = allAttrs.find(attr => attr.label === "saveTimeSeries");
+      const maxDay = allAttrs.find(attr => attr.label === "timeSeries maxDay");
+
+      return (save && save.value == 1) || (maxDay && maxDay.value !== undefined && maxDay.value !== '0');
+    }).map(element => element.dynamicId);
+
+    this.cpIdToDraw = attributs;
+    console.log('cpIdToDraw:', this.cpIdToDraw);
+
+    if (this.selectedZone?.type === 'building') {
+      this.data_loading += 100;
     }
+
+    // Partie endpoints
+    const endpointsDyn = newVal[0]?.endpoints?.map(obj => obj.dynamicId) || [];
+    console.warn('endpointsDyn:', endpointsDyn);
+
+    const attributEndpoints = await this.$store.dispatch(ActionTypes.GET_ATTRIBUT_LIST_MULTIPLE, {
+      buildingId,
+      referenceIds: endpointsDyn,
+    });
+
+    console.log(attributEndpoints, 'attributEndpoints');
+
+
+    const attributsEnd = attributEndpoints.filter(element => {
+      const allAttrs = element.categoryAttributes.flatMap(cat => cat.attributs);
+      const save = allAttrs.find(attr => attr.label === "saveTimeSeries");
+      const maxDay = allAttrs.find(attr => attr.label === "timeSeries maxDay");
+
+      return (save && save.value == 1) || (maxDay && maxDay.value !== undefined && maxDay.value !== '0');
+    }).map(element => element.dynamicId);
+
+    this.endpointIdToDraw = attributsEnd;
+    console.log('endpointIdToDraw:', this.endpointIdToDraw);
   }
+
 
 
   @Watch("dynamicItems")
@@ -3322,33 +3532,43 @@ class dataSideApp extends Vue {
   }
 
   @Watch("data")
-  watchData() {
+  async watchData() {
 
-    if (this.selectedZone.dynamicId == this.$store.state.appDataStore.buildingInfo.dynamicId) {
-      console.warn('building enfin ?');
-      this.typdata = 'building'
+    this.referencedId = this.selectedZone.dynamicId;
+    const currentQuery = { ...window.parent.routerFontion.apps[0]._route.query };
+
+    this.referencedType = this.selectedZone.type;
+    if (this.selectedZoneType === 'geographicFloor' || currentQuery.SpaceSelectedType == 'geographicFloor') {
+      this.getStaticDetails(this.floor);
+      this.getDataDynamicIdtab();
+    } else if (this.selectedZoneType === 'geographicRoom' || this.selectedZoneType === 'BIMObject' || currentQuery.SpaceSelectedType == 'BIMObject' || currentQuery.SpaceSelectedType == 'geographicRoom') {
+      this.getInventoryObject([this.selectedZone.dynamicId]);
+      this.getStaticDetails(this.selectedZone.dynamicId);
+    } else {
+      this.inventoyList = [];
     }
 
-    this.referencedId = this.selectedZone.dynamicId
-    if (this.selectedZone.type == undefined) {
-      this.referencedType = "etage"
-    } else this.referencedType = this.selectedZone.type;
+    if (currentQuery.SpaceSelectedType == 'building' || currentQuery.SpaceSelectedTypee == undefined) {
+      this.typdata = 'building';
+      this.referencedType = 'building';
+      // this.getInventoryObject([this.selectedZone.dynamicId]);
+      const buildingId = sessionStorage.getItem("idBuilding");
 
-
-    if (this.selectedZone.type != "building") {
-      if (this.data.length == 0) {
-
-        this.getroomstaticdetails(this.selectedZone.dynamicId)
-        this.getInventoryObject([this.selectedZone.dynamicId])
-      } else {
-        this.getfloorstaticdetails(this.floor)
-        this.getDataDynamicIdtab()
-      }
+      const patrimoineId = JSON.parse(sessionStorage.getItem("patrimoine"))?.id;
+      const floorsResult = await this.$store.dispatch(ActionTypes.GET_FLOORS, {
+        buildingId,
+        patrimoineId,
+      });
+      const floorIds = floorsResult.map(floor => floor.dynamicId);
+      // this.getBuildingInventoryObject(floorIds);
+      this.countSpaceInventory();
+      this.inventoyList = [];
+      return;
     }
-    else {
-      this.inventoyList = []
-    }
+
   }
+
+
 }
 
 export { dataSideApp };
@@ -3370,19 +3590,19 @@ export default dataSideApp;
 }
 
 .btn_inventory {
-  border: 1px solid black;
-  background-color: #14202c;
+  border: 1px solid #d1d1d1;
+  background-color: #ffffff;
+  color: #14202c;
   cursor: pointer;
-  padding: 15px;
-  color: white;
+  padding: 8px;
   border-radius: 5px;
   font-size: 18px;
-  font-weight: bold;
   display: flex;
   user-select: none;
-  margin-left: 8px;
+  margin-left: 7px;
   margin-top: 5px;
-  margin-bottom: 5px;
+  margin-bottom: 12px;
+  // font-weight: 700;
 }
 
 .app_access_fl {
@@ -3455,8 +3675,6 @@ export default dataSideApp;
   }
 }
 
-
-
 .graphDataContainer {
   display: flex;
   justify-content: space-between;
@@ -3472,7 +3690,6 @@ export default dataSideApp;
   display: flex;
   padding: 10px;
 }
-
 
 .back_blanc {
   margin: 6px;
@@ -3577,8 +3794,6 @@ a {
   cursor: pointer;
 }
 
-
-
 .v-input__icon {
   background-color: red !important;
 }
@@ -3608,14 +3823,6 @@ a {
   justify-content: space-between;
   background-color: white;
 }
-
-// .v-select__selection--comma {
-//   font-size: 12px ;
-//   font-family: Arial, Helvetica, sans-serif;
-//   overflow: visible !important;
-//   font-weight: 200 !important;
-// }
-
 
 @media (max-width: 960px) {
   .inventory-item {
@@ -3695,7 +3902,6 @@ a {
   left: 50%;
   transform: translate(30%, -0%);
   filter: blur(0rem);
-  /* Pour centrer */
 }
 
 .Spinal_card:hover::before {
@@ -3940,8 +4146,6 @@ a {
 }
 
 .data_cardDescription {
-  // border-right: 1px solid rgb(202, 202, 202);
-  // width: 87%;
   width: 100%;
   height: 100%;
   display: flex;
@@ -4027,10 +4231,6 @@ a {
 
 
 @media (max-width: 1024px) and (min-width: 768px) {
-  .appli {
-    flex-direction: column;
-  }
-
   .doc-vue {
     width: 100%;
     height: 50%;
@@ -4040,5 +4240,68 @@ a {
     width: 100%;
     height: 50%;
   }
+}
+
+.inventory-wrapper {
+  display: flex;
+  flex-direction: column;
+  padding-left: 8px;
+}
+
+.category-block {
+  border: 1px solid #ddd;
+  overflow: hidden;
+}
+
+.category-header {
+  padding: 12px;
+  font-weight: bold;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+}
+
+.category-title {
+  font-size: 16px;
+}
+
+.toggle-arrow {
+  font-size: 18px;
+}
+
+.item-list {
+  display: flex;
+  flex-direction: column;
+  // padding: 10px 0;
+  background-color: #fff;
+}
+
+.item-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-top: 1px solid #eee;
+  align-items: center;
+  background-color: #f5f5f5;
+  transition: 0.2s
+}
+
+.item-row:hover {
+  background-color: #e0e0e0;
+}
+
+.item-name {
+  font-size: 14px;
+  font-family: Arial, sans-serif;
+}
+
+.item-icons {
+  display: flex;
+  gap: 10px;
+}
+
+.icon {
+  font-size: 16px;
 }
 </style>

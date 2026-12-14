@@ -23,9 +23,9 @@
  */
 
 import { SpinalAPI } from '../SpinalAPI';
-import { sceneDefaut } from '../../../services/spinalAPI/BIM/sceneDefault';
-import { getBIMFileContext } from '../../../services/spinalAPI/BIM/BIMFileContext';
-import { ISpaceSelectorItem } from '../../../components/SpaceSelector';
+import { sceneDefaut } from '../BIM/sceneDefault';
+import { getBIMFileContext } from '../BIM/BIMFileContext';
+import { ISpaceSelectorItem } from '../../../../../../global-components/SpaceSelector';
 
 export interface IViewInfoBody {
   dynamicId: number | number[];
@@ -128,6 +128,7 @@ export async function getDefaultScene(buildingId: string) {
     return buildingDefaultScenes[buildingId]; 
 }
 
+<<<<<<<< HEAD:micro-apps/spinal-env-pam-insights2/src/services/spinalAPI/GeographicContext/getViewInfo.ts
 // export async function getAndFormatModels(res: IViewInfoTmpRes[]) {
 //   return res.map((it: IViewInfoTmpRes) => {
 //     console.log(it);
@@ -137,6 +138,9 @@ export async function getDefaultScene(buildingId: string) {
 //     };
 //   });
 // }
+========
+
+>>>>>>>> origin/merge-viewer:micro-apps/building-spinal-board-commissioning/src/services/spinalAPI/GeographicContext/getViewInfo.ts
 
 export function convertViewerInfoToObj(res: IViewInfoTmpRes[]) {
   return res.reduce((obj, item) => {
