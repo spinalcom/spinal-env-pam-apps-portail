@@ -556,6 +556,55 @@ export function curveData(period, timestamp, domain, list, domainList) {
   }
 }
 
+// function generateGradientColors(hexColor, numOfGradients) {
+//   // Convert hex color to RGB values
+//   const r = parseInt(hexColor.slice(1, 3), 16);
+//   const g = parseInt(hexColor.slice(3, 5), 16);
+//   const b = parseInt(hexColor.slice(5, 7), 16);
+  
+//   // Initialize arrays for storing gradient colors
+//   const blackToColorGradients = [];
+//   const colorToWhiteGradients = [];
+  
+//   // Calculate gradient step sizes for each color channel
+//   const rStep = r / (numOfGradients/2);
+//   const gStep = g / (numOfGradients/2);
+//   const bStep = b / (numOfGradients/2);
+  
+//   // Generate gradient colors from black to input color
+//   for (let i = 0; i < numOfGradients/2; i++) {
+//     const rValue = Math.round(i * rStep);
+//     const gValue = Math.round(i * gStep);
+//     const bValue = Math.round(i * bStep);
+//     const gradientColor = `#${rgbToHex(rValue, gValue, bValue)}`;
+//     blackToColorGradients.push(gradientColor);
+//   }
+  
+//   // Generate gradient colors from input color to white
+//   for (let i = 0; i < numOfGradients/2; i++) {
+//     const rValue = Math.round(r + i * (255 - r) / (numOfGradients/2));
+//     const gValue = Math.round(g + i * (255 - g) / (numOfGradients/2));
+//     const bValue = Math.round(b + i * (255 - b) / (numOfGradients/2));
+//     const gradientColor = `#${rgbToHex(rValue, gValue, bValue)}`;
+//     colorToWhiteGradients.push(gradientColor);
+//   }
+  
+//   // Combine gradient colors from black to input color and from input color to white
+//   const gradientColors = [...blackToColorGradients, ...colorToWhiteGradients];
+  
+//   return gradientColors;
+// }
+
+// function rgbToHex(r, g, b) {
+//   // Convert RGB values to hex format
+//   const rHex = r.toString(16).padStart(2, '0');
+//   const gHex = g.toString(16).padStart(2, '0');
+//   const bHex = b.toString(16).padStart(2, '0');
+//   const hexColor = `${rHex}${gHex}${bHex}`;
+//   return hexColor;
+// }
+
+
 export async function getData() {
   const colors = [
     "#FF4A3B",

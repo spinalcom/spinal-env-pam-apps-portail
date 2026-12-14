@@ -16,45 +16,15 @@
 
             <div
                 style="width: 100%;height: 40px;display: flex;flex-direction: row;justify-self: center;align-self: center;">
-                <!-- <v-checkbox v-model="checked" label="Comparer avec la totalités des attributs du tableau "></v-checkbox> -->
                 <label style="margin-top: 16px;" class="custom-file-upload">
                     <input type="file" @change="handleFileUpload" style="display: none;" />
                     <span
                         style="border: 1px solid black; padding: 8px ;border-radius: 4px; color: white;background: #14202c;font-weight: bold;"
                         id="file-chosen">Choisir un fichier </span>
-                    <!-- <v-icon color="green" v-if="fileIsLoaded">mdi-check</v-icon> -->
                     <span v-if="fileIsLoaded" style="margin-left: 5px;color: green;">fichier importé avec succés</span>
                 </label>
             </div>
-            <!-- 
-             <div style="overflow-y: auto;max-height: 45vh;" v-if="dataTab.length > 0">
-
-                <table style="border-top:1px solid black ;margin-left: 10px;margin-right: 10px;"
-                    class="elevation-1 tableau ">
-                    <thead>
-                        <tr>
-                            <th style="position: sticky; top: 0; background-color: white;">ID Statique</th>
-                            <th style="position: sticky; top: 0; background-color: white;" class="header">Nom</th>
-                            <th style="position: sticky; top: 0; background-color: white;">Attributs modifiés</th>
-                            <th style="position: sticky; top: 0; background-color: white;">Voir</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr v-for="item in dataTab" :key="item.staticId">
-                            <td>{{ item.staticId }}</td>
-                            <td>{{ item.name }}</td>
-                            <td><span v-for="(value, key) in item.differences" :key="key">{{ key }} , </span></td>
-                            <td>
-                                <div @click="showelementedited(item.differences)"
-                                    style="padding:18px ;display: flex;justify-content: center;align-items: center;">...
-                                </div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-                <div style="z-index: 99; background-color: red;"></div>
-                
-            </div>  -->
+            
             <button v-if="fileIsLoaded" @click="uploadData()"
                 style="border: 1px solid black; background-color: #14202c ;color: white;padding: 8px; position: absolute; right:10px;bottom: 6px;height: 34px; border-radius: 4px;font-weight: bold;display: flex;justify-content: center;align-items: center;">Valider
                 l'import</button>
@@ -111,7 +81,6 @@ export default {
         dataTab: [],
         showinfoEdit: false,
         headers: [
-            // { text: 'ID Statique', value: 'staticId' },
             { text: 'Nom', value: 'name' },
             { text: 'Attributs modifiés', value: 'diffType' },
             { text: 'Détails', value: 'info' },
@@ -131,7 +100,7 @@ export default {
     methods: {
 
         selectDataView(event) {
-            console.log(event);
+            // console.log(event);
             this.selectedItem = event
             this.showinfoEdit = true
         },
@@ -164,8 +133,6 @@ export default {
 
                 const dldata = this.$store.state.appDataStore.dlData
                 this.dataTab = this.findDifferencesByStaticId(loaded, dldata);
-                // console.warn(this.dataTab);
-                // console.log(this.dataflattenedDifferences , 'sasasasas');
             }
         },
 
@@ -251,7 +218,6 @@ export default {
     watch: {
         dataTab(newVal, oldVal) {
             this.formatData(newVal)
-            // this.dataflattenedDifferences = newVal
         },
     }
 }

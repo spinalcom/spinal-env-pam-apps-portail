@@ -1,6 +1,6 @@
 <template>
     <div>
-        <nav @click.stop="showSelection = !showSelection" class="breadcrumbs">
+        <nav title="Modifier la séléction" @click.stop="showSelection = !showSelection" class="breadcrumbs">
             <a href="#selected_ctx" class="breadcrumbs__item">{{ selected_ctx }}</a>
             <a href="#selected_cat" class="breadcrumbs__item">{{ selected_cat }}</a>
             <div href="#selected_grp" class="breadcrumbs__item_chips">
@@ -50,7 +50,7 @@
 
                     <div
                         style="padding: 5px;border-radius: 5px;background-color: rgba(211, 211, 211, 0.733);width: 100%;font-weight: bold;">
-                        Selectionner un groupe:</div>
+                        Sélectionner un ou plusieurs groupe:</div>
                     <ul>
 
                         <div @click="toggleSelection(grp.name)" :class="{ 'selected': selected_grp.includes(grp.name) }"

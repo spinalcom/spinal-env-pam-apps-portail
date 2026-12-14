@@ -18,13 +18,13 @@
 <script lang="ts">
 import { onMounted, ref, Ref, toRefs } from 'vue';
 import { defineProps } from 'vue';
-import { VIcon } from 'vuetify/lib'
-import { VTooltip } from 'vuetify/lib';
+// import { VIcon } from 'vuetify/lib'
+// import { VTooltip } from 'vuetify/lib';
 
 export default {
     components: {
-        VIcon,
-        VTooltip
+        // VIcon,
+        // VTooltip
     },
     props: {
         color1: {

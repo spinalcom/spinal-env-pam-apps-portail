@@ -24,13 +24,13 @@
 <script lang="ts">
 // Components
 import SimpleModale from './SimpleModale.vue'
-import {
-    VAutocomplete,
-    VCard,
-    VIcon,
-    VRow,
-    VCol
-} from 'vuetify/lib'
+// import {
+//     VAutocomplete,
+//     VCard,
+//     VIcon,
+//     VRow,
+//     VCol
+// } from 'vuetify/lib'
 
 // Icon
 import * as mdiIconsArray from "@mdi/js"
@@ -39,11 +39,11 @@ import * as mdiIconsArray from "@mdi/js"
 export default {
     components: {
         SimpleModale,
-        VAutocomplete,
-        VCard,
-        VCol,
-        VRow,
-        VIcon,
+        // VAutocomplete,
+        // VCard,
+        // VCol,
+        // VRow,
+        // VIcon,
     },
     data() {
         return {
@@ -57,7 +57,7 @@ export default {
         this.arrayIcon = this.arrayIcon?.map(([k, v]): any => {
             return { k: k, v: v }
         })
-        console.log("Array icon = ", this.arrayIcon);
+        // console.log("Array icon = ", this.arrayIcon);
     },
 }
 </script>

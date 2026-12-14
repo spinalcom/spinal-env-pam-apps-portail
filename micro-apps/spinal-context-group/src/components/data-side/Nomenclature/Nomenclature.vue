@@ -9,7 +9,6 @@
                             <template v-slot:activator="{ on: tooltip }">
                                 <v-btn color="primary" width="10em" v-bind="attrs" v-on="{ ...tooltip, ...menu }">
                                     <v-icon>mdi-plus</v-icon>
-                                    <!-- Ajouter un filtre -->
                                     Filtre
                                 </v-btn>
                             </template>
@@ -20,7 +19,6 @@
                         <v-subheader>{{ value }}</v-subheader>
                         <v-list-item-group color="primary">
                             <v-list-item v-for="filter in customFilter" v-if="filter.category === value">
-                                <!-- <v-list-item-icon> <v-icon>mdi-pencil</v-icon></v-list-item-icon> -->
                                 <v-list-item-content>
                                     <v-list-item-title @click="updateNewSelectedFilter(filter)">{{ filter.displayName
                                         }}</v-list-item-title>
@@ -122,7 +120,6 @@
                                     </div>
                                 </template>
                             </v-list-item>
-                            <!-- <v-list-item-icon> <v-icon>mdi-pencil</v-icon></v-list-item-icon> -->
                         </v-list-item-group>
                     </v-list>
                     <div class="d-flex flex-row pa-4 " :style="{ backgroundColor: 'white' }">

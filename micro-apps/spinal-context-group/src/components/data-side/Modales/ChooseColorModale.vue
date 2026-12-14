@@ -12,16 +12,16 @@
 <script lang="ts">
 // Components
 import SimpleModale from './SimpleModale.vue';
-import {
-	VCard,
-	VColorPicker,
-} from 'vuetify/lib';
+// import {
+// 	VCard,
+// 	VColorPicker,
+// } from 'vuetify/lib';
 
 export default {
 	components: {
 		SimpleModale,
-		VCard,
-		VColorPicker,
+		// VCard,
+		// VColorPicker,
 	},
 	data() {
 		return {

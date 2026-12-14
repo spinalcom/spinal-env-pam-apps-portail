@@ -52,8 +52,8 @@ import { GroupContextApi } from '../../../services';
 import { SpinalAPI } from '../../../services';
 
 // Vuetify
-import { VContainer } from 'vuetify/lib';
-import { VListItemIcon } from 'vuetify/lib'
+// import { VContainer } from 'vuetify/lib';
+// import { VListItemIcon } from 'vuetify/lib'
 
 // Icon
 import 'material-design-icons-iconfont';
@@ -64,8 +64,8 @@ export default {
         SimpleModale,
         ChooseColorModale,
         ChooseIconModale,
-        VContainer,
-        VListItemIcon
+        // VContainer,
+        // VListItemIcon
     },
     props: {
         showModal: {

@@ -5,7 +5,7 @@
     :items-per-page="8000" :height="height" fixed-header>
 
     <template v-for="header in headers" v-slot:[`header.${header.value}`]="{ header }">
-      <div
+      <div @click="headershow(header)" :class="{ 'selected-class': selected_header === header.text }"
         style="display: flex;flex-direction: row;justify-content: space-between; align-items: center ; height: 40px;">
         <div style="width: 35px; overflow: hidden;  transform: translate(-10px,-3px); ">
           <v-select v-model="selections[header.text]" :menu-props="{ offsetY: true }" :label="' '" multiple
@@ -20,9 +20,10 @@
             </template>
           </v-select>
         </div>
-        <span id="headerName">{{ header.text }}</span>
-        <div style=" width: 30px;display: flex;justify-content: center;align-items: center;">
-          <v-icon @click="test(header)" color="black">mdi-arrow-up-thin</v-icon>
+        <span title="Cliquez pour afficher les éléments dans la 3D" id="headerName">{{ header.text }}</span>
+        <div  title="Cliquez pour ordonner" style=" width: 30px;display: flex;justify-content: center;align-items: center;">
+          <v-icon  v-if="arrow == header.text" @click="sort(header)" color="black">mdi-arrow-up-thin</v-icon>
+          <v-icon v-if="arrow != header.text" @click="sort(header)" color="black">mdi-arrow-down-thin</v-icon>
         </div>
         <div
           style="border-right: 2px solid #d9d9d9;height: 100%;background-color: white;position: absolute;transform: translate(-16px);">
@@ -36,7 +37,14 @@
         <td :class="selected_id == item.dynamicId ? 'colortd' : ''">{{ item.name }}</td>
         <td style="white-space: nowrap;" :class="selected_id == item.dynamicId ? 'colortd' : ''"
           v-for="(header, index) in headers" :key="`td-${index}-${item.id}`" v-if="header.value !== 'name'">
-          {{ getAttributeValue(item, header.value) }}
+          <template v-if="isUrl(getAttributeValue(item, header.value))">
+            <a :href="getAttributeValue(item, header.value)" target="_blank">
+              {{ getAttributeValue(item, header.value) }}
+            </a>
+          </template>
+          <template v-else>
+            {{ getAttributeValue(item, header.value) }}
+          </template>
         </td>
       </tr>
     </template>
@@ -48,11 +56,13 @@
 import { watch } from 'fs';
 
 export default {
-  props: ['items', 'headers', 'noDataText', 'itemsPerPage', 'tableHeight', 'shadow', 'selections', 'contexts', 'height' , 'selectedItemTab'],
+  props: ['items', 'headers', 'noDataText', 'itemsPerPage', 'tableHeight', 'shadow', 'selections', 'contexts', 'height', 'selectedItemTab'],
 
   data() {
     return {
       selected_id: null,
+      selected_header: null,
+      arrow: false
     };
   },
   computed: {
@@ -68,13 +78,17 @@ export default {
         overflow: "auto",
         maxHeight: "75vh",
         background: "transparent",
-        overflowX: "hidden"
+        overflowX: "hidden",
+
       };
     }
   },
   methods: {
 
-
+    isUrl(value) {
+      // Vérifie si la chaîne commence par http ou https
+      return typeof value === 'string' && (value.startsWith('http://') || value.startsWith('https://'));
+    },
 
     selectDataView(item) {
       this.selected_id = item.dynamicId
@@ -86,12 +100,21 @@ export default {
     selectItem(item) {
       this.$emit('item-selected', item);
     },
+    headershow(header) {
+      this.selected_header = header.text
+    },
 
-    test(header) {
+    sort(header) {
+      if (this.arrow != header.text) {
+        this.arrow = header.text;
+      }
+      else {
+        this.arrow = null
+      }
       this.$emit('filter', header);
     },
     filterColumn(header) {
-      console.log('test');
+      // console.log('sort');
       // this.$emit('filter-column', header);
     },
     getUniqueColumnValues(context, columnName) {
@@ -148,23 +171,32 @@ export default {
     },
 
 
-    
+
 
   },
   watch: {
-      selectedItemTab(newVal, oldVal) {
-        this.selected_id = newVal
-        if (this.$refs[`row-${newVal}`]) {
-          this.$refs[`row-${newVal}`].scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-      },
-    }
+    selectedItemTab(newVal, oldVal) {
+      this.selected_id = newVal
+      if (this.$refs[`row-${newVal}`]) {
+        this.$refs[`row-${newVal}`].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    },
+  }
 }
 </script>
 
 <style scoped>
 ::v-deep .v-text-field.v-input--is-focused>.v-input__control>.v-input__slot:after {
   color: rgba(255, 255, 255, 0) !important;
+}
+
+.selected-class {
+  background-color: rgba(215, 240, 250, 0.644);
+  border-radius: 2px;
+  margin-left: -10px;
+  padding-left: 10px;
+  margin-right: -8px;
+  /* padding-left: 10px; */
 }
 
 ::v-deep .theme--light.v-text-field>.v-input__control>.v-input__slot:before {

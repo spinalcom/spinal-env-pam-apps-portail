@@ -55,9 +55,9 @@ export async function getCategoryList(patrimoineId: string, buildingId: string, 
 }
 
 export async function getGroupList(patrimoineId: string, buildingId: string, contextDynId: number, categoryDynId: number): Promise<IZoneItem[]> {
-    console.log('RAPELLLLE ,,,,');
+    // console.log('RAPELLLLE ,,,,');
     
-    console.log('CONTAXT ,',contextDynId);
+    // console.log('CONTAXT ,',contextDynId);
     
     const spinalAPI = SpinalAPI.getInstance();
     const url = spinalAPI.createUrlWithPlatformId(buildingId, `api/v1/equipementsGroup/${contextDynId}/category/${categoryDynId}/group_list`);
@@ -71,7 +71,7 @@ export async function getGroupList(patrimoineId: string, buildingId: string, con
 
 
 export async function getequipementList(patrimoineId: string, buildingId: string, contextDynId: number, categoryDynId: number, groupDynId: number): Promise<IZoneItem[]> {
-    console.log('LA FONCTION EST APPELLE ,,,,');
+    // console.log('LA FONCTION EST APPELLE ,,,,');
     
     
     const spinalAPI = SpinalAPI.getInstance();
@@ -81,7 +81,7 @@ export async function getequipementList(patrimoineId: string, buildingId: string
         Object.assign(obj, { patrimoineId, buildingId, req: 'EquipementList' });
         return obj;
     });
-    console.log('LES DONNÉES RECUPERE DANS L OBJET SONT :::',res);
+    // console.log('LES DONNÉES RECUPERE DANS L OBJET SONT :::',res);
     
     return res;
 }

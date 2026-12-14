@@ -53,7 +53,7 @@ export async function getFloors(patrimoineId: string, buildingId: string): Promi
 }
 
 export async function getRooms(patrimoineId: string, buildingId: string, floorId: string, floorDynId: number): Promise<IZoneItem[]> {
-  console.log('ICI');
+  // console.log('ICI');
   
   const spinalAPI = SpinalAPI.getInstance();
   const url = spinalAPI.createUrlWithPlatformId(buildingId, `api/v1/floor/${floorDynId}/room_list`);
@@ -66,7 +66,7 @@ export async function getRooms(patrimoineId: string, buildingId: string, floorId
 }
 
 export async function getEquipmentGroup(patrimoineId: string, buildingId: string, floorId: string, floorDynId: number): Promise<IZoneItem[]> {
-  console.log('TESSSST55555');
+  // console.log('TESSSST55555');
   
   const spinalAPI = SpinalAPI.getInstance();
   const url = spinalAPI.createUrlWithPlatformId(buildingId, `api/v1/equipementsGroup/list`);

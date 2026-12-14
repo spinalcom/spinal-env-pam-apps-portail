@@ -22,22 +22,19 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-import axios from "axios";
+import axios from 'axios';
 
 export class SpinalAPI {
   axiosInstance = axios.create({ baseURL: this.apiUrl });
   get apiUrl() {
-    return `${SpinalAPI.#instance?._apiUrl}${SpinalAPI.#instance?._apiUrl?.endsWith("/") ? "" : "/"}`;
+    return `${this._apiUrl}${this._apiUrl.endsWith('/') ? '' : '/'}`;
   }
 
-  private constructor(public readonly _apiUrl = "") {
+  private constructor(public readonly _apiUrl: string = '') {
     this.axiosInstance.interceptors.request.use((request) => {
-      const t = localStorage.getItem("token");
-      // @ts-expect-error
-      if (t) {
-        request.headers.common.Authorization = `Bearer ${t}`;
-      }
-
+      const t = localStorage.getItem('token');
+      // @ts-ignore
+      if (t) request.headers.common.Authorization = `Bearer ${t}`;
       return request;
     });
   }
@@ -50,32 +47,19 @@ export class SpinalAPI {
    * @memberof SpinalAPI
    */
   public static getInstance(apiUrl?: string): SpinalAPI {
-    if (SpinalAPI.#instance) {
-      return SpinalAPI.#instance;
-    }
-
-    apiUrl = "http://localhost:2023";
-    console.log("API URL = ", apiUrl);
-    SpinalAPI.#instance = new SpinalAPI(
-      !apiUrl ? "http://localhost:2023" : apiUrl
-    );
+    if (SpinalAPI.#instance) return SpinalAPI.#instance;
+    SpinalAPI.#instance = new SpinalAPI(apiUrl);
 
     return SpinalAPI.#instance;
   }
 
   public createUrl(ApiRoute: string): string {
-    if (ApiRoute.startsWith("/")) {
-      ApiRoute = ApiRoute.substring(1);
-    }
-
+    if (ApiRoute.startsWith('/')) ApiRoute = ApiRoute.substring(1);
     return this.apiUrl + ApiRoute;
   }
 
   public createUrlWithPlatformId(buildingId: string, ApiRoute: string): string {
-    if (!ApiRoute.startsWith("/")) {
-      ApiRoute = "/" + ApiRoute;
-    }
-
+    if (!ApiRoute.startsWith('/')) ApiRoute = '/' + ApiRoute;
     return `${this.apiUrl}api/v2/building/${buildingId}${ApiRoute}`;
   }
 
@@ -83,7 +67,6 @@ export class SpinalAPI {
   post = this.axiosInstance.post;
   put = this.axiosInstance.put;
   delete = this.axiosInstance.delete;
-
   async *createIteratorCall<K extends (...args) => any>(
     fct: K,
     ...args: Parameters<K>
@@ -92,12 +75,5 @@ export class SpinalAPI {
     while (true) {
       yield res;
     }
-  }
-
-  private getIdCurrentBuilding(): string {
-    const idCurrentBuilding: string | undefined =
-      window.localStorage.getItem("idBuilding");
-
-    return idCurrentBuilding ? idCurrentBuilding : "";
   }
 }

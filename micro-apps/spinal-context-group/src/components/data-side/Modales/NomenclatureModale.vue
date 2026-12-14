@@ -11,12 +11,14 @@
               Recapitulatif
             </div>
             <div class="body">
-              <div class="body-1">
+               <div class="body-1">
                 Assignation de
                 <span class="bg-black">
-                  <span> {{ selectedItems?.length ?? 0 }} </span>pièce<span v-if="selectedItems?.length > 1">s</span>
+                  <span> {{ (searchFilter && searchFilter.length) || 0 }} </span> 
+                  pièce 
+                  <span v-if="selectedItems && selectedItems.length > 1"> s </span>
                 </span>
-              </div>
+              </div>à
               <div class="assignation mt-2">
                 <div class="assignation-table">
                   <div class="text-wrapper">
@@ -53,7 +55,7 @@
               <div class="body-1 mt-4">
                 Application de
                 <span class="bg-black">
-                  <span> {{ searchFilter?.length ?? 0 }} </span>filtre<span v-if="searchFilter?.length > 1">s</span>
+                  <span> {{ searchFilter.length || 0 }} </span>filtre<span v-if="searchFilter && searchFilter.length > 1">s</span>
                 </span>
                 <div class="application">
                   <v-chip class="mr-4 mb-2 mt-2 elevation-2" v-for="filter in searchFilter" label>{{
@@ -103,10 +105,10 @@ import {
 import _ from "lodash";
 
 // * Vuetify
-import { VBtn } from "vuetify/lib";
-import { VChip } from "vuetify/lib";
-import { VIcon } from "vuetify/lib";
-import { VSelect } from "vuetify/lib";
+// import { VBtn } from "vuetify/lib";
+// import { VChip } from "vuetify/lib";
+// import { VIcon } from "vuetify/lib";
+// import { VSelect } from "vuetify/lib";
 
 export default {
   components: {

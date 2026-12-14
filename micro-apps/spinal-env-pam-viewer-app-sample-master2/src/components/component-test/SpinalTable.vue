@@ -7,7 +7,7 @@
       :grp_list="grp_list"></SpinalbreadCrumb>
 
     <!-- LE TREEVIEW -->
-    <div style="width: 100%; display: flex; margin-top: 10px; position: relative;">
+    <div title="Sélection de la catégory d'attribut / attribut" style="width: 100%; display: flex; margin-top: 10px; position: relative;">
       <div
         style="margin-left: 2px; z-index: 10; position: absolute; width: calc(100% - 70px - 10px); border-radius: 5px; background-color: rgb(255, 255, 255);">
         <div class="mouse" @click="showattribut = !showattribut" style="">
@@ -45,7 +45,8 @@
     <!-- LE DATA TABLE -->
     <!-- items = filtred items / headers = headers / contexts = global items / selection = items du select / -->
     <div style="padding: 2px;margin-top: 65px;" class="scrollable-table-container">
-      <DataTable  :selectedItemTab="selectedItemTab" :height="'74vh'" :items="filteredContextsV" :headers="dynamicHeaders()" :contexts="contexts" :selections="selections"
+      <DataTable :selectedItemTab="selectedItemTab" :height="'74vh'" :items="filteredContextsV"
+        :headers="dynamicHeaders()" :contexts="contexts" :selections="selections"
         @item-selected="selectDataView($event)" @filter="filtercolumn($event)" />
     </div>
 
@@ -87,7 +88,8 @@ export default {
     importAttr: false,
     checked: false,
     allFilteredData: [],
-    currentfilter: null
+    currentfilter: null,
+    order: false
   }),
   mounted() {
     this.extractData();
@@ -103,8 +105,12 @@ export default {
   computed: {
 
     treeviewItems() {
+      if (!this.contexts[0].nomenclature) {
+        return [];
+      }
+
       const nomenclatureObj = this.contexts[0].nomenclature;
-      const items = Object.entries(nomenclatureObj)?.map(([key, value], index) => {
+      const items = Object.entries(nomenclatureObj).map(([key, value], index) => {
         return {
           id: key + index,
           name: key,
@@ -193,26 +199,31 @@ export default {
     },
 
     filtercolumn(item) {
+      this.order = !this.order;
       this.currentfilter = item.text
     },
 
     sortDataByAttribute(categoryAttributePair, dataArray) {
       const [attributeName, categoryName] = categoryAttributePair.split('/');
-      dataArray.sort((a, b) => {
-        const findAttributeValue = (item) => {
-          const category = item.categoryAttributes.find(cat => cat.name === categoryName);
-          const attribute = category?.attributs.find(attr => attr.label === attributeName);
-          return attribute ? attribute.value : '';
-        };
 
+      const findAttributeValue = (item) => {
+        const category = item.categoryAttributes.find(cat => cat.name === categoryName);
+        const attribute = category?.attributs.find(attr => attr.label === attributeName);
+        return attribute ? attribute.value : '';
+      };
+
+      const sortOrder = this.order ? 1 : -1;
+
+      dataArray.sort((a, b) => {
         const aValue = findAttributeValue(a);
         const bValue = findAttributeValue(b);
 
         if (!isNaN(aValue) && !isNaN(bValue)) {
-          return Number(aValue) - Number(bValue);
+          return (Number(aValue) - Number(bValue)) * sortOrder;
         }
-        return aValue.localeCompare(bValue);
+        return aValue.localeCompare(bValue) * sortOrder;
       });
+
       return dataArray;
     },
 
@@ -311,7 +322,6 @@ export default {
     },
 
     selectDataView(item) {
-      console.log(item);
       this.selected_id = item.dynamicId
       this.$emit('item-selected', item);
     },
@@ -562,7 +572,6 @@ td {
   cursor: pointer;
   transition: 0.5s;
   color: rgb(47, 47, 47);
-  /* padding-right: 0px; */
 }
 
 .animate {

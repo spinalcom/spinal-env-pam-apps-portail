@@ -251,11 +251,12 @@ class App extends Vue {
     if (res)
       [this.barData, this.cardsData, this.domainPie, this.declarerPie] = res;
     this.declarerColors = this.getColors(this.declarerPie.length);
+    this.selectedTempoTicketsText = res[1].selectedTempoTicketsText;
+    
 
     try {
       let ticketsCreatedRes = await ticketsCreatedPromise;
       this.periodTickets = ticketsCreatedRes[0];
-      this.selectedTempoTicketsText = ticketsCreatedRes[1];
     } catch (e) {
       if (e instanceof Error && e.message === "Cancellation") {
         this.periodTickets = -1;

@@ -1,9 +1,16 @@
 <template>
-  <div @click="onClick" ref="container" class="sprite_container">
+  <div style="cursor: pointer;" @click="onClick" ref="container" class="sprite_container">
     <div class="sprite_color" :style="{ ...dynamicStyle }"></div>
     <div v-if="data.attr"
-      style="border-radius: 10px;top: 2px;left: 5px;text-overflow: ellipsis;max-width: 140px;white-space: nowrap;overflow: hidden;position: absolute;border-radius: 10px !important;min-width: 20px;height: 12px;background-color: rgb(255, 255, 255);color: black;padding-bottom: 4px;padding-left: 15px;font-size: 12px;padding-right:5px ;z-index: -1;"
-      :title="findValueByLabel()">{{ this.findValueByLabel() }}</div>
+      style="border-radius: 10px;top: 2px;left: 5px;text-overflow: ellipsis;max-width: 140px;white-space: nowrap;overflow: hidden;position: absolute;border-radius: 10px !important;min-width: 20px;height: 12px;background-color: rgb(255, 255, 255);color: black;padding-bottom: 4px;padding-left: 15px;font-size: 12px;padding-right: 5px;z-index: -1;"
+      :title="findValueByLabel()">
+      <template v-if="isUrl(findValueByLabel())">
+        <a :href="findValueByLabel()" target="_blank">{{ findValueByLabel() }}</a>
+      </template>
+      <template v-else>
+        {{ findValueByLabel() }}
+      </template>
+    </div>
     <div class="card-menu" v-if="isClicked">
       <!-- <ul class="cards"> -->
       <p style="" href="" class="card">
@@ -44,8 +51,6 @@
       </div>
 
     </div>
-
-
   </div>
 </template>
 <script>
@@ -100,8 +105,23 @@ export default {
       }
     });
 
+    // document.addEventListener('click', this.handleOutsideClick);
+
   },
+
+  // beforeDestroy() {
+  //   document.removeEventListener('click', this.handleOutsideClick);
+  // },
   methods: {
+    // handleOutsideClick(event) {
+    //   const container = this.$refs.container;
+    //   if (container && !container.contains(event.target) && event.target.nodeName === 'CANVAS') {
+    //     this.isClicked = false;
+    //   }
+    // },
+    isUrl(value) {
+      return typeof value === 'string' && (value.startsWith('http://') || value.startsWith('https://'));
+    },
     extrairePrefixe(str) {
       const dernierSlashIndex = str.lastIndexOf('/');
       if (dernierSlashIndex !== -1) {
@@ -324,7 +344,11 @@ export default {
   height: 13px;
   border-radius: 100%;
   z-index: 0 !important;
+  transition: 0.2s
+}
 
+.sprite_color:hover{
+  transform: scale(1.5);
 }
 
 .sprite_value_unit {

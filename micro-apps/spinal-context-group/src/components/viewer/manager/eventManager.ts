@@ -54,9 +54,9 @@ import { VIEWER_EVENTS } from "../events";
 const emitterHandler = EmitterViewerHandler.getInstance();
 emitterHandler.setTarget(window.parent, "viewer");
 
-// if (process.env.DEBUG_EVENT_VIEWER) {
+ if (process.env.DEBUG_EVENT_VIEWER) {
 emitterHandler.loging = true;
-//}
+}
 
 export class EventManager {
   private static _instance: EventManager;

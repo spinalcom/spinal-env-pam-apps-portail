@@ -45,23 +45,23 @@
 
 <script lang="ts">
 // Vuetify
-import { VAlert } from "vuetify/lib";
-import { VDialog } from "vuetify/lib";
-import { VCard } from "vuetify/lib";
-import { VBtn } from "vuetify/lib";
-import { VCardActions } from "vuetify/lib";
-import { VSpacer } from "vuetify/lib";
-import { VCardTitle } from "vuetify/lib";
+// import { VAlert } from "vuetify/lib";
+// import { VDialog } from "vuetify/lib";
+// import { VCard } from "vuetify/lib";
+// import { VBtn } from "vuetify/lib";
+// import { VCardActions } from "vuetify/lib";
+// import { VSpacer } from "vuetify/lib";
+// import { VCardTitle } from "vuetify/lib";
 
 export default {
   components: {
-    VBtn,
-    VCard,
-    VCardActions,
-    VDialog,
-    VSpacer,
-    VCardTitle,
-    VAlert,
+    // VBtn,
+    // VCard,
+    // VCardActions,
+    // VDialog,
+    // VSpacer,
+    // VCardTitle,
+    // VAlert,
   },
   props: {
     errorMessage: {

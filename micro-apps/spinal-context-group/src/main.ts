@@ -28,7 +28,7 @@ import {SpinalAPI} from './services/spinalAPI/SpinalAPI';
 SpinalAPI.getInstance(process.env.SPINAL_API_URL);
 import Vue from 'vue';
 import App from './App.vue';
-import Vuetify from 'vuetify/lib';
+import Vuetify from "vuetify";
 import {store} from './services/store';
 import FloatingVue from 'floating-vue';
 import 'floating-vue/dist/style.css';
@@ -37,15 +37,6 @@ import './index.css';
 import 'vuetify/dist/vuetify.min.css';
 
 Vue.use(FloatingVue);
-
-// Try {
-// 	import VAnimateCss from 'v-animate-css';
-
-// 	Vue.use(VAnimateCss);
-// } catch {
-// 	console.error('Failed to instanciate VAnimatecss');
-// }
-
 Vue.use(Vuetify);
 const vuetify = new Vuetify({
 	theme: {
@@ -58,10 +49,6 @@ const vuetify = new Vuetify({
 		},
 	},
 });
-// Import './css/basic/main.less';
-// import './css/basic/reset.css';
-// import './css/component/navPickerApp.less';
-
 new Vue({
 	vuetify,
 	store,

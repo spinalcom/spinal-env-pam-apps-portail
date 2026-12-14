@@ -49,7 +49,7 @@ import {
 import { VIEWER_EVENTS } from "../events";
 import type Vue from "vue";
 import { resolve } from "path";
-import { reject } from "cypress/types/bluebird";
+//import { reject } from "cypress/types/bluebird";
 
 export class ViewerManager {
   private static _instance: ViewerManager;
@@ -141,6 +141,7 @@ export class ViewerManager {
 
   // TODO A supprimer
   public async resize(): Promise<void> {
+    console.log("On resize");
     return new Promise<void>((resolve, reject) => {
       this.viewer.resize();
       resolve();
