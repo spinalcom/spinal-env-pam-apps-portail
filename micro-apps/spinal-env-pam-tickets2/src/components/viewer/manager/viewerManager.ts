@@ -23,11 +23,14 @@
  */
 
 import { ModelManager } from "./modelManager";
-import { getViewInfo, getViewInfoFormatted, IViewInfoBody, IViewInfoItemRes, IViewInfoTmpRes, mergeIViewInfo } from "../requests/GeographicContext/getViewInfo";
+import { getViewInfo, getViewInfoFormatted, IViewInfoBody, IViewInfoItemRes, IViewInfoRes, IViewInfoTmpRes, mergeIViewInfo } from "../requests/GeographicContext/getViewInfo";
 import { IPlayload, IPlayloadWithComponent } from "../interfaces/IPlayload";
-import { EmitterViewerHandler, VIEWER_ADD_SPRITE, VIEWER_INITIALIZED, VIEWER_OBJ_COLOR, VIEWER_OBJ_FIT_TO_VIEW, VIEWER_OBJ_ISOLATE, VIEWER_OBJ_SELECT, VIEWER_START_LOAD_MODEL, ViewerEventWithData } from "spinal-viewer-event-manager";
+import { EmitterViewerHandler, VIEWER_ADD_SPRITE, VIEWER_INITIALIZED, VIEWER_OBJ_COLOR, VIEWER_OBJ_FIT_TO_VIEW, VIEWER_OBJ_ISOLATE, VIEWER_OBJ_SELECT, VIEWER_START_LOAD_MODEL, ViewerEventWithData, VIEWER_REM_SPHERE } from "spinal-viewer-event-manager";
 import { VIEWER_EVENTS } from "../events";
+import { ViewerUtils } from "../utils/viewerUtils";
 import Vue from "vue";
+import { log, warn } from "console";
+const emitterHandler = EmitterViewerHandler.getInstance();
 
 export class ViewerManager {
 	private static _instance: ViewerManager;
@@ -35,9 +38,10 @@ export class ViewerManager {
 	public modelManager: ModelManager = ModelManager.getInstance();
 	private _buildingInfo: any = {};
 	private _viewerStores = {};
+	private _viewerIdStocked = [];
 	private _viewerStartedList: { [key: string]: Set<string> } = {};
 
-	private constructor() {}
+	private constructor() { }
 
 	public static getInstance(): ViewerManager {
 		if (!this._instance) this._instance = new ViewerManager();
@@ -74,6 +78,9 @@ export class ViewerManager {
 	}
 
 	public async loadInViewer(item: IPlayload, loadOnlyThisModel: boolean = true, body?: IViewInfoBody & { dbIdsToAdd?: { bimFileId: string; dbIds: number[] }[] }) {
+
+
+		localStorage.setItem("viewer_loaded", 'unload');
 		// if (this._viewerStartedList[item.staticId]) return;
 		if (this._viewerStartedList[item.dynamicId]) {
 			this.showAllObjects();
@@ -90,10 +97,9 @@ export class ViewerManager {
 		emitter.once(VIEWER_INITIALIZED, async () => {
 			const buildingId = item.buildingId;
 			const dynamicId = item.dynamicId;
-			if (!body) body = { dynamicId: [dynamicId], floorRef: true, roomRef: true, equipements: false };
+			if (!body) body = { dynamicId: [dynamicId], floorRef: true, roomRef: true, equipements: true };
 
 			const res = await this.getViewerInfoMerged(item, body);
-
 			emitter.once(<any>VIEWER_EVENTS.LOADED, (data) => {
 				this._addViewLoaded(data.id, data.models);
 			});
@@ -104,6 +110,7 @@ export class ViewerManager {
 	}
 
 	public async getViewerInfoMerged(argItem: IPlayload | IPlayload[], body?: IViewInfoBody & { dbIdsToAdd?: { bimFileId: string; dbIds: number[] }[] }): Promise<IViewInfoItemRes[]> {
+
 		const datas = await this.getViewerInfo(argItem, undefined, body);
 		const res = [];
 
@@ -122,50 +129,91 @@ export class ViewerManager {
 		if (typeof this._viewerStores["GET_VIEWER_INFO"] === "undefined") {
 			this._viewerStores["GET_VIEWER_INFO"] = {};
 		}
-
 		const items = Array.isArray(argItem) ? argItem : [argItem];
-		const buildingId = argBuildingId || items[0].buildingId;
+		const buildingId = argBuildingId || items[0]?.buildingId;
 		const ids = items.map((el) => el.dynamicId);
 		const res: any[] = [];
 		const nodeTofetech: number[] = [];
-
-		for (const dynId of ids) {
+		
+		for (let dynId of ids) {
 			if (this._viewerStores["GET_VIEWER_INFO"][dynId]) {
 				const itemData = (await this._viewerStores["GET_VIEWER_INFO"][dynId].next())?.value;
 				if (itemData) res.push(itemData);
 			} else {
-				nodeTofetech.push(dynId);
+				if(!dynId){
+					dynId = body?.dynamicId
+
+				}
+				this._viewerStores["GET_VIEWER_INFO"][dynId] = generator(dynId, body?.floorRef!, body?.roomRef!, body?.equipements!);
+				const itemData = (await this._viewerStores["GET_VIEWER_INFO"][dynId].next())?.value;
+				if (itemData) res.push(itemData);
+				// nodeTofetech.push(dynId);
 			}
 		}
+		// const itemstacked = this._viewerIdStocked;
 
-		if (nodeTofetech.length > 0) {
-			if (!body) body = { dynamicId: nodeTofetech, floorRef: true, roomRef: true, equipements: false };
-			const datas = await getViewInfo(buildingId, body);
+		// if (nodeTofetech.length > 0) {
+		// 	if (!body) body = { dynamicId: nodeTofetech, floorRef: true, roomRef: true, equipements: true };
+		// 	const dynIds = Array.isArray(body.dynamicId) ? body.dynamicId : [body.dynamicId];
+		// 	// const datas = await getViewInfo(buildingId, body);
 
-			for (const _item of datas) {
-				this._viewerStores["GET_VIEWER_INFO"][_item.dynamicId] = generator(_item);
-				res.push(_item);
-			}
-		}
+		// 	for (const dnyid of dynIds) {
+		// 		this._viewerStores["GET_VIEWER_INFO"][dnyid] = generator(dnyid, body.floorRef!, body.roomRef!, body.equipements!);
+		// 		// res.push(dnyid);
+		// 		const itemData = (await this._viewerStores["GET_VIEWER_INFO"][dnyid].next())?.value;
+		// 		if (itemData) res.push(itemData);
+		// 	}
+		// }
+		// const idsToAdd = ids.filter(id => !itemstacked.includes(id));
+
+
+		// if (idsToAdd.length > 0) {
+		// 	itemstacked.push(...idsToAdd);
+		// }
+		// console.log(itemstacked, 'stacked ');
 
 		return res;
 
-		async function* generator(data): AsyncGenerator<Awaited<any>> {
+		async function* generator(data: number, floorRef: boolean = true, roomRef: boolean = true, equipements: boolean = true): AsyncGenerator<Awaited<any>> {
+			let d: IViewInfoRes | undefined = undefined;
 			while (true) {
-				yield data;
+				if (!d) {
+					const datas = await getViewInfo(buildingId, {
+						dynamicId: [data],
+						floorRef,
+						equipements,
+						roomRef
+					});
+					d = datas.find((e) => e.dynamicId == data)
+				} else
+					yield d;
+				// add timeout				
 			}
 		}
+
+
 	}
 
 	public select(item: IPlayload) {
-		console.log('totototot');
-		
 		return this._fctViewerIteract(VIEWER_OBJ_SELECT, item);
 	}
 
-	public isolate(item: IPlayload) {
-		return this._fctViewerIteract(VIEWER_OBJ_ISOLATE, item);
+
+
+	public hide(item: IPlayload) {
+		emitterHandler.emit(VIEWER_REM_SPHERE, item.items);
+		// return this._fctViewerIteract(VIEWER_REM_SPHERE, item.items, item.config);
 	}
+
+
+
+	public isolate(item: IPlayload) {
+
+		this.hide(item) //TODO A BASCULER SUR UNE AUTRE ACTION ........  GABRIEL
+
+		return this._fctViewerIteract(VIEWER_OBJ_ISOLATE, item.item, item.config);
+	}
+
 
 	public showAllObjects() {
 		const emitter = EmitterViewerHandler.getInstance();
@@ -198,6 +246,10 @@ export class ViewerManager {
 		emitter.emit(<any>VIEWER_EVENTS.VIEWER_ADD_COMPONENT_SPRITE, formatted as any);
 	}
 
+	public async getObjectProperties(dbId : number) {
+		return ViewerUtils.getInstance().getObjectProperties(this.viewer,dbId)
+	}
+
 	//////////////////////////////////////////////////////////////////////////////
 
 	private async _getAndFormatViewerInfos(item: IPlayloadWithComponent | IPlayloadWithComponent[], buildingId?: string, component?: Vue) {
@@ -219,18 +271,17 @@ export class ViewerManager {
 		}));
 	}
 
-	private async _fctViewerIteract(eventName: keyof ViewerEventWithData, playload: (IPlayload | string) | (IPlayload | string)[]): Promise<any> {
+	private async _fctViewerIteract(eventName: keyof ViewerEventWithData, playload: (IPlayload | string) | (IPlayload | string)[], isolateConfig?: any,): Promise<any> {
+
 		const emitter = EmitterViewerHandler.getInstance();
 		if (eventName === (VIEWER_EVENTS.UNLOAD as any)) {
+
 			playload = Array.isArray(playload) ? playload : [playload];
 			const obj = {};
-
 			const modelIds = playload.map((item) => {
 				return typeof item === "string" || typeof item === "number" ? item : item?.dynamicId;
 			});
-
 			emitter.emit(eventName, modelIds as any);
-
 			playload.forEach((item) => {
 				const _tempId = typeof item === "string" || typeof item === "number" ? item : item?.dynamicId;
 				this._removeViewLoaded(_tempId);
@@ -239,7 +290,21 @@ export class ViewerManager {
 			return;
 		}
 
-		const data: IViewInfoItemRes[] = await this.getViewerInfoMerged(playload as IPlayload);
+
+		let data: IViewInfoItemRes[];
+		if (isolateConfig) {
+
+			const body = {
+				dynamicId: playload['dynamicId'],
+				floorRef: isolateConfig.viewerInfo.roomRef,
+				roomRef: isolateConfig.viewerInfo.roomRef,
+				equipements: isolateConfig.viewerInfo.equipments,
+			};
+			data = await this.getViewerInfoMerged(playload as IPlayload, body);
+		} else {
+			data = await this.getViewerInfoMerged(playload as IPlayload);
+		}
+
 		const res = data.map((it) => {
 			return {
 				dbIds: it.dbIds,
@@ -248,7 +313,12 @@ export class ViewerManager {
 			};
 		});
 
-		emitter.emit(eventName, res);
+
+		try {
+			emitter.emit(eventName, res);
+		} catch (error) {
+			console.error('Erreur dans emitter.emit :', error);
+		}
 	}
 
 	private _addViewLoaded(nodeId: string, models: any[]) {
@@ -265,6 +335,7 @@ export class ViewerManager {
 	private _removeToolbarControl() {
 		this.viewer;
 	}
+
 }
 
 function convertToObj(arr) {

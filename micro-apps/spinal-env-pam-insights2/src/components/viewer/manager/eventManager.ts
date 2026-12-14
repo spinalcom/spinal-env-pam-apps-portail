@@ -21,10 +21,16 @@
  * with this file. If not, see
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
-import { VIEWER_OBJ_ISOLATE, VIEWER_OBJ_SELECT, VIEWER_OBJ_FIT_TO_VIEW, VIEWER_CONTEXT_MENU_CLICK, EmitterViewerHandler, IDbIdModelAggregate, IContextMenuButton, VIEWER_START_LOAD_MODEL, VIEWER_INITIALIZED, VIEWER_AGGREGATE_SELECTION_CHANGED, VIEWER_SET_CAMERA, VIEWER_SET_CONTEXT_MENU, VIEWER_OBJ_COLOR, VIEWER_ADD_SPRITE, VIEWER_REM_SPRITE, VIEWER_REM_ALL_SPRITE, VIEWER_MOV_SPRITE, VIEWER_ADD_LINE, VIEWER_REM_LINE, VIEWER_MOV_LINE, VIEWER_ADD_SPHERE, VIEWER_REM_SPHERE, VIEWER_MOV_SPHERE, EViewerSetCamera } from "spinal-viewer-event-manager";
+import { VIEWER_OBJ_ISOLATE, VIEWER_OBJ_SELECT, VIEWER_OBJ_FIT_TO_VIEW, VIEWER_CONTEXT_MENU_CLICK, EmitterViewerHandler, IDbIdModelAggregate, IContextMenuButton, VIEWER_START_LOAD_MODEL, VIEWER_INITIALIZED, VIEWER_AGGREGATE_SELECTION_CHANGED, VIEWER_SET_CAMERA, VIEWER_SET_CONTEXT_MENU, VIEWER_OBJ_COLOR, VIEWER_ADD_SPRITE, VIEWER_REM_SPRITE, VIEWER_REM_ALL_SPRITE, VIEWER_MOV_SPRITE, VIEWER_ADD_LINE, VIEWER_REM_LINE, VIEWER_MOV_LINE, VIEWER_ADD_SPHERE, VIEWER_REM_SPHERE, VIEWER_MOV_SPHERE, EViewerSetCamera, VIEWER_HIDE_ELEMENT } from "spinal-viewer-event-manager";
 import { ViewerUtils } from "../utils/viewerUtils";
 import ModelManager from "./modelManager";
 import { VIEWER_EVENTS } from "../events";
+
+import { MutationTypes } from "../../../services/store/appDataStore/mutations";
+import { store } from "../../../services/store";
+// import { store } from "../../../../services/store";
+
+// const store = Store;
 
 const emitterHandler = EmitterViewerHandler.getInstance();
 emitterHandler.setTarget(window.parent, "viewer");
@@ -37,7 +43,7 @@ export class EventManager {
 	private static _instance: EventManager;
 	lastSelection: any;
 
-	private constructor() {}
+	private constructor() { }
 
 	public static getInstance(): EventManager {
 		if (!this._instance) this._instance = new EventManager();
@@ -48,22 +54,52 @@ export class EventManager {
 	listenAllEvents(viewer: Autodesk.Viewing.Viewer3D): Promise<() => void> {
 		return new Promise((resolve) => {
 			const viewerUtils = ViewerUtils.getInstance();
-
+			
 			emitterHandler.on(VIEWER_START_LOAD_MODEL, async (data: any) => {
+				console.warn('//////////////////////////////////////////////// la fin du open VIEWER_START_LOAD_MODEL');
 				const models = await viewerUtils.load3DModels(viewer, data);
-				// emitterHandler.emit(<any>VIEWER_EVENTS.LOADED,{id: data.item.staticId, models})
 				emitterHandler.emit(<any>VIEWER_EVENTS.LOADED, { id: data.item.dynamicId, models });
+				store.commit(MutationTypes.SET_LOADED, localStorage.getItem('room_tablette'));
+				
+				
+				setViewCubeAndFit(viewer);
 			});
+
+			async function setViewCubeAndFit(viewer) {
+				try {
+					viewer.navigation.setRequestTransition(false);
+					setTimeout(async () => {
+						const a = await viewer.loadExtension('Autodesk.ViewCubeUi')
+						a.displayViewCube(true, true)
+						a.setViewCube('right');
+					}, 3000);
+					setTimeout(async () => {
+						const a = await viewer.loadExtension('Autodesk.ViewCubeUi')
+						a.displayViewCube(true, true)
+						a.setViewCube('top');
+					}, 4000);
+					await new Promise(resolve => setTimeout(resolve, 5000));
+					viewer.unloadExtension("Autodesk.ViewCubeUi");
+					viewer.navigation.fitBounds(true, viewer.impl.getFitBounds());
+					viewer.setNavigationLock(true);
+				} catch (error) {
+					console.error("Erreur lors de l'exécution de ViewCube:", error);
+				}
+			}
+
 
 			emitterHandler.on(VIEWER_OBJ_ISOLATE, (data: any) => {
 				if (data && data.length > 0) return viewerUtils.viewerIsolation(viewer, data);
 				viewerUtils.showAllObject(viewer);
 			});
 
+<<<<<<<< HEAD:micro-apps/spinal-env-pam-insights2/src/components/viewer/manager/eventManager.ts
 			// emitterHandler.on(VIEWER_OBJ_HIDE, (data: any) => {
 			// 	if (data && data.length > 0) return viewerUtils.viewerIsolation(viewer, data);
 			// 	viewerUtils.showAllObject(viewer);
 			// });
+========
+>>>>>>>> origin/bos-microapp:micro-apps/spinal-app-viewer-LO-telecommande_sal/src/components/viewer/manager/eventManager.ts
 
 			emitterHandler.on(VIEWER_OBJ_SELECT, (data: any) => {
 				viewerUtils.viewerSelect(viewer, data);
@@ -83,7 +119,7 @@ export class EventManager {
 				viewerUtils.setCamera(viewer, data);
 			});
 
-			emitterHandler.on(VIEWER_SET_CONTEXT_MENU, (data: any) => {});
+			emitterHandler.on(VIEWER_SET_CONTEXT_MENU, (data: any) => { });
 
 			emitterHandler.on(VIEWER_OBJ_COLOR, (data: any) => {
 				viewerUtils.setObjColor(viewer, data);
@@ -98,6 +134,8 @@ export class EventManager {
 			});
 			
 			
+
+
 
 			emitterHandler.on(VIEWER_REM_SPRITE, (data: any) => {
 				viewerUtils.removeSprite(viewer, data);
@@ -127,9 +165,44 @@ export class EventManager {
 				viewerUtils.addSphere(viewer, data);
 			});
 
+			// const store = Store;
+			// Code dans eventManager.ts
 			emitterHandler.on(VIEWER_REM_SPHERE, (data: any) => {
-				viewerUtils.removeSphere(viewer, data);
+
+				console.log('ICI SALUT ,,,', '///////////////////////////////////////////////////////////////////');
+
+				const $store = store;
+
+				console.log($store);
+				console.log('ICI SALUT ,,,', '///////////////////////////////////////////////////////////////////');
+
+				const storedNumbers = localStorage.getItem('Hidendbid');
+				let numbersArray = [];
+
+				if (storedNumbers !== null) {
+					try {
+						// Vérifier si la chaîne est valide
+						if (storedNumbers.startsWith('[') && storedNumbers.endsWith(']')) {
+							numbersArray = JSON.parse(storedNumbers);
+						} else {
+							// Essayer de corriger la chaîne si possible
+							const correctedString = '[' + storedNumbers.split(',').map(Number).join(',') + ']';
+							numbersArray = JSON.parse(correctedString);
+						}
+					} catch (e) {
+						console.error("Erreur de parsing JSON:", e);
+					}
+				}
+
+
+				if (data && data.length > 0) {
+					viewerUtils.hideElementsByDbIds(viewer, numbersArray);
+				} else {
+					viewerUtils.hideElementsByDbIds(viewer, [4247]);
+				}
 			});
+
+
 
 			emitterHandler.on(VIEWER_MOV_SPHERE, (data: any) => {
 				viewerUtils.moveSphere(viewer, data);
@@ -138,20 +211,38 @@ export class EventManager {
 			///////////////////////////////////////////////////////////////////////
 
 			function viewerGetSelectionChange(data: any) {
-				console.log('la selection' , data);
-				
+
 				const eventData: IDbIdModelAggregate[] = [];
 				for (const selection of data.selections) {
+					const dbIds = selection.dbIdArray;
+					const model = selection.model;
+					const bbox = new THREE.Box3();
+
+					for (const dbId of dbIds) {
+						model.getObjectTree(function (tree) {
+							tree.enumNodeFragments(dbId, function (fragId) {
+								const fragBBox = new THREE.Box3();
+								model.getFragmentList().getWorldBounds(fragId, fragBBox);
+								bbox.union(fragBBox);
+							});
+						});
+					}
+
+					const center = bbox.getCenter(new THREE.Vector3());
+
 					eventData.push({
-						dbIds: selection.dbIdArray,
-						modelId: ModelManager.getInstance().getSpinalModelID(selection.model.id) as any,
+						dbIds: dbIds,
+						modelId: model,
+						center: center
 					});
 				}
+
 				this.lastSelection = eventData;
 				emitterHandler.emit(VIEWER_AGGREGATE_SELECTION_CHANGED, eventData);
 			}
 
 			viewer.addEventListener(Autodesk.Viewing.AGGREGATE_SELECTION_CHANGED_EVENT, viewerGetSelectionChange);
+
 
 			const inter = setInterval(() => {
 				emitterHandler.emit(VIEWER_INITIALIZED);

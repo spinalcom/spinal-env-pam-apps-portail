@@ -34,12 +34,13 @@ import {
   getFloors,
   getRooms,
   getRoomsRefMultiple,
+  getBuilding
 } from "../../spinalAPI/GeographicContext/geographicContext";
 import type {
   IEquipmentItem,
   ISpaceSelectorItem,
   IZoneItem,
-} from "../../../components/SpaceSelector";
+} from "../../../../../../global-components/SpaceSelector";
 import { INodeItem } from "../../../interfaces/INodeItem";
 import { IViewInfoItemRes } from "../../spinalAPI/GeographicContext/getViewInfo";
 import {
@@ -53,8 +54,10 @@ import {
   getGroupsItems,
   getAllCategoriesTree,
 } from "../../spinalAPI/GeographicContext/groupsItems";
-import SpriteManager from "../../../components/viewer/manager/spriteManager";
-import ViewerManager from "../../../components/viewer/manager/viewerManager";
+import SpriteManager from "../../../../../../global-components/viewer/manager/spriteManager"
+import ViewerManager from "../../../../../../global-components/viewer/manager/viewerManager";
+// import SpriteManager from "../../../components/viewer/manager/spriteManager";
+// import ViewerManager from "../../../components/viewer/manager/viewerManager";
 import { IConfig } from "../../../interfaces/IConfig";
 import { getSourceValue } from "../../spinalAPI/endpoints/getEndpoints";
 import {
@@ -115,6 +118,32 @@ export const actions = {
     }
 
     const building = await ApiIteratorStore[ActionTypes.GET_BUILDING_BY_ID][
+      buildingId
+    ]!.next();
+    return building.value;
+  },
+
+  async [ActionTypes.GET_BOS_BUILDING](
+    { commit, state }: AugmentedActionContextAppData,
+    { buildingId, forceUpdate }
+  ): Promise<IGetAllBuildingsRes> {
+    const spinalAPI = SpinalAPI.getInstance();
+    if (
+      typeof ApiIteratorStore[ActionTypes.GET_BOS_BUILDING] === "undefined"
+    ) {
+      ApiIteratorStore[ActionTypes.GET_BOS_BUILDING] = {};
+    }
+
+    if (
+      typeof ApiIteratorStore[ActionTypes.GET_BOS_BUILDING][buildingId] ===
+        "undefined" ||
+      forceUpdate === true
+    ) {
+      ApiIteratorStore[ActionTypes.GET_BOS_BUILDING][buildingId] =
+        spinalAPI.createIteratorCall(getBuilding, buildingId);
+    }
+
+    const building = await ApiIteratorStore[ActionTypes.GET_BOS_BUILDING][
       buildingId
     ]!.next();
     return building.value;
@@ -216,7 +245,7 @@ export const actions = {
       ApiIteratorStore[ActionTypes.GET_GROUPS_ITEMS][buildingId] =
         spinalAPI.createIteratorCall(getGroupsItems, config, buildingId);
     }
-
+    
     const items = await ApiIteratorStore[ActionTypes.GET_GROUPS_ITEMS][
       buildingId
     ].next();
@@ -301,8 +330,7 @@ export const actions = {
       context: regroupement.context,
     });
     const groups = Object.assign([], obj[regroupement.category] || []);
-
-    return regroupByGeograhicGroup(groups, itemsToRegroup);
+    return regroupByGeograhicGroup(groups, itemsToRegroup); 
   },
 
   ////////////////////////////////////////////////////////
@@ -314,6 +342,27 @@ export const actions = {
     playload: { onlyThisModel: boolean; config: IConfig; item: any }
   ): Promise<void> {
     try {
+      console.log("OPEN_VIEWER", playload);
+      if(playload.item.type ==="building"){
+        const building = await dispatch(ActionTypes.GET_BOS_BUILDING, {
+          buildingId: playload.item.buildingId,
+          forceUpdate: false,
+        })
+        const body = {
+          dynamicId:[building.dynamicId],
+          roomRef: false,
+          floorRef: true,
+          equipements: false,
+          dbIdsToAdd: [],
+        }
+        await ViewerManager.getInstance().loadInViewer(
+          playload.item,
+          playload.onlyThisModel,
+          body
+        );
+        return;
+
+      }
       const viewerInfo = playload.config.viewerInfo;
       const body = {
         dynamicId: [playload.item.dynamicId],
@@ -322,7 +371,6 @@ export const actions = {
         equipements: false,
         dbIdsToAdd: [],
       };
-
       if (viewerInfo.equipments === "all") {
         body.equipements = true;
         body.dbIdsToAdd = [];
@@ -332,13 +380,14 @@ export const actions = {
           config: playload.config,
           buildingId: playload.item.buildingId,
         });
+        playload.item.type="geographicFloor"; //TODO: remove this line, we should fix groupItem bug in a better way
         body.dbIdsToAdd = classifyItemByBimFileId(
           map,
           playload.item.dynamicId,
           playload.item.type
         );
       }
-
+    
       await ViewerManager.getInstance().loadInViewer(
         playload.item,
         playload.onlyThisModel,
@@ -388,6 +437,10 @@ export const actions = {
     return ViewerManager.getInstance().colorItems(items, buildingId);
   },
 
+  
+
+
+
   [ActionTypes.ADD_SPRITES](
     { commit, dispatch, state },
     { items, buildingId }: any
@@ -399,6 +452,12 @@ export const actions = {
     { commit, dispatch, state },
     { items, buildingId, component }: any
   ) {
+    // console.log({
+    //   MESSAGE: 'COUCOU',
+    //   ITEMS: items,
+    //   BUILDING_ID: buildingId,
+    //   COMPONENT: component,
+    // })
     return ViewerManager.getInstance().addComponentAsSprites(
       items,
       buildingId,
@@ -413,6 +472,23 @@ export const actions = {
     { commit, dispatch, state },
     dynamicIds: Array<number>
   ) {
+    console.log("SELECT_SPRITES", dynamicIds);
     return SpriteManager.getInstance().selectSprites(dynamicIds);
   },
+
+  [ActionTypes.UPDATE_SELECTED_CHART_ITEMS](
+    { commit, dispatch, state },
+    item: any
+  ) {
+    const foundItem = state.selectedChartItems.find((el) => {
+      return el.dynamicId === item.dynamicId;
+    });
+
+    if (foundItem) {
+      commit(MutationTypes.REMOVE_CHART_ITEM, item);
+    } else {
+      commit(MutationTypes.ADD_CHART_ITEM, item);
+    }
+  },
+
 };

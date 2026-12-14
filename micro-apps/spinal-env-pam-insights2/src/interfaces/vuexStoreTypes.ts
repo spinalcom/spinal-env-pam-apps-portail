@@ -34,6 +34,7 @@ export type AugmentedActionContextAppData = {
 export enum ActionTypes {
 	GET_BUILDINGS = "GET_BUILDINGS",
 	GET_BUILDING_BY_ID = "GET_BUILDING_BY_ID",
+	GET_BOS_BUILDING = "GET_BOS_BUILDING",
 	OPEN_VIEWER = "OPEN_VIEWER",
 	GET_VIEWER_INFO = "GET_VIEWER_INFO",
 	SELECT_ITEMS = "SELECT_ITEMS",
@@ -52,7 +53,8 @@ export enum ActionTypes {
 	ADD_COMPONENT_AS_SPRITES = "ADD_COMPONENT_AS_SPRITES",
 	REGROUP_ITEMS = "REGROUP_ITEMS",
 	REMOVE_ALL_SPRITES = "REMOVE_ALL_SPRITES",
-	SELECT_SPRITES = "SELECT_SPRITES"
+	SELECT_SPRITES = "SELECT_SPRITES",
+	UPDATE_SELECTED_CHART_ITEMS = "UPDATE_SELECTED_CHART_ITEMS"
 }
 
 export type TFctViewerIteract = (stateContext: AugmentedActionContextAppData, payload: { buildingId: string; id: number | number[] }) => Promise<void>;

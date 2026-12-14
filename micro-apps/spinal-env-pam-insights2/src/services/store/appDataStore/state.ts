@@ -25,7 +25,7 @@
 import type {
   IEquipmentItem,
   IZoneItem,
-} from "../../../components/SpaceSelector";
+} from "../../../../../../global-components/SpaceSelector";
 import type { IViewInfoItemRes } from "../../../services/spinalAPI/GeographicContext/getViewInfo";
 import type { IGetAllBuildingsRes } from "../../../interfaces/IGetAllBuildingsRes";
 import {
@@ -38,12 +38,15 @@ export const state = {
   buildings: [] as IGetAllBuildingsRes[],
   zoneSelected: defaultZoneSelected(),
   temporalitySelected: defaultTemporalitySelected(),
+  t_index: 0 as number,
   floors: {} as Record<string, IZoneItem[]>,
   rooms: {} as Record<number, IZoneItem[]>,
   roomBimObj: {} as Record<number, IEquipmentItem[]>,
   buildingInfo: {} as Record<number, IViewInfoItemRes[]>,
   viewerStartedList: {} as { [key: string]: string },
   itemSelected: undefined,
+  selectedChartItems: [] as any[],
+  selectedSource: {} ,
   dataVizExtn: undefined,
   data: undefined as any,
 };

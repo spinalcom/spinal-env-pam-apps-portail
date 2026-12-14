@@ -115,7 +115,7 @@ with this file. If not, see
 </template>
 
 <script>
-const logo = require("../../../assets/img/favicon.png");
+// const logo = require("../../../assets/img/favicon.png");
 export default {
   props: {
     logoSvg: {},
@@ -125,7 +125,7 @@ export default {
   data: () => ({
     drawer: false,
     group: null,
-    logo,
+    // logo,
   }),
 
   methods: {
@@ -152,7 +152,7 @@ export default {
 <style lang="scss" scoped>
 .mobile-nav-container {
   position: absolute;
-  width: 64px !important;
+  width: 60px !important;
   height: 60px !important;
   top: 5px;
   left: 0px;
@@ -161,11 +161,5 @@ export default {
 .mobile-nav-container.enabled {
   width: 100vw !important;
   height: 100vh !important;
-}
-
-@media (max-width: 960px) {
-  .navPickerApp {
-    width: 60px; 
-  }
 }
 </style>

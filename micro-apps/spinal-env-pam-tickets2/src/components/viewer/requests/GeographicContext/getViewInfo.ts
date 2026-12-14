@@ -23,9 +23,10 @@
  */
 
 import { SpinalAPI } from '../SpinalAPI';
-import { getSceneList, sceneDefaut } from '../BIM/sceneDefault';
+import { sceneDefaut } from '../BIM/sceneDefault';
 import { getBIMFileContext } from '../BIM/BIMFileContext';
-import { IPlayload } from '../../interfaces/IPlayload';
+import type { IEquipmentItem, IZoneItem, ISpaceSelectorItem } from "../../../../../../global-components/SpaceSelector";
+
 export interface IViewInfoBody {
   dynamicId: number | number[];
   floorRef?: boolean;
@@ -83,10 +84,10 @@ export function mergeIViewInfo(resBody: IViewInfoTmpRes[], sources: IViewInfoIte
 }
 
 
-export async function getViewInfoFormatted(buildingId: string, res: IViewInfoTmpRes[], floor: IPlayload) {
-  const defaultScene = await getDefaultOrFirstScene(buildingId);
+export async function getViewInfoFormatted(buildingId: string, res: IViewInfoTmpRes[], floor: ISpaceSelectorItem) {
+  const defaultScene = await getDefaultScene(buildingId);
 
-  const models = await getAndFormatModels(buildingId, res, floor.dynamicId as any);
+  const models = await getAndFormatModels(buildingId, res, floor.staticId);
   const data = {
     item: floor,
     buildingId: buildingId,
@@ -101,16 +102,14 @@ export async function getViewInfoFormatted(buildingId: string, res: IViewInfoTmp
 export async function getAndFormatModels(buildingId: string, res : IViewInfoTmpRes[], floorId: string) {
   const obj = convertViewerInfoToObj(res);
   const bimFiles = await getBIMFileContext(buildingId);
-  
+    
   return bimFiles.reduce((list, itm) => {
     const dbids = obj[itm.staticId];
     if (dbids) {
       list.push({
-        bimFileId: itm.staticId,
         id: floorId,
         name: itm.name,
         path: getPath(itm),
-        aecPath: getAecPath(itm),
         dbids
       })
     }
@@ -120,23 +119,13 @@ export async function getAndFormatModels(buildingId: string, res : IViewInfoTmpR
   }, [])
 }
 
-export async function getDefaultOrFirstScene(buildingId: string) {
-
+export async function getDefaultScene(buildingId: string) {
   if (!buildingDefaultScenes[buildingId]) {
     const spinalAPi = SpinalAPI.getInstance();
-    let def = await sceneDefaut(spinalAPi,buildingId);
-    if(!def || Object.keys(def || {}).length === 0) def = await getFirstScene(spinalAPi, buildingId);
-
-    buildingDefaultScenes[buildingId] = def;
+    buildingDefaultScenes[buildingId] = await sceneDefaut(spinalAPi, buildingId);
   }
     
     return buildingDefaultScenes[buildingId]; 
-}
-
-
-async function getFirstScene(spinalAPi: SpinalAPI, buildingId: string) {
-  const sceneList = await getSceneList(spinalAPi, buildingId);
-  return sceneList?.scenes[0];
 }
 
 // export async function getAndFormatModels(res: IViewInfoTmpRes[]) {
@@ -158,12 +147,6 @@ export function convertViewerInfoToObj(res: IViewInfoTmpRes[]) {
 
 function getPath(itm: any) {
   const path : string = itm.items[0]?.path || "";
-
-  return path.replace("/html/viewerForgeFiles", "");
-}
-
-function getAecPath(itm: any) {
-  const path : string = itm.items[0]?.aecPath || "";
 
   return path.replace("/html/viewerForgeFiles", "");
 }

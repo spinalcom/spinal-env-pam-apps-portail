@@ -22,6 +22,8 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
+import { error, log } from "console";
+
 export class ModelManager {
    private static _instance: ModelManager;
    private _modelDico : Map<string, Autodesk.Viewing.Model[]> = new Map();
@@ -61,7 +63,6 @@ export class ModelManager {
 
    public getSpinalModelID(model: number | Autodesk.Viewing.Model ): string | void {
       const modelId = typeof model === 'number' ? model : model.id;
-      console.log(this._modelDico);
       for (const [id, mo] of this._modelDico) {
          const found = mo.find(m => m.id == modelId);
          if (found) return id;

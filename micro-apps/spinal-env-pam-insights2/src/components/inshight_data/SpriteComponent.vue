@@ -58,7 +58,7 @@
             :options="{
               pointStyle: false,
               spanGaps: true,
-              tension: 0.3,
+              tension: 0.1,
               plugins: {
                 title: {
                   display: false,
@@ -179,10 +179,12 @@ export default {
         : "";
     },
     displayChart() {
+      //console.log('---> item selected', store.state.appDataStore.itemSelected)
       return (
         this.isClicked &&
         store.state.appDataStore.temporalitySelected.name !==
-          ITemporality.currentValue
+          ITemporality.currentValue && 
+          !store.state.appDataStore.itemSelected.children
       );
     },
     labels() {
@@ -192,15 +194,40 @@ export default {
       );
     },
     values() {
+      const result = [];
       const vals = getValues(this.data.series);
-      return this.labels.map((label) => ({
-        x: label,
-        y: vals[label] || undefined,
-      }));
+      const valTimestamps = Object.keys(vals).map((key) => parseInt(key));
+      // Build the chart data using the labels and the closest past timestamp in vals
+      const data = this.labels.map((lab) => {
+        // Find the closest past timestamp to the current label
+        const closestTimestamp = this.findClosestPastTimestamp(lab, valTimestamps);
+
+        // If a valid closest past timestamp was found, use its value; otherwise, use NaN
+        const yValue = closestTimestamp !== null ? vals[closestTimestamp] : 'NaN';
+        
+        return { x: lab, y: yValue };
+      }); 
+
+      //result.push(data)
+      return data;
+      // return this.labels.map((label) => ({
+      //   x: label,
+      //   y: vals[label] ?? undefined,
+      // }));
     },
   },
   mounted() {},
   methods: {
+    findClosestPastTimestamp(label, timestamps) {
+    // Filter the timestamps to only include those less than or equal to the label
+    const pastTimestamps = timestamps.filter((timestamp) => timestamp <= label);
+      
+      // If there are no past timestamps, return null
+      if (pastTimestamps.length === 0) return null;
+      
+      // Return the largest timestamp (the closest in the past)
+      return pastTimestamps.reduce((prev, curr) => (curr > prev ? curr : prev));
+  },
     onClick() {
       const emitterHandler = EmitterViewerHandler.getInstance();
       emitterHandler.emit(VIEWER_SPRITE_CLICK, { node: this.data });
@@ -303,7 +330,7 @@ export default {
   padding-left: 15px;
   padding-right: 5px;
   padding-bottom: 1px;
-  height: 15px;
+  height: 20px;
   font-size: 14px;
   background: #f9f9f9;
   z-index: 1;

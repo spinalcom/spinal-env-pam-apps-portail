@@ -22,13 +22,12 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-import Vue from "vue";
+import {type IConfig, ITemporality} from './interfaces/IConfig';
 
-export const enum VIEWER_EVENTS {
-	UNLOAD = "unload",
-	UNLOADED = "unloaded",
-	LOADED = "loaded",
-	VIEWER_ADD_COMPONENT_SPRITE = "viewer add component as sprite",
-}
+export const config: IConfig = {
 
-export const EventBus = new Vue();
+	viewButtons: 'base',
+	sprites: true,
+	viewerInfo: {roomRef: true, floorRef: true, equipments: 'none'},
+	temporality: [ITemporality.currentValue, ITemporality.day, ITemporality.week, ITemporality.month, ITemporality.year],
+};

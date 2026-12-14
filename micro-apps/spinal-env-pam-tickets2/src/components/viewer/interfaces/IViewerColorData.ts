@@ -22,10 +22,16 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-export interface IViewerColorData {
-   dbIds: number[];
-   modelId: number | string;
-   color: string;
-   bimFileId: string;
-   value: string | number;
+import { SpinalAPI } from "../SpinalAPI";
+
+let bimFiles;
+
+export async function getBIMFileContext(platformId: string) {
+   if (bimFiles) return bimFiles;
+
+   const spinalAPI = SpinalAPI.getInstance();
+   const url = spinalAPI.createUrlWithPlatformId(platformId, 'api/v1/BIM/BIMFileContext/list');
+   let result = await spinalAPI.get<any[]>(url);
+   bimFiles = result.data;
+   return result.data;
 }

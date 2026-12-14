@@ -21,11 +21,11 @@
  * with this file. If not, see
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
-import { VIEWER_OBJ_ISOLATE, VIEWER_OBJ_SELECT, VIEWER_OBJ_FIT_TO_VIEW, VIEWER_CONTEXT_MENU_CLICK, EmitterViewerHandler, IDbIdModelAggregate, IContextMenuButton, VIEWER_START_LOAD_MODEL, VIEWER_INITIALIZED, VIEWER_AGGREGATE_SELECTION_CHANGED, VIEWER_SET_CAMERA, VIEWER_SET_CONTEXT_MENU, VIEWER_OBJ_COLOR, VIEWER_ADD_SPRITE, VIEWER_REM_SPRITE, VIEWER_REM_ALL_SPRITE, VIEWER_MOV_SPRITE, VIEWER_ADD_LINE, VIEWER_REM_LINE, VIEWER_MOV_LINE, VIEWER_ADD_SPHERE, VIEWER_REM_SPHERE, VIEWER_MOV_SPHERE, EViewerSetCamera } from "spinal-viewer-event-manager";
+import { VIEWER_OBJ_ISOLATE, VIEWER_OBJ_SELECT, VIEWER_OBJ_FIT_TO_VIEW, VIEWER_CONTEXT_MENU_CLICK, EmitterViewerHandler, IDbIdModelAggregate, IContextMenuButton, VIEWER_START_LOAD_MODEL, VIEWER_INITIALIZED, VIEWER_AGGREGATE_SELECTION_CHANGED, VIEWER_SET_CAMERA, VIEWER_SET_CONTEXT_MENU, VIEWER_OBJ_COLOR, VIEWER_ADD_SPRITE, VIEWER_REM_SPRITE, VIEWER_REM_ALL_SPRITE, VIEWER_MOV_SPRITE, VIEWER_ADD_LINE, VIEWER_REM_LINE, VIEWER_MOV_LINE, VIEWER_ADD_SPHERE, VIEWER_REM_SPHERE, VIEWER_MOV_SPHERE, EViewerSetCamera, VIEWER_HIDE_ELEMENT } from "spinal-viewer-event-manager";
 import { ViewerUtils } from "../utils/viewerUtils";
 import ModelManager from "./modelManager";
 import { VIEWER_EVENTS } from "../events";
-
+// import { store } from "../../../services/store";
 const emitterHandler = EmitterViewerHandler.getInstance();
 emitterHandler.setTarget(window.parent, "viewer");
 
@@ -37,7 +37,7 @@ export class EventManager {
 	private static _instance: EventManager;
 	lastSelection: any;
 
-	private constructor() {}
+	private constructor() { }
 
 	public static getInstance(): EventManager {
 		if (!this._instance) this._instance = new EventManager();
@@ -50,15 +50,28 @@ export class EventManager {
 			const viewerUtils = ViewerUtils.getInstance();
 
 			emitterHandler.on(VIEWER_START_LOAD_MODEL, async (data: any) => {
+				// localStorage.setItem("viewer_loaded", 'unload');
 				const models = await viewerUtils.load3DModels(viewer, data);
 				// emitterHandler.emit(<any>VIEWER_EVENTS.LOADED,{id: data.item.staticId, models})
 				emitterHandler.emit(<any>VIEWER_EVENTS.LOADED, { id: data.item.dynamicId, models });
+
+				localStorage.setItem("viewer_loaded", 'loaded');
 			});
 
 			emitterHandler.on(VIEWER_OBJ_ISOLATE, (data: any) => {
+				// localStorage.setItem("viewer_loaded", 'unload');
 				if (data && data.length > 0) return viewerUtils.viewerIsolation(viewer, data);
 				viewerUtils.showAllObject(viewer);
+				localStorage.setItem("viewer_loaded", 'loaded');
 			});
+
+			// emitterHandler.on(VIEWER_HIDE_ELEMENT, (data: any) => {
+
+			// 	if (data && data.length > 0) return viewerUtils.viewerIsolation(viewer, data);
+			// 	viewerUtils.hideElementsByDbIds(viewer , []);
+
+			// });
+
 
 			emitterHandler.on(VIEWER_OBJ_SELECT, (data: any) => {
 				viewerUtils.viewerSelect(viewer, data);
@@ -78,7 +91,7 @@ export class EventManager {
 				viewerUtils.setCamera(viewer, data);
 			});
 
-			emitterHandler.on(VIEWER_SET_CONTEXT_MENU, (data: any) => {});
+			emitterHandler.on(VIEWER_SET_CONTEXT_MENU, (data: any) => { });
 
 			emitterHandler.on(VIEWER_OBJ_COLOR, (data: any) => {
 				viewerUtils.setObjColor(viewer, data);
@@ -91,6 +104,8 @@ export class EventManager {
 			emitterHandler.on(<any>VIEWER_EVENTS.VIEWER_ADD_COMPONENT_SPRITE, (data: any) => {
 				viewerUtils.addComponentAsSprite(viewer, data);
 			});
+
+
 
 			emitterHandler.on(VIEWER_REM_SPRITE, (data: any) => {
 				viewerUtils.removeSprite(viewer, data);
@@ -121,8 +136,16 @@ export class EventManager {
 			});
 
 			emitterHandler.on(VIEWER_REM_SPHERE, (data: any) => {
-				viewerUtils.removeSphere(viewer, data);
+				
+				// const $store = store
+				// const storedItem = $store.state.appDataStore.itemToHide
+				viewerUtils.hideElementsByDbIds(viewer, data?.itemToHIde);
+				// if (data && data.length > 0) {					
+					
+				// } 
 			});
+
+
 
 			emitterHandler.on(VIEWER_MOV_SPHERE, (data: any) => {
 				viewerUtils.moveSphere(viewer, data);
@@ -131,18 +154,38 @@ export class EventManager {
 			///////////////////////////////////////////////////////////////////////
 
 			function viewerGetSelectionChange(data: any) {
+
 				const eventData: IDbIdModelAggregate[] = [];
 				for (const selection of data.selections) {
+					const dbIds = selection.dbIdArray;
+					const model = selection.model;
+					const bbox = new THREE.Box3();
+
+					for (const dbId of dbIds) {
+						model.getObjectTree(function (tree) {
+							tree.enumNodeFragments(dbId, function (fragId) {
+								const fragBBox = new THREE.Box3();
+								model.getFragmentList().getWorldBounds(fragId, fragBBox);
+								bbox.union(fragBBox);
+							});
+						});
+					}
+
+					const center = bbox.getCenter(new THREE.Vector3());
+
 					eventData.push({
-						dbIds: selection.dbIdArray,
-						modelId: ModelManager.getInstance().getSpinalModelID(selection.model.id) as any,
+						dbIds: dbIds,
+						modelId: model,
+						center: center
 					});
 				}
+
 				this.lastSelection = eventData;
 				emitterHandler.emit(VIEWER_AGGREGATE_SELECTION_CHANGED, eventData);
 			}
 
 			viewer.addEventListener(Autodesk.Viewing.AGGREGATE_SELECTION_CHANGED_EVENT, viewerGetSelectionChange);
+
 
 			const inter = setInterval(() => {
 				emitterHandler.emit(VIEWER_INITIALIZED);
