@@ -40,6 +40,7 @@ export class ViewerManager {
 	private _viewerStores = {};
 	private _viewerIdStocked = [];
 	private _viewerStartedList: { [key: string]: Set<string> } = {};
+	private spritesByGroup: { data: any; group?: string }[] = [];
 
 	private constructor() { }
 
@@ -142,12 +143,10 @@ export class ViewerManager {
 			} else {
 				if(!dynId){
 					dynId = body?.dynamicId
-
 				}
 				this._viewerStores["GET_VIEWER_INFO"][dynId] = generator(dynId, body?.floorRef!, body?.roomRef!, body?.equipements!);
 				const itemData = (await this._viewerStores["GET_VIEWER_INFO"][dynId].next())?.value;
 				if (itemData) res.push(itemData);
-				// nodeTofetech.push(dynId);
 			}
 		}
 		// const itemstacked = this._viewerIdStocked;
@@ -208,9 +207,7 @@ export class ViewerManager {
 
 
 	public isolate(item: IPlayload) {
-
-		this.hide(item) //TODO A BASCULER SUR UNE AUTRE ACTION ........  GABRIEL
-
+		this.hide(item) //TODO A BASCULER SUR UNE AUTRE ACTION ..
 		return this._fctViewerIteract(VIEWER_OBJ_ISOLATE, item.item, item.config);
 	}
 
@@ -230,6 +227,7 @@ export class ViewerManager {
 
 	public async colorItems(item: IPlayload | IPlayload[], buildingId?: string) {
 		const formatted = await this._getAndFormatViewerInfos(item, buildingId);
+		console.log("formatted: ", formatted);
 		const emitter = EmitterViewerHandler.getInstance();
 		emitter.emit(VIEWER_OBJ_COLOR, formatted as any);
 	}
@@ -250,14 +248,33 @@ export class ViewerManager {
 		return ViewerUtils.getInstance().getObjectProperties(this.viewer,dbId)
 	}
 
+	public async addCardomponent(item: IPlayloadWithComponent | IPlayloadWithComponent[], buildingId: string, component?: Vue) {
+		// console.log("addCardomponent", item);
+		const formatted = await this._getAndFormatViewerInfos(item, buildingId, component);
+		
+		const emitter = EmitterViewerHandler.getInstance();
+		emitter.emit(<any>VIEWER_EVENTS.VIEWER_ADD_CARD_COMPONENT, formatted as any);
+	}
+
 	//////////////////////////////////////////////////////////////////////////////
 
 	private async _getAndFormatViewerInfos(item: IPlayloadWithComponent | IPlayloadWithComponent[], buildingId?: string, component?: Vue) {
 		item = Array.isArray(item) ? item : [item];
-		const data = await this.getViewerInfo(item, buildingId);
-
+		const data :any = []
+		// The following code is specifically for the case where item is an array of BimObjects and we already have their bimFileId, dbid and position
+		const toFetch : IPlayloadWithComponent [] = []
+		for (const it of item) {
+			if(it.dynamicId && it.bimFileId && it.dbid){ 
+				data.push({dynamicId: it.dynamicId, data: [{bimFileId: it.bimFileId, dbIds: [it.dbid]}]})
+			}
+			else {
+				toFetch.push(it)	
+			}
+		}
+		const lst = await this.getViewerInfo(toFetch, buildingId);
+		data.push(...lst)
+		//const data = await this.getViewerInfo(item, buildingId);
 		const obj = convertToObj(data);
-
 		return item.map((i) => ({
 			// dbIds: obj[i.dynamicId]?.dbIds ||[],
 			// bimFileId: obj[i.dynamicId]?.bimFileId,
