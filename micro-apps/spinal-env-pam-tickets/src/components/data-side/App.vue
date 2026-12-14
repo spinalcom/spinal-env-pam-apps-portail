@@ -23,92 +23,186 @@ with this file. If not, see
 -->
 
 <template>
-  <v-card elevation="4" class="cardContainer">
-    <div
-      class="dataContainer"
-      v-if="pageSate === PAGE_STATES.loaded && !isBuildingSelected"
-    >
-      <div class="detail_header">
-        <div class="title_date">
-          <div class="date" title="recharger"></div>
-        </div>
+  <v-card elevation="4" class="cardContainer d-flex align-center justify-center">
+    <div class="dataContainer d-flex flex-column py-4" style="height: 100%; width: 100%"
+      v-if="pageSate === PAGE_STATES.loaded && !isBuildingSelected">
+      <div class="d-flex flex-row justify-space-between mt-5 mx-4">
+        <v-select color="#14202C" background-color="#eaeef0" style="width: calc(100%)" solo flat @click.stop
+          v-model="workflow_filter" label="Tous les workflows" placeholder="Tous les workflows" :items="workflows()"
+          append-icon="mdi-chevron-down" clearable clear-icon="mdi-close-circle-outline" multiple menu-props="offset-y">
+          <template v-slot:selection="{ item, index }">
+            <v-chip @click:close="
+        domain_filter = workflow_filter.filter((w) => w !== item)
+        " close :close-icon="'mdi-close-circle'" style="
+                font-size: 11px;
+                height: 24px;
+                max-width: calc(100% - 50px);
+              " v-if="index < 1">
+              <span style="max-width: 90%; overflow: hidden">{{ item }}</span>
+            </v-chip>
+
+            <span v-if="index === 1" class="text-grey text-caption align-self-center">
+              (+{{ workflow_filter.length - 1 }})
+            </span>
+          </template>
+        </v-select>
+      </div>
+      <div class="d-flex flex-row justify-space-between mx-4">
+        <v-select color="#14202C" background-color="#eaeef0" style="max-width: calc(50% - 4px)" solo flat @click.stop
+          v-model="domain_filter" label="Tous les domaines" placeholder="Tous les domaines" :items="domains()"
+          append-icon="mdi-chevron-down" clearable clear-icon="mdi-close-circle-outline" multiple menu-props="offset-y">
+          <template v-slot:selection="{ item, index }">
+            <v-chip @click:close="
+        domain_filter = domain_filter.filter((d) => d !== item)
+        " close :close-icon="'mdi-close-circle'" style="
+                font-size: 11px;
+                height: 24px;
+                max-width: calc(100% - 50px);
+              " v-if="index < 1">
+              <span style="max-width: 90%; overflow: hidden">{{ item }}</span>
+            </v-chip>
+
+            <span v-if="index === 1" class="text-grey text-caption align-self-center">
+              (+{{ domain_filter.length - 1 }})
+            </span>
+          </template>
+        </v-select>
+        <v-select color="#14202C" background-color="#eaeef0" style="max-width: calc(50% - 4px)" solo flat @click.stop
+          v-model="step_filter" label="Toutes les étapes" placeholder="Toutes les étapes" :items="steps()"
+          append-icon="mdi-chevron-down" clearable clear-icon="mdi-close-circle-outline" multiple menu-props="offset-y">
+          <template v-slot:selection="{ item, index }">
+            <v-chip @click:close="step_filter = step_filter.filter((s) => s !== item)" close
+              :close-icon="'mdi-close-circle'" style="
+                font-size: 11px;
+                height: 24px;
+                max-width: calc(100% - 50px);
+              " v-if="index < 1">
+              <span style="max-width: 90%; overflow: hidden">{{ item }}</span>
+            </v-chip>
+
+            <span v-if="index === 1" class="text-grey text-caption align-self-center">
+              (+{{ step_filter.length - 1 }})
+            </span>
+          </template>
+        </v-select>
       </div>
       <!-- SAMPLE -->
-      <div :style="{ 'overflow-y': 'scroll', height: 'calc(100% - 200px)' }">
-        <TicketComponent v-for="(d, i) in data" :key="i" :data="d"/>
+      <div class="d-flex flex-column flex-fill overflow-y-auto mx-2">
+        <TicketComponent v-for="(d, i) in sortedTickets()" :key="i" :data="d" @locate="locateTicket"
+          @display="showDetails" />
       </div>
       <!-- \SAMPLE -->
     </div>
 
-    <div
-      class="centered"
-      v-else-if="pageSate === PAGE_STATES.loaded && isBuildingSelected"
-    >
+    <div class="centered" v-else-if="pageSate === PAGE_STATES.loaded && isBuildingSelected">
       Aucune donnée à afficher ! veuillez selectionner un étage ou une pièce.
     </div>
 
     <div class="centered" v-else-if="pageSate === PAGE_STATES.loading">
-      <v-progress-circular
-        :size="70"
-        :width="3"
-        color="purple"
-        indeterminate
-      ></v-progress-circular>
+      <v-progress-circular :size="70" :width="3" color="purple" indeterminate></v-progress-circular>
     </div>
 
     <div class="centered" v-else-if="pageSate === PAGE_STATES.error">
       <div>
-        <v-icon color="red" style="font-size: 5em"
-          >mdi-alert-circle-outline</v-icon
-        >
+        <v-icon color="red" style="font-size: 5em">mdi-alert-circle-outline</v-icon>
       </div>
       <div color="red">
         Quelque chose s'est mal passé ! Veuillez
-        <v-btn small outlined color="red" @click="retry">réessayer </v-btn>
+        <v-btn small outlined color="red" @click="retriveData('building')">réessayer
+        </v-btn>
       </div>
     </div>
   </v-card>
 </template>
-  
-  <script lang="ts">
+
+<script lang="ts">
 import { Prop, Vue, Watch } from "vue-property-decorator";
 import { PAGE_STATES } from "../../interfaces/pageStates";
 import Component from "vue-class-component";
 import { IConfig } from "../../interfaces/IConfig";
 import { ISpaceSelectorItem } from "global-components";
 import { ActionTypes } from "../../interfaces/vuexStoreTypes";
-import lodash from "lodash";
-import { State } from "vuex-class";
 import { MutationTypes } from "../../services/store/appDataStore/mutations";
-import { mapState } from "vuex";
 import { regroupTicketByRoom } from "../../services/store/appDataStore/utils/ticketUtils";
-
 
 import SpriteComponent from "./SpriteComponent.vue";
 import TicketComponent from "./TicketComponent.vue";
 
 @Component({
-  components: {TicketComponent},
+  components: { TicketComponent },
   filters: {},
 })
 class dataSideApp extends Vue {
-  // @State data!: any[];
-
   @Prop() config!: IConfig;
   @Prop() selectedZone: ISpaceSelectorItem;
   @Prop() data: any[];
+  @Prop() selectedId: number;
 
   PAGE_STATES: typeof PAGE_STATES = PAGE_STATES;
   pageSate: PAGE_STATES = PAGE_STATES.loading;
   isBuildingSelected: boolean = true;
   retry: Function;
+  domain_filter = <string[]>[];
+  step_filter = <string[]>[];
+  workflow_filter = <string[]>[];
+
+  tickets() {
+    return this.data.map((t) =>
+      this.selectedId == t.elementSelected.dynamicId
+        ? { ...t, rank: 0 }
+        : { ...t, rank: 1 }
+    );
+  }
+
+  workflows() {
+    return [...new Set(this.tickets().map((t) => t.workflowName))];
+  }
+
+  workflowsFilteredTickets() {
+    if (this.workflow_filter.length === 0 || this.tickets().length === 0)
+      return this.tickets();
+    return this.tickets().filter((t) =>
+      this.workflow_filter.includes(t.workflowName)
+    );
+  }
+
+  domains() {
+    return [
+      ...new Set(this.workflowsFilteredTickets().map((t) => t.process.name)),
+    ];
+  }
+
+  domainFilteredTickets() {
+    if (this.domain_filter.length === 0 || this.data.length === 0)
+      return this.workflowsFilteredTickets();
+    return this.workflowsFilteredTickets().filter((d) =>
+      this.domain_filter.includes(d.process.name)
+    );
+  }
+  steps() {
+    return [...new Set(this.domainFilteredTickets().map((t) => t.step.name))];
+  }
+  stepFilteredTickets() {
+    if (this.step_filter.length === 0 || this.data.length === 0)
+      return this.domainFilteredTickets();
+    return this.domainFilteredTickets().filter((d) =>
+      this.step_filter.includes(d.step.name)
+    );
+  }
+
+  sortedTickets() {
+    this.$emit("download", this.stepFilteredTickets());
+    this.$emit("floorData", this.stepFilteredTickets());
+    return [...this.stepFilteredTickets()].sort(
+      (a, b) =>
+        a.rank - b.rank ||
+        a.priority - b.priority ||
+        a.creationDate - b.creationDate
+    );
+  }
 
   async mounted() {
     await this.retriveData("building");
-    // this.pageSate = PAGE_STATES.loaded;
-    // this.isBuildingSelected = true;
-    // const buildingId = localStorage.getItem("idBuilding");
-    // await this.$store.dispatch(ActionTypes.LOAD_TICKETS, {buildingId, config: this.config});
   }
 
   async retriveData(type: "building" | "geographicFloor" | "geographicRoom") {
@@ -124,12 +218,11 @@ class dataSideApp extends Vue {
         ];
         const result = await Promise.all(promises);
         this.$store.commit(MutationTypes.SET_DATA, result[0]);
-      }
-      else if(type == "geographicFloor" || type == "geographicRoom"){
+      } else if (type == "geographicFloor" || type == "geographicRoom") {
         const promises = [
           this.$store.dispatch(ActionTypes.FILTER_TICKETS, {
             buildingId,
-            dynamicId: this.selectedZone.dynamicId
+            dynamicId: this.selectedZone.dynamicId,
           }),
         ];
         const result = await Promise.all(promises);
@@ -146,60 +239,94 @@ class dataSideApp extends Vue {
     this.$emit("clickOnDataView", item);
   }
 
-  /**
-   * Watch
-   */
-
-  @Watch("selectedZone")
-  watchSelectedZone() {
-    this.selectedZone.type == "building" ? this.isBuildingSelected = true : this.isBuildingSelected = false;
-    this.retriveData(this.selectedZone.type);
-    // if (this.selectedZone.type === "building") {
-    //   this.isBuildingSelected = true;
-    //   this.$store.commit(MutationTypes.SET_DATA, []);
-    //   return;
-    // }
-
-    // this.isBuildingSelected = false;
-    // this.retriveData();
+  showDetails(ticket) {
+    this.$emit("display", ticket);
   }
 
-  @Watch("data")
-  watchData() {
+  locateTicket(ticket) {
+    const buildingId = localStorage.getItem("idBuilding");
+    this.$store.commit(MutationTypes.SET_SELECTED_TICKETS, [ticket.dynamicId]);
+    this.$store.dispatch(ActionTypes.SELECT_ITEMS, {
+      ...ticket.elementSelected,
+      buildingId,
+    });
+    this.$store.dispatch(ActionTypes.SELECT_SPRITES, [
+      String(ticket.elementSelected.dynamicId),
+    ]);
+    const floor = document.querySelector("#floor-sprite");
+    floor?.dispatchEvent(new Event("clickExteriorSprite"));
+  }
+
+  updateSprites(to_update) {
     const buildingId = localStorage.getItem("idBuilding");
 
     if (this.config.sprites)
       this.$store.dispatch(ActionTypes.REMOVE_ALL_SPRITES);
+
     if (this.isBuildingSelected) return;
+
     if (this.config.sprites && !this.isBuildingSelected) {
-      const regrouped_tickets = regroupTicketByRoom(this.data);
+      const regrouped_tickets = regroupTicketByRoom(to_update);
       const items = new Array();
-      for(const key of Object.keys(regrouped_tickets)){
-        const positionSplitted = regrouped_tickets[key]["XYZ center"].split(";");
-        items.push({
-          buildingId,
-          dynamicId: key,
-          data: regrouped_tickets[key].ticketList,
-          position: new THREE.Vector3(Number(positionSplitted[0]), Number(positionSplitted[1]), Number(positionSplitted[2]))
-        })
+      for (const key of Object.keys(regrouped_tickets)) {
+        if (regrouped_tickets[key]["XYZ center"]) { // Vérifie si "XYZ center" existe
+          const [X, Y, Z] = regrouped_tickets[key]["XYZ center"].split(";");
+          items.push({
+            buildingId,
+            dynamicId: key,
+            data: regrouped_tickets[key].ticketList,
+            position: new THREE.Vector3(Number(X), Number(Y), Number(Z)),
+          });
+        } else {
+          items.push({
+            buildingId,
+            dynamicId: key,
+            data: regrouped_tickets[key].ticketList,
+            position: new THREE.Vector3(0, 0, 0),
+          });
+        }
       }
-      this.$store.dispatch(ActionTypes.ADD_COMPONENT_AS_SPRITES, {
-        items: items,
-        buildingId: buildingId,
-        component: SpriteComponent,
-      });
+      setTimeout(() => {
+        this.$store.dispatch(ActionTypes.ADD_COMPONENT_AS_SPRITES, {
+          items: items,
+          buildingId: buildingId,
+          component: SpriteComponent,
+        });
+      }, 1000);
       return;
     }
-    // const buildingId = localStorage.getItem("idBuilding");
-    // this.$store.dispatch(ActionTypes.COLOR_ITEMS, {
-    //   items: [],
-    //   buildingId: buildingId || this.selectedZone.staticId,
-    // });
+  }
+
+  @Watch("selectedZone")
+  watchSelectedZone() {
+    this.selectedZone.type == "building"
+      ? (this.isBuildingSelected = true)
+      : (this.isBuildingSelected = false);
+    this.retriveData(this.selectedZone.type);
+  }
+
+  @Watch("data")
+  watchData(newData) {
+    this.updateSprites(newData);
+  }
+
+  @Watch("workflow_filter")
+  watchWorkflow() {
+    this.updateSprites(this.stepFilteredTickets());
+  }
+
+  @Watch("domain_filter")
+  watchDomain() {
+    this.updateSprites(this.stepFilteredTickets());
+  }
+
+  @Watch("step_filter")
+  watchStep() {
+    this.updateSprites(this.stepFilteredTickets());
   }
 }
 
 export { dataSideApp };
 export default dataSideApp;
 </script>
-  <style lang="scss">
-</style>
+<style lang="scss"></style>

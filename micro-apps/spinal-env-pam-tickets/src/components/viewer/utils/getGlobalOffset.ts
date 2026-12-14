@@ -23,6 +23,7 @@
  */
 
 import { getDefaultOrFirstScene } from "../requests/GeographicContext/getViewInfo";
+import { getAPINormalisePath } from "./getAPINormalisePath";
 import { getAecModelData } from "./getAecModelData";
 
 let globalOffset: THREE.Vector3;
@@ -37,7 +38,10 @@ export async function getGlobalOffset(viewer: Autodesk.Viewing.Viewer3D, buildin
 			return globalOffset;
 		}
 
-		const aecModelData = await getAecModelData(firstBim.aecPath);
+		const path = getAPINormalisePath(firstBim.aecPath, buildingId)
+		const aecModelData = await getAecModelData(path);
+
+
 		if (!aecModelData) {
 			globalOffset = viewer.model?.getData().globalOffset;
 			return globalOffset;
@@ -47,5 +51,6 @@ export async function getGlobalOffset(viewer: Autodesk.Viewing.Viewer3D, buildin
 		globalOffset = tf ? new THREE.Vector3(tf[9], tf[10], 0) : new THREE.Vector3(0, 0, 0);
 	}
 
+	
 	return globalOffset;
 }

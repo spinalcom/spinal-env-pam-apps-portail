@@ -24,64 +24,36 @@ with this file. If not, see
 <template>
   <v-app v-if="pageSate === PAGE_STATES.loaded" class="app">
     <div class="selectors">
-      <div class="DButton">
-        <!-- <ScDownloadButton
-          :fileName="'insight_data'"
-          :csv="true"
-          :data="getDataFormatted()"
-        /> -->
-      </div>
-
-      <div class="temporality">
-        <space-selector
-          :edge="false"
-          ref="space-selector2"
-          :open.sync="openTemporalitySelector"
-          :GetChildrenFct="onTemporalitySelectOpen"
-          :maxDepth="0"
-          v-model="temporalitySelected"
-          label="TEMPORALITÉ"
-        />
-      </div>
-
+      <sc-download-button fileName="ticket_data" :data="to_download" csv class="mr-2"></sc-download-button>
       <div class="space">
-        <space-selector
-          ref="space-selector"
-          :open.sync="openSpaceSelector"
-          :maxDepth="2"
-          :GetChildrenFct="onSpaceSelectOpen"
-          v-model="selectedZone"
-          label="ESPACE"
-          :spaceSelectorItemButtons="spaceSelectorButtons"
-          :viewButtonsType="config.viewButtons"
-          @onActionClick="onActionClick"
-        />
+        <space-selector ref="space-selector" :open.sync="openSpaceSelector" :maxDepth="2"
+          :GetChildrenFct="onSpaceSelectOpen" v-model="selectedZone" label="ESPACE"
+          :spaceSelectorItemButtons="spaceSelectorButtons" :viewButtonsType="config.viewButtons"
+          @onActionClick="onActionClick" />
       </div>
     </div>
-
+    
     <div class="dataBody">
       <viewerApp class="viewerContainer"></viewerApp>
-      <dataSideApp
-        class="appContainer"
-        :config="config"
-        :selectedZone="selectedZone"
-        :data="displayedData"
-        @clickOnDataView="onDataViewClicked"
-      ></dataSideApp>
+      <dataSideApp class="appContainer" :config="config" :selectedZone="selectedZone" :data="displayedData"
+        :selectedId="selectedId" @clickOnDataView="onDataViewClicked" @display="showDetails" @download="downloadList"
+        @floorData="updateSpriteData"></dataSideApp>
     </div>
+
+    <sprite-component v-if="selectedZone && selectedZone.type === 'geographicFloor'" :data="spriteData" style="
+        position: absolute;
+        z-index: 9;
+        left: calc(60% - 99px);
+        top: 50%;
+        width: 35px;
+      "></sprite-component>
+
+    <ticketDetails v-if="detailedTicket" style="z-index: 99" v-model="showDialog" @changeRoute="handleRouteChange" :detailed-ticket="detailedTicket"
+      :token="token" :baseURL="baseUrl"></ticketDetails>
   </v-app>
 
-  <v-container
-    class="loading"
-    v-else-if="pageSate === PAGE_STATES.loading"
-    fluid
-  >
-    <v-progress-circular
-      :size="70"
-      :width="3"
-      color="purple"
-      indeterminate
-    ></v-progress-circular>
+  <v-container class="loading" v-else-if="pageSate === PAGE_STATES.loading" fluid>
+    <v-progress-circular :size="70" :width="3" color="purple" indeterminate></v-progress-circular>
   </v-container>
 </template>
 
@@ -101,7 +73,6 @@ import type {
   TGeoItem,
 } from "./components/SpaceSelector/interfaces/IBuildingItem";
 import viewerApp from "./components/viewer/viewer.vue";
-import ScDownloadButton from "spinal-components/src/components/DownloadButton.vue";
 import { ViewerButtons } from "./components/SpaceSelector/spaceSelectorButtons";
 import { config } from "./config";
 import { IConfig } from "./interfaces/IConfig";
@@ -111,27 +82,23 @@ import {
   VIEWER_SPRITE_CLICK,
 } from "spinal-viewer-event-manager";
 
-import "spinal-components/dist/spinal-components.css";
-
 import dataSideApp from "./components/data-side/App.vue";
+import ticketDetails from "./components/data-side/TicketDetails.vue";
+import SpriteComponent from "./components/data-side/FloorSpriteComponent.vue";
+import { SpinalAPI } from "./services/spinalAPI/SpinalAPI";
+import { log } from "console";
 
-
-interface IItemData {
-  platformId: string;
-  id: number | number[];
-}
-
-interface IItemDatatmp {
-  platformId: string;
-  id: Set<number>;
-}
+const COLORS = ["#FF0000", "#FFA500", "#008000"];
+const buildingId = localStorage.getItem("idBuilding") || "";
+const token = localStorage.getItem("token") || "";
 
 @Component({
   components: {
     SpaceSelector,
     viewerApp,
-    ScDownloadButton,
-    dataSideApp
+    dataSideApp,
+    SpriteComponent,
+    ticketDetails
   },
 })
 class App extends Vue {
@@ -146,16 +113,106 @@ class App extends Vue {
   dataTable: IZoneItem[] = [];
   $refs: { spaceSelector };
 
+  detailedTicket = null;
+  showDialog = false;
+  token: String = token;
+  baseUrl: String = "";
+  spriteData: any = {};
+  to_download = <any[]>[];
+  query: { app: string; mode: string; name: string; spaceSelectedId: string; buildingId: string } = {
+    app: '',
+    mode: 'null',
+    name: '',
+    spaceSelectedId: '',
+    buildingId: ''
+  };
+
+
+ 
+
+  showDetails(ticket) {
+    console.log(ticket);
+    
+    this.detailedTicket = ticket;
+    this.showDialog = true;
+  }
+
   async mounted() {
     try {
       this.pageSate = PAGE_STATES.loading;
       this.listenSpritesEvent();
-      // const buildingId = localStorage.getItem("idBuilding");
-      // await this.$store.dispatch(ActionTypes.GET_GROUPS_ITEMS, { config, buildingId });
       this.pageSate = PAGE_STATES.loaded;
+      this.baseUrl = SpinalAPI.getInstance().createUrlWithPlatformId(
+        buildingId,
+        "node"
+      );
     } catch (error) {
       this.pageSate = PAGE_STATES.error;
     }
+
+    this.$nextTick(() => {
+      const currentQuery = window.parent.routerFontion.apps[0]._route.query
+      this.applyURLParam(currentQuery);
+    });
+
+  }
+
+  applyURLParam(query) {
+    this.query.mode = query.mode
+    this.query.buildingId = query.buildingId
+    this.query.spaceSelectedId = query.spaceSelectedId
+    this.query.name = query.name
+    this.query.app = query.app
+
+    // if (query.mode == "3d") {
+    //   this.isActive3D = true
+    // } else if (query.mode == "data") {
+    //   this.isActive = true
+    // }
+    console.warn(query.spaceSelectedId);
+
+
+    if (query.spaceSelectedId) {
+
+      const item = {
+        buildingId: query.buildingId,
+        dynamicId: query.spaceSelectedId,
+      };
+      const button = {
+        "title": "charger",
+        "icon": "mdi-video-3d",
+        "onclickEvent": "OPEN_VIEWER",
+        "isShownTypes": [
+          "geographicFloor"
+        ]
+      }
+      this.onActionClick({ button, item })
+
+
+      const itemToSelect = {
+        "isOpen": false,
+        "loading": false,
+        "dynamicId": parseInt(query.spaceSelectedId),
+        "name": query.name,
+        "buildingId": query.buildingId,
+        "parents": [
+          "5932-6086-9e1a-18506478460"
+        ],
+        "type": "geographicFloor",
+        "staticId": "SpinalNode-6cd64ff8-a126-1aa3-80b7-f9d4fc5690bf-186df7cd2a5"//nan
+
+      }
+
+
+      if (this.$refs['space-selector']) {
+        this.$refs['space-selector'].select(itemToSelect);
+      }
+    }
+
+  }
+
+  public get selectedId(): number {
+    return this.$store.state.appDataStore.itemSelected?.dynamicId || 0;
   }
 
   public get selectedZone(): ISpaceSelectorItem {
@@ -164,34 +221,47 @@ class App extends Vue {
 
   public set selectedZone(v: ISpaceSelectorItem) {
     this.$store.commit(MutationTypes.SET_SELECTED_ZONE, v);
-
-    // if (v.type.includes("geographic")) {
-    //   this.$store.dispatch(ActionTypes.OPEN_VIEWER, v);
-    // }
   }
 
-  public get temporalitySelected(): ISpaceSelectorItem {
-    return this.$store.state.appDataStore.temporalitySelected;
+  
+  handleRouteChange(route){
+    this.query.spaceSelectedId = route.dynamicId
+    this.query.name = route.name
+    this.query.app = "eyJuYW1lIjoiRGVzY3JpcHRpb24iLCJ0eXBlIjoiQnVpbGRpbmdBcHAiLCJpZCI6ImRhZGUtYTljYi1lMzc5LTE4ZjBmZGExZTI1IiwiZGlyZWN0TW9kaWZpY2F0aW9uRGF0ZSI6MTcxMzk1NzkyMTg4NiwiaW5kaXJlY3RNb2RpZmljYXRpb25EYXRlIjoxNzEzOTU3OTAzOTA5LCJpY29uIjoibWRpLWJvb2staW5mb3JtYXRpb24tdmFyaWFudCIsImRlc2NyaXB0aW9uIjoic3BpbmFsLWVudi1wYW0tdmlld2VyLWFwcC1kZXNjcmlwdGlvbiIsInRhZ3MiOlsiRGVzY3JpcHRpb24iXSwiY2F0ZWdvcnlOYW1lIjoiIiwiZ3JvdXBOYW1lIjoiIiwiaGFzVmlld2VyIjpmYWxzZSwicGFja2FnZU5hbWUiOiJzcGluYWwtZW52LXBhbS12aWV3ZXItYXBwLWRlc2NyaXB0aW9uIiwiaXNFeHRlcm5hbEFwcCI6ZmFsc2UsImxpbmsiOiIiLCJyZWZlcmVuY2VzIjp7fSwicGFyZW50Ijp7InBvcnRvZm9saW9JZCI6IjM3ZGUtMDJiOC1lMThiLTE4NTA2NDNiNjhhIiwiYnVpbGRpbmdJZCI6IjU5MzItNjA4Ni05ZTFhLTE4NTA2NDc4NDYwIn19"
+    this.changeRoute()
   }
 
-  public set temporalitySelected(v: ISpaceSelectorItem) {
-    this.$store.commit(MutationTypes.SET_TEMPORALITY, v);
+  changeRoute() {
+    window.parent.routerFontion.customPush(window.parent.router.path, this.query);
+  }
+
+
+  downloadList(tickets) {
+    this.to_download = tickets.map((t) => {
+      return {
+        Nom: t.name,
+        "Date de création": new Date(t.creationDate).toLocaleDateString("fr"),
+        Étape: t.step.name,
+        Domaine: t.process.name,
+        Déclarant: t.userName || "Unknown",
+        bosId: t.staticId,
+        gmaoId: t.gmaoId,
+        description: t.description,
+        targetName: t.elementSelected?.name || "",
+        targetId: t.elementSelected?.staticId || 0,
+      };
+    });
   }
 
   async onSpaceSelectOpen(item?: ISpaceSelectorItem): Promise<IZoneItem[]> {
+    const data = this.$store.state.appDataStore.data || [];
     switch (item?.type) {
       case undefined:
         const buildingId = localStorage.getItem("idBuilding");
-        const playload = {
-          config,
-          item: { buildingId, type: "building" },
-        };
-
-        const promises = [
-          this.$store.dispatch(ActionTypes.GET_BUILDING_BY_ID, { buildingId }),
-        ];
-
-        const [building, items] = await Promise.all(promises);
+        const building = await this.$store.dispatch(
+          ActionTypes.GET_BUILDING_BY_ID,
+          { buildingId }
+        );
 
         return [
           {
@@ -204,65 +274,62 @@ class App extends Vue {
           },
         ];
       case "building":
-        return await this.$store.dispatch(ActionTypes.GET_FLOORS, {
-          buildingId: item.staticId,
-          patrimoineId: item.patrimoineId,
-        });
+        return (
+          await this.$store.dispatch(ActionTypes.GET_FLOORS, {
+            buildingId: item.staticId,
+            patrimoineId: item.patrimoineId,
+          })
+        )
+          .map((floor) => {
+            const ticket = data.filter(
+              (t) =>
+                t.elementSelected.position.floor.dynamicId === floor.dynamicId
+            );
+            return {
+              ...floor,
+              counts: ticket.length
+                ? [0, 1, 2].map((c) => {
+                  return {
+                    color: COLORS[c],
+                    value: ticket.filter((t) => t.priority == c).length,
+                  };
+                })
+                : [],
+            };
+          })
+          .filter((r) => r.counts.length);
       case "geographicFloor":
-        //@ts-ignore
-        return await this.$store.dispatch(ActionTypes.GET_ROOMS, {
-          floorId: item.dynamicId,
-          buildingId: item.buildingId,
-          patrimoineId: item.patrimoineId,
-          id: item.dynamicId,
-        });
+        return (
+          await this.$store.dispatch(ActionTypes.GET_ROOMS, {
+            floorId: item.dynamicId,
+            buildingId: item.buildingId,
+            patrimoineId: item.patrimoineId,
+            id: item.dynamicId,
+          })
+        )
+          .map((room) => {
+            const ticket = data.filter(
+              (t) =>
+                t.elementSelected.dynamicId === room.dynamicId ||
+                t.elementSelected.position?.room?.dynamicId === room.dynamicId
+            );
+            return {
+              ...room,
+              counts: ticket.length
+                ? [0, 1, 2].map((c) => {
+                  return {
+                    color: COLORS[c],
+                    value: ticket.filter((t) => t.priority == c).length,
+                  };
+                })
+                : [],
+            };
+          })
+          .filter((r) => r.counts.length);
       default:
         return [];
     }
   }
-
-  onTemporalitySelectOpen(item?: any) {
-    switch (item?.type) {
-      case undefined:
-        return config.temporality.map((temp, index) => ({
-          name: temp,
-          staticId: index,
-          dynamicId: index,
-          level: 0,
-          isOpen: true,
-          loading: false,
-          parents: [],
-          drawLink: [],
-          haveChildren: false,
-          type: "time",
-        }));
-
-      default:
-        return [];
-    }
-
-  }
-
-  onGoBack() {
-    const parent = this.$refs["space-selector"].getParentOfSelected();
-    if (parent) this.selectedZone = parent;
-  }
-
-  private getItemData(item: TGeoItem | TGeoItem[]): IItemData {
-    const res: IItemDatatmp = {
-      platformId: this.selectedZone.platformId,
-      id: new Set(),
-    };
-    const datas = Array.isArray(item) ? item : [item];
-    for (const data of datas) {
-      res.id.add(data.dynamicId!);
-    }
-    return {
-      platformId: res.platformId,
-      id: res.id.size > 0 ? Array.from(res.id) : res.id.values().next().value,
-    };
-  }
-
 
   async onDataViewClicked(item: TGeoItem | TGeoItem[]) {
     if (!item) return;
@@ -270,24 +337,28 @@ class App extends Vue {
     this.$store.dispatch(ActionTypes.SELECT_SPRITES, [item.dynamicId]);
   }
 
-
-  async onColor(item: TGeoItem | TGeoItem[]) {
-    // TBD
-  }
-
   onActionClick({ button, item }) {
+    console.log('pioupiou', button, item);
+
     const data = {
-      buildingId: item.buildingId,
-      staticId: item.staticId,
-      id: item.dynamicId,
-      dynamicId: item.dynamicId,
-      floorId: item.floorId,
-      roomId: item.roomId,
-      type: item.type,
+      buildingId: item.buildingId, //important viewer
+      // staticId: item.staticId,//can
+      // id: item.dynamicId,
+      dynamicId: item.dynamicId,//important viewer
+      // floorId: item.floorId,//can
+      // roomId: item.roomId,//can
+      // type: item.type,//can
     };
 
     switch (button.onclickEvent) {
       case ActionTypes.OPEN_VIEWER:
+        this.$store.dispatch(button.onclickEvent, {
+          onlyThisModel: true,
+          config: this.config,
+          item: data,
+        });
+        break;
+      case ActionTypes.ISOLATE_ITEMS:
         this.$store.dispatch(button.onclickEvent, {
           onlyThisModel: true,
           config: this.config,
@@ -323,8 +394,17 @@ class App extends Vue {
     return this.$store.state.appDataStore.data;
   }
 
+  updateSpriteData(data) {
+    this.spriteData = {
+      buildingId: this.selectedZone.buildingId,
+      dynamicId: this.selectedZone.dynamicId,
+      data: data.filter(
+        (d) => d.elementSelected.dynamicId === this.selectedZone.dynamicId
+      ),
+    };
+  }
+
   public getDataFormatted() {
-    // color displayedValue name staticId type
     const d = [this._getHeader(), ...this._getRows(this.displayedData)];
     return d;
   }
@@ -353,8 +433,11 @@ class App extends Vue {
 export default App;
 </script>
 
-
 <style scoped lang="scss">
+::v-deep .card-colored {
+  background-color: #14202c !important;
+  border-radius: 10px !important;
+}
 .app {
   width: 100%;
   height: 100%;
@@ -369,18 +452,6 @@ export default App;
     right: 5px;
     height: $selectorHeight;
     width: 100%;
-    border: 1px solid #f5f5f5;
-    border-radius: 12px;
-    .DButton {
-      width: 60px;
-      height: 60px;
-    }
-
-    .temporality {
-      position: relative;
-      width: 200px;
-      height: $selectorHeight;
-    }
 
     .space {
       position: relative;
@@ -468,13 +539,7 @@ body {
   border-radius: 5px;
 }
 
-.appContainer
-  .dataContainer
-  .calcul_content
-  .calcul
-  .select
-  .v-text-field.v-text-field--solo
-  .v-input__control {
+.appContainer .dataContainer .calcul_content .calcul .select .v-text-field.v-text-field--solo .v-input__control {
   min-height: unset !important;
 }
 </style>

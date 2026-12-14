@@ -23,62 +23,186 @@ with this file. If not, see
 -->
 
 <template>
-  <!-- <div>{{ data.name }}</div> -->
-  <v-card class="bar-bloc-left rounded-lg" elevation="2">
+  <v-card
+    class="bar-bloc-left"
+    :style="{ border: selected ? '2px solid #00A2FF' : '' }"
+    elevation="2"
+  >
     <div style="display: flex" class="px-3 py-2">
       <div class="flex-col">
         <div style="width: 150px">
-          <div class="bar-title-section mb-1">{{ "P" + data.priority + " #" + data.gmaoId}}</div>
-          <div class="mb-4 bar-title-nom">{{ (new Date(data.creationDate)).toLocaleDateString('fr-FR', {timeZone: 'UTC'}) }}</div>
-        </div>
-        <div class="icon-bloc"></div>
-      </div>
-      <div class="px-3">
-        <div class="bar-title-section mb-1">{{ data.elementSelected.name }}</div>
-        <div class="mb-4 bar-title-nom">{{data.name}}</div>
-        <div style="">
-          <div class="flex-col">
-            {{data.process.name}}
-            <div class="text-description">
-              {{ data.description }}
-            </div>
-            <!-- <div class="text-description">Le texte de description 2 ++</div> -->
+          <div
+            class="bar-title-section mb-1 d-flex flex-row flex-shrink-1 align-center justify-start"
+          >
+            <div
+              class="colored-square mr-1"
+              :style="{
+                background: color[data.priority] + ' no-repeat padding-box',
+              }"
+            ></div>
+            <span>{{ "#" + data.gmaoId }}</span>
+          </div>
+          <div class="mb-4 bar-title-nom">
+            {{
+              new Date(data.creationDate).toLocaleDateString("fr-FR", {
+                timeZone: "UTC",
+              })
+            }}
           </div>
         </div>
+        <div class="d-flex flex-row justify-space-around align-center py-1">
+          <v-btn fab @click="$emit('display', data)">
+            <v-icon>mdi-eye</v-icon>
+          </v-btn>
+          <v-btn
+            dark
+            fab
+            :disabled="!data.elementSelected"
+            @click="$emit('locate', data)"
+          >
+            <v-icon>mdi-map-marker</v-icon>
+          </v-btn>
+        </div>
       </div>
-      <div class="status-label">{{ data.step.name }}</div>
+      <div
+        class="pl-3 overflow-y-hidden"
+        style="width: calc(100% - 150px); height: 100%"
+      >
+        <div style="width: 100%" class="d-flex flex-row justify-space-between">
+          <div
+            @mouseover="spaceHovered = true"
+            @mouseleave="spaceHovered = false"
+            class="bar-title-section mb-1"
+            style="width: calc(50% - 4px)"
+          >
+            <span
+              :style="
+                spaceHovered
+                  ? { overflow: 'visible' }
+                  : {
+                      overflow: 'hidden',
+                      'text-overflow': 'ellipsis',
+                      'white-space': 'nowrap',
+                      display: 'block',
+                    }
+              "
+            >
+              {{ data.elementSelected.name }}
+            </span>
+          </div>
+          <div
+            @mouseover="stepHovered = true"
+            @mouseleave="stepHovered = false"
+            style="width: calc(50% - 4px); text-align: end"
+            :style="
+              stepHovered
+                ? { overflow: 'visible' }
+                : {
+                    overflow: 'hidden',
+                    'text-overflow': 'ellipsis',
+                    'white-space': 'nowrap',
+                    display: 'block',
+                  }
+            "
+          >
+            {{ data.step.name }}
+            <v-icon v-if="data.file_list.length" style="color: green"
+              >mdi-paperclip</v-icon
+            >
+          </div>
+        </div>
+        <div
+          @mouseover="titleHovered = true"
+          @mouseleave="titleHovered = false"
+          class="mb-4 bar-title-nom"
+          :style="
+            titleHovered
+              ? { overflow: 'visible' }
+              : {
+                  overflow: 'hidden',
+                  'text-overflow': 'ellipsis',
+                  'white-space': 'nowrap',
+                  display: 'block',
+                }
+          "
+        >
+          {{ data.name }}
+        </div>
+        <div
+          @mouseover="processHovered = true"
+          @mouseleave="processHovered = false"
+          class="flex-col"
+        >
+          <span
+            :style="
+              processHovered
+                ? { overflow: 'visible' }
+                : {
+                    overflow: 'hidden',
+                    'text-overflow': 'ellipsis',
+                    'white-space': 'nowrap',
+                    display: 'block',
+                  }
+            "
+          >
+            {{ data.process.name }}
+          </span>
+          <div
+            @mouseover="descriptionHovered = true"
+            @mouseleave="descriptionHovered = false"
+            :style="
+              descriptionHovered
+                ? { overflow: 'visible' }
+                : {
+                    overflow: 'hidden',
+                    'text-overflow': 'ellipsis',
+                    'white-space': 'nowrap',
+                    display: 'block',
+                  }
+            "
+            class="text-description"
+          >
+            {{ data.description }}
+          </div>
+          <!-- <div class="text-description">Le texte de description 2 ++</div> -->
+        </div>
+      </div>
     </div>
   </v-card>
 </template>
-    
-    <script lang="ts">
-import { Prop, Vue, Watch } from "vue-property-decorator";
+
+<script lang="ts">
+import { Prop, Vue } from "vue-property-decorator";
 import Component from "vue-class-component";
 
 @Component({
-  components: {},
-  filters: {},
+  name: "TicketComponent",
 })
 class TicketComponent extends Vue {
-  // @State data!: any[];
-
   @Prop() data: any;
 
-  async mounted() {
-  }
+  color = ["red", "orange", "green"];
+  spaceHovered = false;
+  stepHovered = false;
+  titleHovered = false;
+  processHovered = false;
+  descriptionHovered = false;
 
-  /**
-   * Watch
-   */
+  public get selected() {
+    return this.$store.state.appDataStore.ticketsSelected.includes(
+      this.data.dynamicId
+    );
+  }
 }
 
 export { TicketComponent };
 export default TicketComponent;
 </script>
-    <style lang="scss">
-    .bar-bloc-left{
-        margin: 10px;
-    }
+
+<style lang="scss">
+.bar-bloc-left {
+  margin: 10px;
+}
 .status-label {
   position: absolute;
   top: 0px;
@@ -116,9 +240,7 @@ export default TicketComponent;
   font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
   letter-spacing: 1.1px;
   font-size: 24px;
-  // font-size: 15px;
   font-weight: 100;
-  
   color: #14202c;
 }
 
@@ -126,5 +248,11 @@ export default TicketComponent;
   color: #949da6;
   font: normal normal normal 11px/13px Charlevoix Pro;
   margin-bottom: 10px;
+}
+
+.colored-square {
+  width: 6px;
+  height: 15px;
+  border-radius: 2px;
 }
 </style>
