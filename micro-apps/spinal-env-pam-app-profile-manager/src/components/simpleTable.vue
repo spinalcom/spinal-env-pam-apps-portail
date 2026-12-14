@@ -34,7 +34,8 @@ with this file. If not, see
                   :headers="headers"
                   id="table"
                   :items="items"
-                  item-key="name">
+                  item-key="name"
+                  no-data-text="Aucune donnée à afficher">
 
       <template v-slot:header="{ props : { headers } }">
         <thead>
@@ -118,7 +119,7 @@ $title-background: #14202c;
   background: transparent !important;
   overflow: auto;
   margin: auto;
-  margin-top: 10px;
+  // margin-top: 10px;
 
   .my_title {
     width: 100%;

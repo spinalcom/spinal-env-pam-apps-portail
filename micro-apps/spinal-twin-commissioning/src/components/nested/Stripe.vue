@@ -1,6 +1,6 @@
 <template>
   <div class="STRP" v-if="percentage">
-    <div v-for="(i, index) in stripeData.stripeValues" :key="index" class="BLCKS" :style="{'width': percentage[index]+'%'}">
+    <div v-if="percentage[index] != 0" v-for="(i, index) in stripeData.stripeValues" :key="index" class="BLCKS" :style="{'width': percentage[index]+'%'}">
       <div class="strpnms">{{stripeData.stripeNames[index]}}</div>
       <div class="CLRBLCK" :style="{'background-color': stripeData.stripeColors[index]}"></div>
     </div>
@@ -19,8 +19,12 @@ export default {
     percentage: null
   }),
   mounted() {
+    if (this.stripeData.stripeValues[0] == 0 && this.stripeData.stripeValues[1] == 0 && this.stripeData.stripeValues[2] == 0 && this.stripeData.stripeValues[3] == 0) this.stripeData.stripeValues = [0, 0, 0, 1];
     const arraySum = this.stripeData.stripeValues.reduce((x, y) => x+y);
     this.percentage = this.stripeData.stripeValues.map((element) => parseInt((element * 100 / arraySum).toFixed(2)));
+  },
+  watch: {
+
   }
 }
 </script>
