@@ -45,9 +45,7 @@ export default App;
   background: linear-gradient(121deg, #f8fafa, #d6e2e6) !important;
   overflow-y: auto;
 }
-</style>
 
-<style>
 html {
   overflow-y: hidden !important;
 }
