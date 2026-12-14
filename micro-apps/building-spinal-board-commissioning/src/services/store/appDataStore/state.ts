@@ -22,28 +22,6 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/services/store/appDataStore/state.ts
-import type { IEquipmentItem, IZoneItem } from "../../../components/SpaceSelector";
-import type { IViewInfoItemRes } from "../../../services/spinalAPI/GeographicContext/getViewInfo";
-import type { IGetAllBuildingsRes } from "../../../interfaces/IGetAllBuildingsRes";
-import { defaultTemporalitySelected, defaultZoneSelected } from "./utils/defaultZoneSelected";
-import { INodeItemTree } from "../../../interfaces/INodeItem";
-
-export type StateAppData = typeof state;
-export const state = {
-	buildings: [] as IGetAllBuildingsRes[],
-	zoneSelected: defaultZoneSelected(),
-	temporalitySelected: defaultTemporalitySelected(),
-	floors: {} as Record<string, IZoneItem[]>,
-	rooms: {} as Record<number, IZoneItem[]>,
-	roomBimObj: {} as Record<number, IEquipmentItem[]>,
-	buildingInfo: {} as Record<number, IViewInfoItemRes[]>,
-	viewerStartedList: {} as { [key: string]: string },
-	itemSelected: undefined,
-	dataVizExtn: undefined,
-	data: undefined as any,
-	loadedinformation: 0 as Number,
-========
 import type {
   IEquipmentItem,
   IZoneItem,
@@ -78,8 +56,9 @@ export const state = {
   data: [] as any[],
   context: {} as any,
   categoriesContext: {} as any,
-  groupEquipement: {} as any,
+  groupEquipement: [] as any,
   SourceList: [] as any[],
+  filterDataConfig: [] as any[],
 
   //Loader compo
   progressLoader: {
@@ -97,7 +76,13 @@ export const state = {
   // FilerData 
   filterData : [] as any[],
 
+  ValueRegex: {
+    regex: "",
+    column: "",
+  },
+
+  configLabel: [] as any[],
+  DownloadData: [] as any[],
   // CancelFilterOn Stripe Component
   cancelFilter: false,
->>>>>>>> origin/merge-viewer:micro-apps/building-spinal-board-commissioning/src/services/store/appDataStore/state.ts
 };

@@ -18,6 +18,7 @@
             <SmallLegend :size="12" color="#FF000B" text="Données incohérentes"/>
             <SmallLegend :size="12" color="#898F95" text="Données non remontées / champ indéfini"/>
           </div> -->
+         
         </div>
 
         <div class="main">
@@ -26,71 +27,19 @@
           </div>
           <div class="right-box" :style="showLeftBox ? 'width: 70%' : 'width: 100%'">
             <div class="header-left">
-              <span>Analyse par {{ statisticTimeline.setup.type }} sur {{ statisticSource.name }} </span> :
-              <span style="background-color: #f2f2f2 ; padding: 4px; color: #14202C; font-weight: 700; border-radius: 5px;" class="ml-2">
-                <span>{{ statisticTimeline.setup.value }}</span>
-              </span>
-             
-              <template>
-  <v-row class="ml-2" style="position: relative;">
-    <v-dialog
-      v-model="editedregex"
-      persistent
-      max-width="290"
-    >
-      <template v-slot:activator="{ on, attrs }">
-       <v-icon v-bind="attrs" v-on="on">mdi-pencil-box</v-icon>
-      </template>
-      <v-card>
-        <v-card-title>
-          <span class="headline">Modifier la Regex</span>
-        </v-card-title>
-        <v-card-text>
-          <v-row>
-            <v-col cols="12">
-              <v-select
-                v-model="statisticSource.name"
-                :items="sources.map((src) => src.name)"
-                label="Colonne"
-                text-value="id"
-                outlined
-                dense
-              ></v-select>
-              <v-text-field
-                v-model="statisticTimeline.setup.value"
-                label="Regex"
-                outlined
-                dense
-              ></v-text-field>
-            </v-col>
-          </v-row>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer></v-spacer>
-          <v-btn
-            color="blue darken-1"
-            text
-            @click="editedregex = false"
-          >
-            Annuler
-          </v-btn>
-          <v-btn
-            color="blue darken-1"
-            text
-            @click="changeRegex"
-          >
-            Valider
-          </v-btn>
-        </v-card-actions>
-        </v-card>
-      </v-dialog>
-      <span v-if="CancelFilter" @click="SetCancelFilter(false)"  style="position: absolute; top: 50%; transform: translateY(-50%);  right: 30px; padding: 4px; border-radius: 4px; background-color: rgb(242, 242, 242); color: #14202C; font-weight: 700; font-size: 12px; cursor: pointer; text-align: center;  -webkit-box-shadow: -2px 7px 14px 3px rgba(194,194,194,0.83); 
-                    box-shadow: -2px 7px 14px 3px rgba(194,194,194,0.83);">
-        <span>Annuler</span>    
-        <v-icon style="color: #14202C; font-size: 16px;">mdi-arrow-u-left-top</v-icon>
-      </span>
-    </v-row>
-  </template>
+              <div style="display: flex; align-items: center;">
+
+                <FilterForm :column="dynamicHeaders" />
+              
+ 
+</div>
+
+
+
+<div style="width: 400px; height: 50px; display: flex; align-items: center; justify-content: center; margin-left: 20px; border-radius: 5px; border: 1px solid #14202C; padding: 4px;">
+  <SelectSource :label="'Sélectionner les sources'"  :items="sourceList" @updateSelectedItems="updateDataTable" />
+</div>
+
             </div>
             <div class="stripe">
               <Stripe :stripeList="stripeData" />
@@ -117,6 +66,8 @@ import { config } from '../../config';
 import { MutationTypes } from '../services/store/appDataStore/mutations';
 import SpinalbreadCrumb from './SpinalbreadCrumb.vue';
 import { getAllDataInContextSpatial, getContext, getDataInContextSpatial } from '../services';
+import SelectSource from './SelectSource.vue';
+import FilterForm from './FilterForm.vue';
 @Component({
   components: {
     SmallLegend,
@@ -124,11 +75,13 @@ import { getAllDataInContextSpatial, getContext, getDataInContextSpatial } from 
     Stripe,
     DotsGrid,
     SpinalbreadCrumb,
+    SelectSource,
+    FilterForm
   }
 })
 class App extends Vue {
 
-  @Prop({type: Array, default: [], required: true}) items: any[];
+  @Prop({type: Array, default: () => [], required: true}) items: any[];
 
  selectedZone: any = {}
  ItemList: any[] = []
@@ -139,10 +92,14 @@ class App extends Vue {
  editedregex: boolean = false
   statisticTimeline = config.bilan.timeline;
   sources = config.sources;
+  itemSourcesSelected: any[] = [];
+  sourcesList: any[] = [];
   statisticSource = config.sources.find((src) => src.id === config.bilan.timeline.sourceId);
   sconfig = config;
   context = [];
   showLoader = true;
+
+
 
   async mounted (){
     const buildingId = localStorage.getItem('idBuilding');
@@ -154,12 +111,141 @@ class App extends Vue {
 
 // Methods
 
-  filterData() {
-    this.$store.commit(MutationTypes.SET_LOADING, {
 
-      message: 'Chargement des données',
-    })
-  }
+
+updateDataTable(itemsSelected) {
+  this.itemSourcesSelected = itemsSelected;
+  // Supprimer les headers isNew qui ne sont plus dans itemsSelected
+  this.dynamicHeaders = this.dynamicHeaders.filter((header: { text: string, value: string, isNew: boolean }) => {
+    if (header.isNew) {
+      return itemsSelected.includes(header.text);
+    }
+    return true; // garder les headers non marqués comme isNew
+  });
+
+  // Reformater les données
+  const data = this.flattenSelectedFieldsArray(this.items, itemsSelected);
+  // Ajouter les nouveaux headers
+  data.headers.forEach((header: { text: string; value: string; align: string }) => {
+    const alreadyExists = this.dynamicHeaders.some(
+      (h: { text: string }) => h.text === header.text
+    );
+    if (!alreadyExists) {
+      this.dynamicHeaders.push({ ...header, isNew: true });
+    }
+  });
+  this.formateditems = data.data;
+  const sources = this.$store.state.appDataStore.data.sources || [];
+   const finalData = {
+     data: this.formateditems,
+     sources: sources,
+   }
+
+  this.$store.commit(MutationTypes.SET_FILTER_DATA_CONFIG, finalData);
+
+}
+
+ 
+
+ flattenSelectedFieldsArray(objectsArray, selectedFields) {
+  let headers: {text: string, value: string, align: string}[] = [];
+
+  const result = objectsArray.map((object: any) => {
+    const result = { ...object };
+
+    selectedFields.forEach(fieldGroup => {
+
+      // Rechercher le groupe d'attributs
+      const attrGroup = object.attributs?.find(a => a.name === fieldGroup.name);
+      if (attrGroup && attrGroup.attributs) {
+        fieldGroup.children.forEach((child: any) => {
+          const key = child.name.replace(' ', '_');
+          const attr = attrGroup.attributs.find((a: any) => a.name === child.name);
+          const header = {
+            text: child.name,
+            value: key,
+            align: 'start',
+            isNew: true,
+          }
+          if (!headers.some(h => h.value === key)) {
+            headers.push(header);
+          }
+
+          if (attr) {
+            result[key] = attr.value;
+          }
+          else {
+            result[key] = 'N/A';
+          }
+        });
+      }
+      else {
+        // Si le groupe d'attributs n'existe pas, on ajoute les enfants avec une valeur par défaut
+        fieldGroup.children.forEach((child: any) => {
+          const key = child.name.replace(' ', '_');
+          const header = {
+            text: child.name,
+            value: key,
+            align: 'start',
+            isNew: true,
+          }
+          if (!headers.some(h => h.value === key)) {
+            headers.push(header);
+          }
+          result[key] = 'non défini';
+        });
+      }
+
+      // Rechercher le groupe de contrôle des endpoints
+      const matchProfileName = object.controlEndpoint?.find((pf) => pf.profileName === fieldGroup.name);
+      
+      if(matchProfileName && matchProfileName.endpoints) {
+        fieldGroup.children.forEach((child) => {
+          const key = child.name.replace(' ', '_')
+          const endpoint = matchProfileName.endpoints.find((ep: any) => ep.name === child.name);
+          const header = {
+            text: child.name,
+            value: key,
+            align: 'start',
+            isNew: true,
+          }
+          if (!headers.some(h => h.value === key)) {
+            headers.push(header);
+          }
+          if(endpoint) {
+            if(endpoint.value) {
+
+              if (typeof endpoint.value === 'number') {
+                result[key] = endpoint.value.toFixed(2);
+              } else {
+                result[key] = `${endpoint.value}`;
+              }
+            }
+            else {
+              result[key] = 'N/A';
+            }
+          }
+        })
+      } 
+      
+    });
+
+    return result;
+  });
+
+  return {
+    data: result,
+    headers: headers,
+  };
+}
+
+
+
+
+
+
+
+
 
 
 
@@ -167,8 +253,8 @@ async getDataItem(newVal: any = this.items) {
   const buildingId: string = localStorage.getItem('idBuilding') as string;
   this.ItemList = newVal;
     const baseHeaders = [
-    { text: 'Etage', value: 'info.floor.name', align: 'start' },
-     {text: "Groupe", value: 'group.name', align: 'start'},
+    { text: 'Etage', value: 'floor', align: 'start' },
+     {text: "Groupe", value: 'group', align: 'start'},
       { text: 'Nom', value: 'name', align: 'start' },
   ];
   if(this.ItemList.length > 0) {
@@ -220,7 +306,7 @@ async getDataItem(newVal: any = this.items) {
     this.formateditems = [];
   }
 
-      this.$store.commit(MutationTypes.SET_STRIPE_DATA, this.stripeData);
+      // this.$store.commit(MutationTypes.SET_STRIPE_DATA, this.stripeData);
       
 }
 
@@ -237,13 +323,16 @@ async loadDataContext(){
   const buildingId = localStorage.getItem('idBuilding');
   const context = this.$store.state.appDataStore.context;
   const categories = this.$store.state.appDataStore.categoriesContext;
-  const groupEquipement = this.$store.state.appDataStore.groupContext;
+  const groupEquipement = this.$store.state.appDataStore.groupEquipement;
   
-  if(context && categories && !groupEquipement) {
-    await getAllDataInContextSpatial(buildingId!, this.selectedZone.name, this.selectedZone.type)
+  if(context && categories && groupEquipement.length > 0) {
+    
+  const data = await getAllDataInContextSpatial(buildingId!, this.selectedZone, groupEquipement);
+  this.$emit('loadData', data);
+
   }
-  if(context && categories && groupEquipement) { 
-    await getDataInContextSpatial(buildingId!, this.selectedZone.name, this.selectedZone.type)
+  if(context && categories && !groupEquipement) { 
+    await getDataInContextSpatial(buildingId!, this.selectedZone.name)
   }
    
 }
@@ -256,9 +345,13 @@ async loadDataContext(){
     return this.$store.state.appDataStore.zoneSelected;
 }
 
+public get DataStore() {
+    return this.$store.state.appDataStore.data;
+  }
+
 
   public get sourceList() {
-    return this.$store.state.appDataStore.SourceList;
+    return this.$store.state.appDataStore.data.sources || [];
   }
 
 public get CancelFilter() {
@@ -268,8 +361,51 @@ public get CancelFilter() {
 SetCancelFilter(value: boolean) {
   this.$store.commit(MutationTypes.SET_CANCEL_FILTER, value);
 }
+public get filterData() {
+  return this.$store.state.appDataStore.filterData ;
+}
 
 
+
+
+
+
+// Watchers
+
+
+
+@Watch('items')
+  async onItemsChange(newVal: any) {
+    if(config.entryPoint === undefined) {
+      this.formateditems = newVal.map((item: any) => {
+        return {
+          ...item,
+          floor: item.floor || 'N/A',
+          group: item.group || 'N/A',
+          name: item.name || 'N/A',
+        };
+      });
+      this.dynamicHeaders = [
+        { text: 'Etage', value: 'floor', align: 'start' },
+        { text: 'Groupe', value: 'group', align: 'start' },
+        { text: 'Nom', value: 'name', align: 'start' },
+      ];
+     this.updateDataTable(this.itemSourcesSelected);
+     this.$store.commit(MutationTypes.SET_DOWNLOAD_DATA, {
+        data: this.formateditems,
+        sources: this.itemSourcesSelected,
+      });
+    
+    }else {
+      this.getDataItem(newVal);
+    }
+    // this.sourcesList = newVal.map((item: any) => {
+    //   return item.attributs && item.controlEndpoint ? item.attributs  && item.controlEndpoint : [];
+    // })
+  }
+
+
+  
 
   @Watch('sourceList')
   async onSourceListChange(newVal: any) {
@@ -280,13 +416,18 @@ SetCancelFilter(value: boolean) {
   async onZoneSelectedChange() {
     this.selectedZone = this.zoneSelected;
     await this.getDataItem();
+//  this.updateDataTable(this.itemSourcesSelected);
+   this.dynamicHeaders = this.dynamicHeaders;
   }
 
-  @Watch('items')
-  onEquipementsChange(newVal: any[]) {
-    // Headers dynamiques
-    this.getDataItem(newVal);
+//  Filter data to update the table
+@Watch('filterData')
+async onFilterDataChange(newVal: any) {
+  this.formateditems = newVal.data;
+  this.$store.commit(MutationTypes.SET_DOWNLOAD_DATA, newVal);
 }
+
+
 
 }
 export default App;
@@ -401,9 +542,9 @@ display: flex;
 }
 .main > .right-box .header-left {
   width: 100%;
-  height: 40px;
+  min-height: 40px;
   display: flex;
-  justify-content: flex-start;
+  justify-content: space-between;
   align-items: center;
   background-color: #ffffff;
   border-bottom: #F9F9F9 1px solid;

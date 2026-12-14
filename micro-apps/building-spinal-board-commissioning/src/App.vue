@@ -20,7 +20,7 @@
         />
       </div>
     </div>
-    <MicroApp :items="dataStore" :space="selectedZone" v-if="selectedZone.dynamicId !== 0"/>
+    <MicroApp :items="dataStore" :space="selectedZone" v-if="selectedZone.dynamicId !== 0" @loadData="loadData"/>
   </v-app>
 </template>
 
@@ -98,7 +98,7 @@ class App extends Vue {
 
  
     get dataStore() {
-      return this.$store.state.appDataStore.data;
+      return this.$store.state.appDataStore.data.data;
     }
 
     get progressLoader (): ILoading {
@@ -117,6 +117,15 @@ class App extends Vue {
 
 
     // Methods
+    loadData(data) { 
+     
+      this.$store.commit(MutationTypes.SET_DATA, data);
+
+    }
+
+
+
+
     applyURLParam(query) {
     this.query.mode = query.mode;
     this.query.buildingId = query.buildingId;
@@ -124,8 +133,6 @@ class App extends Vue {
     this.query.spaceSelectedType = query.spaceSelectedType;
     this.query.name = query.name;
     this.query.app = query.app;
-
-    // console.warn(query.spaceSelectedId);
 
     if (query.spaceSelectedId) {
       const item = {
@@ -211,6 +218,7 @@ class App extends Vue {
       this.applyURLParam(currentQuery);
     });
     if(config.entryPoint !== undefined) {
+      
       const result = await getDataInContextSpatial(buildingId!, this.selectedZone.name, this.selectedZone.type);
     }
     else {
@@ -328,8 +336,11 @@ class App extends Vue {
           reslove(true);
         }, 1000)
       ));
+    const zoneSelected = this.$store.state.appDataStore.zoneSelected;
+    const groups = this.$store.state.appDataStore.groupEquipement;
     if (config.entryPoint !== undefined) {
-      await getDataInContextSpatial(buildingId!, this.selectedZone.name, this.selectedZone.type);
+      const data = await getAllDataInContextSpatial(buildingId!, zoneSelected, groups);
+      this.$store.commit(MutationTypes.SET_DATA, data);
       this.$store.commit(MutationTypes.SET_LOADING, {
         message: 'Terminé',
         total: 0,
@@ -342,9 +353,11 @@ class App extends Vue {
         if(Object.keys(this.sconfig).length > 0) {
           const result = await getAllDataInContextSpatial(
             buildingId!,
-            this.selectedZone.name,
-            this.selectedZone.type
+            zoneSelected,    
+            groups        
           );
+          this.$store.commit(MutationTypes.SET_DATA, result);
+  
         }
     }
     // return;

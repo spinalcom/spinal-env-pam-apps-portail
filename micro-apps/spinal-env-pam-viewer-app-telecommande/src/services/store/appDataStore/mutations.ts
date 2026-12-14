@@ -22,7 +22,7 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-import type { IEquipmentItem, IZoneItem, ISpaceSelectorItem } from "../../../components/SpaceSelector";
+import type { IEquipmentItem, IZoneItem, ISpaceSelectorItem } from "../../../../../../global-components/SpaceSelector";
 import type { IGetAllBuildingsRes } from "../../../interfaces/IGetAllBuildingsRes";
 import { IViewInfoItemRes } from "../../../services/spinalAPI/GeographicContext/getViewInfo";
 import type { MutationTree } from "vuex";
@@ -43,6 +43,7 @@ export enum MutationTypes {
 	SET_ITEM_SELECTED = "SET_ITEM_SELECTED",
 	SET_DATA = "SET_DATA",
 <<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/services/store/appDataStore/mutations.ts
+<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/services/store/appDataStore/mutations.ts
 	SET_LOADED = 'SET_LOADED',
 	SET_DATA_ROOM = 'SET_DATA_ROOM',
 	SET_ROOM_REF = 'SET_ROOM_REF',
@@ -54,6 +55,12 @@ export enum MutationTypes {
 	REMOVE_SELECTED_EQUIPEMENT = "REMOVE_SELECTED_EQUIPEMENT",
 	RESET_EQUIPEMENT = "RESET_EQUIPEMENT",
 >>>>>>>> origin/Alaeddine:micro-apps/spinal-pam-viewer-network/src/services/store/appDataStore/mutations.ts
+========
+	SET_ITEM_TO_HIDE = "SET_ITEM_TO_HIDE",
+	REMOVE_ITEM_TO_HIDE = "REMOVE_ITEM_TO_HIDE",
+	SET_ITEM_TO_COLOR = "SET_ITEM_TO_COLOR",
+	REMOVE_ITEM_TO_COLOR = "REMOVE_ITEM_TO_COLOR"
+>>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-description/src/services/store/appDataStore/mutations.ts
 }
 
 export type MutationsAppData<S = StateAppData> = {
@@ -68,6 +75,7 @@ export type MutationsAppData<S = StateAppData> = {
 	[MutationTypes.SET_ITEM_SELECTED](state: StateAppData, item): void;
 	[MutationTypes.SET_DATA](state: StateAppData, data: INodeItemTree[]): void;
 <<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/services/store/appDataStore/mutations.ts
+<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/services/store/appDataStore/mutations.ts
 	[MutationTypes.SET_DATA_ROOM](state: StateAppData, data: INodeItemTree[]): void;
 	[MutationTypes.SET_ROOM_REF](state: StateAppData, data: any): void;
 	[MutationTypes.SET_PILOTABLE](state: StateAppData, data: any): void;
@@ -79,6 +87,12 @@ export type MutationsAppData<S = StateAppData> = {
 	[MutationTypes.REMOVE_SELECTED_EQUIPEMENT](state: StateAppData, id: number): void;
 	[MutationTypes.RESET_EQUIPEMENT](state: StateAppData): void;
 >>>>>>>> origin/Alaeddine:micro-apps/spinal-pam-viewer-network/src/services/store/appDataStore/mutations.ts
+========
+	[MutationTypes.SET_ITEM_TO_HIDE](state: StateAppData, data: any): void;
+	[MutationTypes.REMOVE_ITEM_TO_HIDE](state: StateAppData): void;
+	[MutationTypes.SET_ITEM_TO_COLOR](state: StateAppData, data: any): void;
+	[MutationTypes.REMOVE_ITEM_TO_COLOR](state: StateAppData): void;
+>>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-description/src/services/store/appDataStore/mutations.ts
 };
 
 export const mutations: MutationTree<StateAppData> & MutationsAppData = {
@@ -87,6 +101,7 @@ export const mutations: MutationTree<StateAppData> & MutationsAppData = {
 	},
 	[MutationTypes.SET_SELECTED_ZONE](state: StateAppData, payload: ISpaceSelectorItem): void {
 		state.zoneSelected = payload;
+		console.log("zoneSelected mutation: ", state.zoneSelected);
 	},
 	[MutationTypes.SET_FLOORS](state: StateAppData, { id, items }: { id: string; items: IZoneItem[] }): void {
 		state.floors[id] = items;
@@ -126,6 +141,7 @@ export const mutations: MutationTree<StateAppData> & MutationsAppData = {
 	[MutationTypes.SET_DATA](state: StateAppData, data: INodeItemTree[]): void {
 		state.data = data;
 	},
+<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/services/store/appDataStore/mutations.ts
 <<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/services/store/appDataStore/mutations.ts
 
 	[MutationTypes.SET_LOADED](state: StateAppData, data: Number): void {
@@ -167,4 +183,23 @@ export const mutations: MutationTree<StateAppData> & MutationsAppData = {
 	[MutationTypes.SET_TELECOMMAND_TYPE](state: StateAppData, data: any): void {
 		state.telecommandeType = data;
 	},
+========
+
+	[MutationTypes.SET_ITEM_TO_HIDE](state: StateAppData, data: any): void {
+		state.itemToHide = data;
+	},
+
+	[MutationTypes.REMOVE_ITEM_TO_HIDE](state: StateAppData): void {
+		state.itemToHide = null; // ou [] ou {} en fonction de la structure attendue
+	},
+
+	[MutationTypes.SET_ITEM_TO_COLOR](state: StateAppData, data: any): void {
+		state.itemToColor = data;
+	},
+
+	[MutationTypes.REMOVE_ITEM_TO_COLOR](state: StateAppData): void {
+		state.itemToColor = null; // ou [] ou {} en fonction de la structure attendue
+	}
+
+>>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-description/src/services/store/appDataStore/mutations.ts
 };

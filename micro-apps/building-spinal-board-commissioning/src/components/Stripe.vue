@@ -4,20 +4,20 @@
       <div style="display: flex; flex-direction: row; align-items: center; gap: 5px;">
         <v-icon v-if="cancelFilter" @click="SetCancelFilter(false)" style="cursor: pointer; font-size: 20px; color: #14202C;">mdi-cancel</v-icon>
       </div>
-      <div @click="filterReverse(item.name)" v-for="(item, idx) in configLegend" :key="idx" :style="{width: `max-content`, height: '100%', zIndex: idx, padding: '0 5px', cursor: 'pointer', position: 'relative'}" >
-        <div class="underline"></div>
-        <SmallLegend  :color="item.color" :text="`${item.name}: ${item.value}`" :size="16"  />
+      <div @click="filterReverse(item)" v-for="(item, idx) in headeLegend" :key="idx" :style="{width: `max-content`, height: '100%', zIndex: idx, cursor: 'pointer', position: 'relative', userSelect: 'none'}" >
+        <div v-if="item.isActive"  class="underline"></div>
+        <SmallLegend v-if="item.data.length > 0"  :color="item.color" :text="`${item.name}: ${item.data.length}`" :size="16"  />
       </div>
     </div>
     <div class="main-stripe">
-      <div v-for="(item, idx) in configLegend" :key="item.name" :style="{width: item.percent + '%', height: '100%', zIndex: idx}">    
+      <div v-for="(item, idx) in configLegend" :key="item.name" :style="{width: item.percent + '%', height: '100%'}">    
         <v-tooltip top :color="item.color" >
           <template v-slot:activator="{ on, attrs}">
             <div v-bind="attrs"
-              @click.stop="filter(item.name)"
+              @click.stop="filter(item)"
             v-on="on" style="width:100%; height: 100%; border-radius: 5px;" :style="{backgroundColor: item.color}"></div>
           </template>
-          <span>{{ item.name }} : {{ item.value }} ({{ item.percent }}%)</span>
+          <span>{{ item.name }} : {{ item.data.length }} ({{ item.percent + '%'}}) </span>
         </v-tooltip>
       </div>
     
@@ -27,10 +27,9 @@
 </template>
 
 <script lang="ts">
-import data from "micro-apps/spinal-env-pam-apps-manager/src/store/data";
-import { config } from "../../config";
-import { ActionTypes } from "../interfaces/vuexStoreTypes";
-import { parseRegex } from "../services";
+;
+
+import { setTimeout } from "timers";
 import { MutationTypes } from "../services/store/appDataStore/mutations";
 import SmallLegend from "./SmallLegend.vue";
 import {memoize} from "lodash"
@@ -50,7 +49,8 @@ export default {
   data() {
     return {
       stripeList: [] as any[],
-      configLegend: [] as { name: string; color: string; value: number, percent?: number }[],
+      configLegend: [] as { name: string; color: string; data: any[]; percent: number, isActive: boolean}[],
+      headeLegend: [] as { name: string; color: string; data: any[]; percent: number, isActive: boolean}[],
       seen: new Map(),
       duplicate: [] as any[],
       warning: [] as any[],
@@ -62,14 +62,19 @@ export default {
   },
   computed: {
     data() {
-      return this.$store.state.appDataStore.StripeDataList;
+      return this.$store.state.appDataStore.configLabel;
     },
     spaceSelected() {
       return this.$store.state.appDataStore.zoneSelected;
     },
-
+    stripeData() {
+      return this.$store.state.appDataStore.StripeDataList;
+    },
     cancelFilter(){
       return this.$store.state.appDataStore.cancelFilter;
+    },
+    filteredData() {
+      return this.$store.state.appDataStore.filteredDataConfig;
     }
   },
 
@@ -77,49 +82,48 @@ export default {
 watch: {
  data: {
   handler(newData) {
-    this.stripeList = newData;
-    this.getStripeData();
-    this.titles = this.configLegend;
 
+    this.configLegend = newData;
+    this.headeLegend.map((el) => {
+      el.isActive = false;
+    })
+  }
+ },
 
-    console.log('titles: ', this.titles)
+ stripeData: {
+  handler(newData) {
+    this.headeLegend = newData;
+    // this.headeLegend = newData.map((el) => {
+    //   return {
+    //     name: el.name,
+    //     color: el.color,
+    //     data: el.data,
+    //     percent: 0,
+    //     isActive: false
+    //   }
+    // });
+    // this.configLegend = newData.map((el) => {
+    //   return {
+    //     name: el.name,
+    //     color: el.color,
+    //     data: el.data,
+    //     percent: 0,
+    //     isActive: false
+    //   }
+    // });
   }
  },
 
   spaceSelected: {
     handler(newData) {
+     this.headeLegend.map((el) => {
+        el.isActive = false;
+      });
+      this.$store.commit(MutationTypes.SET_CANCEL_FILTER, false);
       this.stripeList = newData;
-      this.getStripeData();
     }
   },
 
-  cancelFilter: {
-   async handler(newData) {
-      
-  if (newData == false) {
-        
-  try {
-    const dataStore = this.$store.state.appDataStore.data;
-    const stripLegend = config.bilan.timeline;
-
-    const source = config.sources.find(
-      (src) => src.id === stripLegend.sourceId
-    );
-    // Exécutez la fonction filterBysource dans le worker
-    this.worker!.postMessage({
-      type: 'reset',
-      payload: { data: dataStore, source:  source?.name },
-    })
-  
-
-  } catch (err) {
-    console.error("Erreur lors du filtrage des données :", err);
-  }
-}
-
- 
-       }
-    }
   },
 
 
@@ -146,7 +150,6 @@ created() {
       message: e.data.message,
     });
   } else if (type === 'done') {
-    console.log("done", showCanceled);
     if(showCanceled) {
       this.$store.commit(MutationTypes.SET_LOADER, false);
       this.$store.commit(MutationTypes.SET_CANCEL_FILTER, false);
@@ -155,7 +158,6 @@ created() {
       this.$store.commit(MutationTypes.SET_LOADER, false);
       this.$store.commit(MutationTypes.SET_CANCEL_FILTER, true);
     }
-    this.$store.commit(MutationTypes.SET_STRIPE_DATA, e.data.filteredData);
     
   }
 };
@@ -218,175 +220,195 @@ filterBysource (dataStore: any[], sourceName: string) {
       (values: any[]) => JSON.stringify([...values].sort())
    ),
 
-   async filterReverse(value: string) {
+   async filterReverse(item: { name: string; color: string; data: any[]; percent: number; isActive: boolean }) {
     this.$store.commit(MutationTypes.SET_LOADER, true);
-    await this.$nextTick();
-    const filterData = this.$store.state.appDataStore.filterData;
-    const onFiltered = filterData.find((item: any) => item.text === value);
-    let filteredData: any = [];
-
-    if (onFiltered?.value) {
-    
-    const valueSet = this.createFilterSet(onFiltered.value);
-    this.worker!.postMessage({
-      type: "removedfilter",
-      payload: { filterSet: Array.from(valueSet), list: this.stripeList },
+    this.$store.commit(MutationTypes.SET_LOADING, {
+      completed: 0,
+      total: 0,
+      percent: 0,
+      message: "Filtrage des données...",
     });
-}
-     
-
-   },
-
-    async filter(value: string) {
-    
-        this.$store.commit(MutationTypes.SET_LOADER, true);
-
-        const filterData = this.$store.state.appDataStore.filterData;
-        
-        const onFiltered = filterData.find((item: any) => item.text === value);
-  
-
-        let filteredData: any = [];
-
-        if (onFiltered?.value) {
-    
-          const valueSet = this.createFilterSet(onFiltered.value);
-          this.$store.commit(MutationTypes.SET_LOADING, {
-            completed: 0,
-            total: 0,
-            message: "Exécution du filtre",
-            percent: 0,
-            isSuccess: false,
-          });
-          this.worker!.postMessage({
-          type: "filter",
-          payload: {filterSet: Array.from(valueSet), list: this.stripeList},
-        });
-        let complete = 0;
-        
-    await this.$nextTick();
-
-  }
-
-  // this.filterData = filteredData;
-  // this.$store.commit(MutationTypes.SET_CANCEL_FILTER, true);
-
-  // setTimeout(() => {
-  //   this.$store.commit(MutationTypes.SET_STRIPE_DATA, this.filterData);
-  //   this.$store.commit(MutationTypes.SET_LOADER, false);
-  // }, 30);
-},
-
-    async getStripeData() {
-    const stripLegend = config.bilan.timeline;
-    const source = config.sources.find((src) => src.id === stripLegend.sourceId);
-    const configL = stripLegend.setup.legend;
-    const type = stripLegend.setup.type;
-    this.seen = new Map();
-    this.duplicate = [];
-    this.warning = [];
-    this.missing = [];
-    this.configLegend = [];
-    if (this.stripeList) {
-      for (const stripe of this.stripeList) {
-        const value = stripe?.value;
-
-        if (type === "regex") {
-          const regex = parseRegex(stripLegend.setup.value);
-          // Vérifie si la regex existe et fonctionne correctement
-
-          if (value === "undefined" || value === ""  || value === null) {
-            this.missing.push(value);
-          } else {
-            if (regex.test(value)) {
-              if (this.seen.has(value)) {
-                const count = this.seen.get(value);
-                this.seen.set(value, count + 1);
-               
-              } else {
-                this.seen.set(value, 1);
-              }
-            } else {
-              this.warning.push(value);
-            }
-          }
+    const totalDta = this.configLegend.flatMap((el) => el.data);
+    if(item.isActive === false) {
+      item.isActive = true;
+      item.percent = 0;
+      const dataFilter = this.configLegend.filter((el) => el.isActive === false );
+      const totalDatafilter = dataFilter.flatMap((el) => el.data);
+      this.configLegend.forEach((el: { name: string; color: string; data: any[]; percent: number; isActive: boolean }) => {
+        this.$store.commit(MutationTypes.SET_LOADING, {
+            total: totalDta.length,
+            completed: totalDta.length - totalDatafilter.length,
+            percent: parseFloat(((totalDta.length - totalDatafilter.length) / totalDta.length * 100).toFixed(2)),
+        })
+        if(el.isActive === false) {
+          el.percent = parseFloat(((el.data.length / totalDatafilter.length ) * 100).toFixed(2));
         }
-      }
-    }
-
-    // Retirer les éléments du Set seen qui sont présents dans le tableau duplicate
-    
-   this.seen.forEach((value, key) => {
-      if(value > 1) {
-        this.seen.delete(key);
-        this.duplicate.push(value);
-      }
-   })
-   const duplicatesum = this.duplicate.reduce((a: any, b: any) => a + b, 0);
-
-    if (this.seen.size > 0) {
-      const success_naming = stripLegend.setup.legend?.find((config) => config.type === "success");
-      const item = {
-        name: success_naming?.name || "Success",
-        color: success_naming?.color || "#00ff00",
-        value: this.seen.size
-      };
-      this.configLegend.push({ name: item.name, color: item.color, value: item.value });
-    }
-
-    if (this.warning.length > 0) {
-      const warning_naming = stripLegend.setup.legend?.find((config) => config.type === "warning");
-      if (warning_naming) {
-        const item = {
-          name: warning_naming?.name || "Warning",
-          color: warning_naming?.color || "#ffcc00",
-          value: this.warning.length
-        };
-        this.configLegend.push({ name: item.name, color: item.color, value: item.value });
-      }
-    }
-    if (this.missing.length > 0) {
-      const missing_naming = stripLegend.setup.legend?.find((config) => config.type === "missing");
-      if (missing_naming) {
-        const item = {
-          name: missing_naming?.name || "Missing",
-          color: missing_naming?.color || "#ff0000",
-          value: this.missing.length
-        };
-        this.configLegend.push({ name: item.name, color: item.color, value: item.value });
-      }
-    }
-
-    if (this.duplicate.length > 0) {
-      const duplicate_naming = stripLegend.setup.legend?.find((config) => config.type === "dual");
-      if (duplicate_naming) {
-        const item = {
-          name: duplicate_naming?.name || "Duplicate",
-          color: duplicate_naming?.color || "#ff0000",
-          value: duplicatesum
-        };
-        this.configLegend.push({ name: item.name, color: item.color, value: item.value });
-      }
-    }
-
-    if(this.configLegend.length > 0) {
-      const total = this.configLegend.reduce((sum, item) => sum + item.value, 0);
-      this.configLegend = this.configLegend.map((item) => {
-        return {
-          ...item,
-          percent: ((item.value / total) * 100).toFixed(2)
-        };
       });
+      this.$store.commit(MutationTypes.SET_LOADING, {
+        completed: totalDta.length - totalDatafilter.length,
+        total: totalDta.length,
+        percent: parseFloat(((totalDta.length - totalDatafilter.length) / totalDta.length * 100).toFixed(2)),
+        message: "Filtrage terminé",
+      });
+      
+      let updateDataFilter = this.configLegend.filter((el) => el.isActive === false);
+      this.$store.commit(MutationTypes.SET_LOADING, {
+        total: 0,
+        message: "Mise à jour des données",
+      });
+      updateDataFilter = updateDataFilter.flatMap((el) => el.data);
+      const data = {
+        data: updateDataFilter,
+        sources: this.$store.state.appDataStore.data.sources,
+      }
+      this.$store.commit(MutationTypes.SET_FILTER_DATA, data);
+      this.$store.commit(MutationTypes.SET_CANCEL_FILTER, true);
+      this.$store.commit(MutationTypes.SET_LOADER, false);
+    }
+    else {
+      item.isActive = false;
+    const dataFilter = this.configLegend.filter((el) => el.isActive !== true);
+      const totalDatafilter = dataFilter.flatMap((el) => el.data);
+      this.configLegend.forEach((el: { name: string; color: string; data: any[]; percent: number; isActive: boolean }) => {
+        if(el.isActive === false) {
+          el.percent = parseFloat(((el.data.length / totalDatafilter.length ) * 100).toFixed(2));
+        }
+      });
+      let updateDataFilter = this.configLegend.filter((el) => el.isActive !== true);
+      updateDataFilter = updateDataFilter.flatMap((el) => el.data);
+      const data = {
+        data: updateDataFilter,
+        sources: this.$store.state.appDataStore.data.sources,
+      }
+      this.$store.commit(MutationTypes.SET_FILTER_DATA, data);
+      this.$store.commit(MutationTypes.SET_LOADER, false);
+      const isAllInactive = this.configLegend.every((el) => el.isActive === false);
+      if(isAllInactive) {
+        this.$store.commit(MutationTypes.SET_CANCEL_FILTER, false);
+        this.$store.commit(MutationTypes.SET_LOADING, {
+          completed: 0,
+          total: 0,
+          percent: 0,
+          message: "Aucun filtre actif",
+        });
+        new Promise((resolve) => {
+          setTimeout(() => {
+            resolve(true);
+          }, 2000);
+        }).then(() => {
+          this.$store.commit(MutationTypes.SET_LOADER, false);
+        });
+      }
 
+    }
+    // if(item.isActive === false) {
+    //   item.isActive = true;
+    //   item.percent = 0;
+    //   const dataFilter = this.configLegend.filter((el) => el.isActive !== true);
+    //   const totalDatafilter = dataFilter.flatMap((el) => el.data);
+    //   this.configLegend.forEach((el: { name: string; color: string; data: any[]; percent: number; isActive: boolean }) => {
+    //     if(el.isActive === false) {
+    //       el.percent = parseFloat(((el.data.length / totalDatafilter.length ) * 100).toFixed(2));
+    //     }
+    //   });
+    //   let updateDataFilter = this.configLegend.filter((el) => el.isActive !== true);
+    //   updateDataFilter = updateDataFilter.flatMap((el) => el.data);
+
+    //   const data = {
+    //     data: updateDataFilter,
+    //     sources: this.$store.state.appDataStore.data.sources,
+    //   }
+    //   this.$store.commit(MutationTypes.SET_DATA, data); 
+    // }
+    // else {
+    //   item.isActive = false;
+    //    const dataFilter = this.configLegend.filter((el) => el.isActive !== true);
+    //   const totalDatafilter = dataFilter.flatMap((el) => el.data);
+    //   this.configLegend.forEach((el: { name: string; color: string; data: any[]; percent: number; isActive: boolean }) => {
+    //     if(el.isActive === false) {
+    //       el.percent = parseFloat(((el.data.length / totalDatafilter.length ) * 100).toFixed(2));
+    //     }
+    //   });
+    //   let updateDataFilter = this.configLegend.filter((el) => el.isActive !== true);
+    //   updateDataFilter = updateDataFilter.flatMap((el) => el.data);
+    //   const data = {
+    //     data: updateDataFilter,
+    //     sources: this.$store.state.appDataStore.data.sources,
+    //   }
+    //   this.$store.commit(MutationTypes.SET_CONFIG_LABEL, data); 
+    // }
+  },
+
+
+  
+  async filter(item : { name: string; color: string; data: any[]; percent: number; isActive: boolean }) {
+    item.percent = 100;
+    this.$store.commit(MutationTypes.SET_LOADER, true);
+    this.$store.commit(MutationTypes.SET_LOADING, {
+      completed: 0,
+      total: 0,
+      percent: 0,
+      message: "Filtrage des données...",
+    })
+    this.configLegend.forEach(el => {
+        if(el.name !== item.name){
+          el.isActive = true;
+          el.percent = 0;
+        }
+    });
+    let dataFilter = this.configLegend.filter((el) => el.name === item.name);
+     dataFilter = dataFilter.flatMap((el) => el.data);
+
+     const dataUpdate = {
+      data: dataFilter,
+      sources: this.$store.state.appDataStore.data.sources,
+     }
+    this.$store.commit(MutationTypes.SET_FILTER_DATA, dataUpdate);
+    this.$store.commit(MutationTypes.SET_CANCEL_FILTER, true);
+    this.$store.commit(MutationTypes.SET_LOADING, {
+      completed: 0,
+      total: 0,
+      percent: 0,
+      message: "Filtrage terminé",
+    });
+    this.$store.commit(MutationTypes.SET_LOADER, false);
+
+  },
+  
+  async SetCancelFilter(value: boolean) {
+    this.$store.commit(MutationTypes.SET_CANCEL_FILTER, value);
+    this.$store.commit(MutationTypes.SET_LOADER, true);
+    //Loader
+    this.$store.commit(MutationTypes.SET_LOADING, {
+      completed: 0,
+      total: 0,
+      percent: 0,
+      message: "Réinitialisation des filtres",
+    });
+    const dataupdate = this.configLegend.flatMap((el) => el.data);
+    const data = {
+      data: dataupdate,
+      sources: this.$store.state.appDataStore.data.sources,
+    }
+    this.$store.commit(MutationTypes.SET_FILTER_DATA, data);
+    this.configLegend.forEach((el: { name: string; color: string; data: any[]; percent: number; isActive: boolean }) => {
+      el.isActive = false;
+      el.percent = parseFloat(((el.data.length / dataupdate.length) * 100).toFixed(2));
+    });
+    this.$store.commit(MutationTypes.SET_LOADING, {
+      completed: 0,
+      total: 0,
+      percent: 0,
+      message: "Réinitialisation terminée",
+    });
+    setTimeout(() => {
+    }, 2000);
+    this.$store.commit(MutationTypes.SET_LOADER, false);
   }
- },
- SetCancelFilter(value: boolean) {
-  this.$store.commit(MutationTypes.SET_CANCEL_FILTER, value);
-  this.$store.commit(MutationTypes.SET_LOADER, false);
- }
+},
   
 }
-};
+
 </script>
 
 
@@ -405,7 +427,7 @@ filterBysource (dataStore: any[], sourceName: string) {
   font-family: Charlevoix;
   font-size: 14px;
   overflow: auto;
-  gap: 1px;
+  gap: 2px;
 }
 
 .main-stripe div {
@@ -429,12 +451,13 @@ filterBysource (dataStore: any[], sourceName: string) {
   overflow: hidden;
 }
 .underline {
-  width: 100px;
-  height: px;
+  width: 100%;
+  height: 1px;
   position: absolute;
   background-color: #14202C;
-  left: 0;
-  transform: scaleX(0);
+  left: 4px;
+  top: 40%;
+  transform: translateY(-55%);
   transition: transform 0.3s ease;
 }
 

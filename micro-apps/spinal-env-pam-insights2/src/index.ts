@@ -25,6 +25,7 @@
 import "./polyfills";
 import { SpinalAPI } from "./services/spinalAPI/SpinalAPI";
 // setup SpinalAPI
+SpinalAPI.setHook(window.parent);
 SpinalAPI.getInstance(process.env.SPINAL_API_URL);
 import Vue from "vue";
 import App from "./App.vue";
@@ -40,8 +41,12 @@ import "@mdi/font/css/materialdesignicons.css";
 ========
 import FloatingVue from "floating-vue";
 import "floating-vue/dist/style.css";
+<<<<<<<< HEAD:micro-apps/spinal-env-pam-insights2/src/index.ts
 
 import "vuetify/dist/vuetify.min.css";
+========
+import "@mdi/font/css/materialdesignicons.css";
+>>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-comissioning-v1/src/index.ts
 
 >>>>>>>> origin/merge-viewer:micro-apps/spinal-pam-viewer-network/src/index.ts
 Vue.use(FloatingVue);

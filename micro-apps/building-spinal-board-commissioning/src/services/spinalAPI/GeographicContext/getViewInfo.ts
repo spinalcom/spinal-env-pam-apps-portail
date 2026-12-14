@@ -128,19 +128,7 @@ export async function getDefaultScene(buildingId: string) {
     return buildingDefaultScenes[buildingId]; 
 }
 
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-insights2/src/services/spinalAPI/GeographicContext/getViewInfo.ts
-// export async function getAndFormatModels(res: IViewInfoTmpRes[]) {
-//   return res.map((it: IViewInfoTmpRes) => {
-//     console.log(it);
-//     return {
-//       id: it.bimFileId,
-//       dbIds: Array.from(it.dbIds),
-//     };
-//   });
-// }
-========
 
->>>>>>>> origin/merge-viewer:micro-apps/building-spinal-board-commissioning/src/services/spinalAPI/GeographicContext/getViewInfo.ts
 
 export function convertViewerInfoToObj(res: IViewInfoTmpRes[]) {
   return res.reduce((obj, item) => {

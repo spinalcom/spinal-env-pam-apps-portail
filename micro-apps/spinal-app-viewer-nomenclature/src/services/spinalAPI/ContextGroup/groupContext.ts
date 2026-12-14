@@ -211,7 +211,11 @@ export async function getAttributeListMultiple(buildingId: string, roomIds: stri
     const spinalAPI = SpinalAPI.getInstance();
     const url = spinalAPI.createUrlWithPlatformId(buildingId, '/api/v1/node/attribute_list_multiple');
     try {
+<<<<<<<< HEAD:micro-apps/spinal-app-viewer-nomenclature/src/services/spinalAPI/ContextGroup/groupContext.ts
         const response = await spinalAPI.post<IRoomPositionRes[]>(url, roomIds);
+========
+        const response = await spinalAPI.post<IRoomPositionRes[]>(url, roomIds); 
+>>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-description/src/services/spinalAPI/ContextGroup/groupContext.ts
         return response.data;
     } catch (error) {
         console.error('Erreur lors de la récupération des positions des pièces:', error);

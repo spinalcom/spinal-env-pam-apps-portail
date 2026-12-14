@@ -119,7 +119,14 @@ item?: ISpaceSelectorItem
 
 
   select(item?: ISpaceSelectorItem) {
+<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-telecommande/src/components/SpaceSelector/SpaceSelector.vue
+    console.log(item, 'zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz');
+    
+    this.localOpen = false;
+    this.$emit('update:open', this.localOpen);
+========
     this.$emit('update:open', !this.open);
+>>>>>>>> origin/hassan-merge-viewer:micro-apps/spinal-twin-standard-occupancyRate/src/components/SpaceSelector/SpaceSelector.vue
     this.$emit('input', item);
   }
   private myDiv!: HTMLDivElement;
@@ -260,7 +267,7 @@ export default SpaceSelector;
 }
 
 .space-selector {
-  z-index: 1000;
+  z-index: 10;
   width: calc(100% - 0px);
   /* max-width: 500px; */
   height: 59px;

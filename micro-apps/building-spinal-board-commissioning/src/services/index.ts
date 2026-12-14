@@ -8,6 +8,7 @@ import * as lodash from 'lodash'
 import { store } from './store'
 import { MutationTypes } from "./store/appDataStore/mutations";
 import { IContext, ICategory, IGroup, ItemInGroup, ItemPositon } from "../interfaces/IGetAllBuildingsRes";
+import { ISpaceSelectorItem } from "global-components";
 
 
 
@@ -130,16 +131,33 @@ export async function getControlpointList(buildingId: string, item: any[]) {
 }
 
 export async function getData(buildingId: string){
-  const rq = await getContext(buildingId);
-  const context = await rq.find((el) => el.name === config.entryPoint?.context || el.name == store.state.appDataStore.context.name);
-  if(!context) {
-    return [];
+  const context = store.state.appDataStore.context?.name;
+  const category_store = store.state.appDataStore.categoriesContext?.name;
+  const group_store = store.state.appDataStore.groupEquipement;
+
+  if(!context || !category_store || !group_store) {
+    const rq = await getContext(buildingId);
+    const rqC = await getCategoryList(buildingId, context.dynamicId);
+    const categoryName = config.entryPoint?.category;
+    const category = await rqC.find((el) => el.name === categoryName);
+    const rqG = await getGroupList(buildingId, context.dynamicId, category.dynamicId);
+    const groupName = config.entryPoint?.group;
+    const group = rqG.find((el) => el.name === groupName)
+    const groupItems = await getGroupItems(buildingId, context.dynamicId, category.dynamicId, group.dynamicId);
+    return groupItems;
   }
-  const rqC = await getCategoryList(buildingId, context.dynamicId);
+  else {
+    const response = await getGroupAllItem(buildingId, category_store.dynamicId, category_store.dynamicId, group_store.dynamicId);
+    return response;
+  }
+
+ 
+
+
   const categoryName = config.entryPoint?.category ?? store.state.appDataStore.categoriesContext.name;
   const category = await rqC.find((el) => el.name === categoryName);
   const rqG = await getGroupList(buildingId, context.dynamicId, category.dynamicId);
-  const groupName = config.entryPoint?.group ?? store.state.appDataStore.groupEquipement.name;
+  const groupName = config.entryPoint?.group ?? store.state.appDataStore.groupEquipement;
   const group = rqG.find((el) => el.name === groupName) 
   const groupItems = await getGroupItems(buildingId, context.dynamicId, category.dynamicId, group.dynamicId);
   return groupItems;
@@ -152,6 +170,14 @@ export async function getContext(buildingId: string) {
   const context = res.data.filter(el => el.type === "geographicRoomGroupContext"  || el.type === "BIMObjectGroupContext")
   return context;
 }
+
+async function getContextList(buildingId: string) {
+  const spinalAPI = SpinalAPI.getInstance();
+  const url = spinalAPI.createUrlWithPlatformId(buildingId, `/groupContext/list`);
+  const res = await spinalAPI.get(url);
+  return res.data;
+}
+
 
 export async function getCategoryList(buildingId: string, contextId: number){
   const spinalAPI = SpinalAPI.getInstance();
@@ -168,22 +194,18 @@ export async function getGroupList(buildingId: string, contextId: number, catego
   return res.data;
 }
 
-export async function getGroupAllItem(buildingId: string, contextId: number, categoryId: number) {
+export async function getGroupAllItem(buildingId: string, contextId: number, categoryId: number, grouIds: number[]) {
   const spinalAPI = SpinalAPI.getInstance();
   let type = config.entryPoint?.type ?? store.state.appDataStore.context.type;
   if(type !== "equipement" && type !== "room") {
     const test = type.includes("BIMObject");
     test ? type = "equipement" : type = "room";
   }
-  const url = type === "equipement" ? `/equipementsGroup/${contextId}/category/${categoryId}/group_List` : `/roomsGroup/${contextId}/category/${categoryId}/group_list`;
-  const res = await spinalAPI.get(spinalAPI.createUrlWithPlatformId(buildingId, url));
-  console.log("res", res);
-  const dynamicIds = res.data.map((el: any) => el.dynamicId);
-  const promise = dynamicIds.map(async (groupID) =>{
+
+  const promise = grouIds.map(async (groupID) =>{
       const url_group = type === "equipement" ? `/equipementsGroup/${contextId}/category/${categoryId}/group/${groupID}/equipementList` : `/roomsGroup/${contextId}/category/${categoryId}/group/${groupID}/roomList`;
       const groupItems = await spinalAPI.get(spinalAPI.createUrlWithPlatformId(buildingId, url_group));
-      const group = res.data.find((el: any) => el.dynamicId === groupID);
-       console.log("grouname", group.name)
+      const group = grouIds.find((el: any) => el === groupID);
        // Intègre le groupe à chaque item
   const itemsWithGroup = groupItems.data.map((item: any) => ({
     ...item,
@@ -197,232 +219,410 @@ const result = await Promise.all(promise);
 const allItems = result.flat();
 return allItems;
 }
-export async function getGroupAllData(buildingId: string){
-  const rq = await getContext(buildingId);
-  const context = await rq.find((el) => el.name === config.entryPoint?.context || el.name == store.state.appDataStore.context.name);
-  if(!context) {
-    return [];
-  }
-  const rqC = await getCategoryList(buildingId, context.dynamicId);
-  const categoryName = config.entryPoint?.category ?? store.state.appDataStore.categoriesContext.name;
-  const category = await rqC.find((el) => el.name === categoryName);
-  const rqG = await getGroupList(buildingId, context.dynamicId, category.dynamicId);
-  const groupName = config.entryPoint?.group ?? store.state.appDataStore.groupEquipement.name;
-  console.log("groupName", groupName);
-  const group = rqG.find((el) => el.name === groupName) 
-  let groupItems: any = [];
-  if(group) {
-    groupItems = await getGroupItems(buildingId, context.dynamicId, category.dynamicId, group.dynamicId) 
+export async function getGroupAllData(buildingId: string, group: IGroup[], space: ISpaceSelectorItem) {
+  // if(config.entryPoint) {
+  //   const context_alt = config.entryPoint?.context;
+  //   // Récuperation de la liste des contextes
+  //   const dataContext = await getContextList(buildingId);
+  //   // Récuperation du contexte correspondant
+  //   const context = dataContext.find((el) => el.name === context_alt);
+  //   // Récuperation de la liste des categories
+  //   const dataCategory = await getCategoryList(buildingId, context.dynamicId);
+  //   const category_alt = config.entryPoint?.category;
+  //   // Récuperation de la categorie correspondante
+  //   const category = dataCategory.find((el) => el.name === category_alt);
+  //   // Récuperation de la liste des groupes
+  //   const dataGroup = await getGroupList(buildingId, context.dynamicId, category.dynamicId);
+  //   // Récuperation du groupe correspondant
+  //   const group_alt = config.entryPoint?.group;    
+  //   const group = dataGroup.find((el) => el.name === group_alt);
+
+  //   //  Récuperation de tous les items du groupe 
+    
+
+  // }
+
+  if(space.type === "geographicBuilding") { 
+    const context = store.state.appDataStore.context;
+    const category = store.state.appDataStore.categoriesContext;
+    const groups = store.state.appDataStore.groupEquipement;
+
+    const dataItem = await getGroupAllItem(buildingId, context.dynamicId, category.dynamicId, groups.map((el: IGroup) => el.dynamicId));
+    const finalData =  dataItem.map((el: any) => {
+        const itemGroup = groups.find((item: any) => item.dynamicId === el.group);
+        return {
+          group: {
+              name: itemGroup.name,
+              type: itemGroup.type,
+              dynamicId: itemGroup.dynamicId,
+          },
+          name: el.name,
+          type: el.type,
+          dynamicId: el.dynamicId,
+        }
+    
+    }
+    )
+    return finalData.flat();
 
   }
-  else {
-    groupItems = await  getGroupAllItem(buildingId, context.dynamicId, category.dynamicId);
+  else  {
+    const context = store.state.appDataStore.context?.name;
+    const category = store.state.appDataStore.categoriesContext?.name;
+    const groups = store.state.appDataStore.groupEquipement.map((el: IGroup) => el.name);
+ 
+    const dataItem = await getInventory(buildingId, space.dynamicId,  context, category, groups);
+    const finalData =  dataItem.map((el: any) => {
+       return el.groupItems.map((item: any) => {
+        return {
+          group: {
+              name: el.name,
+              type: el.type,
+              dynamicId: el.dynamicId,
+          },
+          name: item.name,
+          type: item.type,
+          dynamicId: item.dynamicId,
+        }
+       });
+    })
+    return finalData.flat();
   }
-  return groupItems;
+
 }
 
 
 
-export async function getAllDataInContextSpatial(buildingId: string, spatialName: string, spatialType: string) {
-  const data = await getGroupAllData(buildingId);
-  
+
+
+
+
+
+
+export async function getAllDataInContextSpatial(buildingId: string, space: ISpaceSelectorItem, group: IGroup[]) {
+  const data = await getGroupAllData(buildingId, group ,  space);
   store.commit(MutationTypes.SET_LOADER, true)
 
  
-  let result: any = [];
-    if(spatialType === "geographicBuilding") {
-      const dynamicIds = data.map((el) => el.dynamicId);
-      let itemPosition = await getPositionMultiple(buildingId, dynamicIds);
-       itemPosition = itemPosition.filter((el) => el.info && el.info.building);
-       result = itemPosition.map((el)=> {
-        if(el.info.building.name === spatialName) {
-          return el;
-        }
-        else {
-          return null;
-        }
-      }).filter(Boolean);
-    }
-    else if(spatialType === "geographicFloor") {
-      const dynamicIds = data.map((el) => el.dynamicId);
-      let itemPosition = await getPositionMultiple(buildingId, dynamicIds);
-      store.commit(MutationTypes.SET_LOADING,  {
-        total: itemPosition.length,
-        message: `Chargement des positions terminé`,
-      })
-     itemPosition = itemPosition.filter((el) => el.info && el.info.floor);
-      result = itemPosition.map((el)=> {
-        if(el.info.floor.name === spatialName) {
-          return el;
-        }
-        else {
-          return null;
-        }
-      }).filter(Boolean);
-      
+ 
+     const dynamicIds = data.map((el) => el.dynamicId);
+     let itemPosition: ItemPositon[] = [];
+     if(space.type === "geographicBuilding") {
+      itemPosition = await getPositionMultiple(buildingId, dynamicIds);
      }
-     const dynamicIds = result.map((el) => el.dynamicId);
+
+
 
      const read = await getReadStaticdetailsMultiple(buildingId, dynamicIds);
-      const sources = read.map((el : any) => {
-        const findTypeattributeInsrc = config.sources.map((src) => {
-          return src.type === 'attribute' ? src : null;
-        }).filter(Boolean);
-        const findTypeControlPointInsrc = config.sources.map((src) => {
-          return src.type === 'controlPoint' ? src : null;
-        }).filter(Boolean);
-        const findTypeEquipementInsrc = config.sources.map((src) => {
-          return src.type === 'endpoint' ? src : null;
-        }).filter(Boolean);
-        let src: any = [];
-        if(findTypeattributeInsrc.length > 0 && el.attributsList) {
-          const attributeList: any = [];
-          for (const src of findTypeattributeInsrc) {
-            const attribute = el.attributsList.find((attr: any) => attr.name === src?.categoryName);
-            if(attribute && attribute.attributs) {
-              const attributs = attribute.attributs.map((attr: any) => {
-                return {
-                  categoryName: attribute.name,
-                  dynamicId: attribute.dynamicId,
-                  name: attr.label,
-                  type: "attribute",
-                  value: attr.value ? attr.value : "undefined",
-                  unit: attr.unit ? attr.unit : "",
-                }
-              });
-              
-              attributeList.push(attributs);
-              // if(!attributs) {
-              //   const attr = {
-              //     dynamicId: attribute.dynamicId,
-              //     name: src?.name,
-              //     value: "undefined",
-              //   }
-              //   attributeList.push(attr);
-              // }
-              // else {
-              //   const attr = {
-              //     dynamicId: attributs.dynamicId,
-              //     name: attributs.label,
-              //     value: attributs.value ? attributs.value : "undefined",
-              //   }
-              //   attributeList.push(attr);
-              // }
-            }
-          }
-          const finalAttributeList = attributeList.reduce((acc: any, curr: any) => {
-            if (Array.isArray(curr)) {
-              return acc.concat(curr);
-            }
-            return acc.concat([curr]);
-          }, []);
+    let attributList: any = [];
+    let contropointList: any = [];
+    
+     const finaldata = read.map((el: any) => {
+      if(!attributList.includes(el)){
+        attributList.push(el);
+      }
+      if(!contropointList.includes(el.dynamicId)){
+        contropointList.push(el);
+      }
 
-          src.push(...finalAttributeList);
-
-          
-          
-          
-        }
-        if(findTypeControlPointInsrc.length > 0 && el.controlEndpoint) {
-          const controlPointList: any = [];
-          for (const src of findTypeControlPointInsrc) {
-            const controlPoint = el.controlEndpoint.find((ctl: any) => ctl.profileName === src?.profileName);
-            if(controlPoint && controlPoint.endpoints) {
-              const endpoints = controlPoint.endpoints.find((end: any) => end.name === src?.name);
-              controlPointList.push(endpoints);
-            }
+        const group = data.find((grp: any) => grp.dynamicId === el.dynamicId);
+     
+        let floorName = "";
+        if(space.type === "geographicBuilding") {
+          const itemPositionFind = itemPosition.find((item) => item.dynamicId === el.dynamicId);
+          if(itemPositionFind && itemPositionFind.info && itemPositionFind.info.floor) {
+            floorName = itemPositionFind.info.floor.name;
           }
-          src.push(...controlPointList);
-        }
-        if(findTypeEquipementInsrc.length > 0 && el.equipementsList) {
-          const equipementList: any = [];
-          for (const src of findTypeEquipementInsrc) {
-            const equipement = el.equipementsList.find((eq: any) => eq.name === src?.name);
-            if(equipement) {
-              equipementList.push(equipement);
-            }
-          }
-          src.push(...equipementList);
-        }
-        let group: any = null;
-        if(config.entryPoint) {
-          console.log("Group from config")
-          group = {
-            dynamicId: config.entryPoint?.group,
-            name: config.entryPoint?.group,
-            type: config.entryPoint?.type,
-          }
-        }
-       else if(store.state.appDataStore.groupEquipement && store.state.appDataStore.groupEquipement.dynamicId) {
-          console.log("Group from store")
-          group = {
-            dynamicId: store.state.appDataStore.groupEquipement.dynamicId,
-            name: store.state.appDataStore.groupEquipement.name,
-            type: store.state.appDataStore.groupEquipement.type,
-          }
-        }
           else {
-            console.log("All group")
-            group = data.find((grp: any) => grp.dynamicId === el.dynamicId).group ? data.find((grp: any) => grp.dynamicId === el.dynamicId).group : null;
+            floorName = space.name;
+          }
 
-          }
-        console.log("groupName: ", group.name);
-        if(group) {
-        return  {
-          dynamicId: el.dynamicId,
-          name: el.name,
-          type: el.type,
-          staticId: el.id,
-          info: el.info,
-          sources: src,
-          group: {
-            dynamicId: group.dynamicId,
-            name: group.name,
-            type: group.type,
-            staticId: group.id,
-          }
-        }
         }
         else {
-          return  {
-            dynamicId: el.dynamicId,
-            name: el.name,
-            type: el.type,
-            staticId: el.id,
-            info: el.info,
-            sources: src,
-          }
+          space.type === "geographicFloor" ? floorName = space.name : floorName = "undefined";
         }
-        
-        
-      } )
-      const sourceList = sources[0].sources.map((el: any) => {
         return {
-          name: el.name,
-          categoryName: el.categoryName,
-          type: el.type,
-          unit: el.unit,
+       
+            attributs: el.attributsList.map((item: any) => {
+               return {
+                name: item.name,
+                dynamicId: item.dynamicId,
+                attributs: item.attributs.map((attrs: any) => {
+                  return {
+                    name: attrs.label,
+                    dynamicId: attrs.dynamicId,
+                    value: attrs.value ? attrs.value : "non défini",
+                    unit: attrs.unit ? attrs.unit : "",
+                  }
+                })
+               }
+            }),
+            controlEndpoint: el.controlEndpoint.map((ctl: any ) => {
+              return {
+                profileName: ctl.profileName,
+                endpoints: ctl.endpoints.map((end: any) => {
+                  return {
+                    name: end.name,
+                    dynamicId: end.dynamicId,
+                    value: end.value ? end.value : "non défini",
+                    unit: end.unit ? end.unit : "",
+                  }
+                })
+              }
+            }),
+            name : el.name,
+            dynamicId: el.dynamicId,
+            type: el.type,
+            floor: floorName,
+            group: group.group.name,
+            groupDynamicId: group.group.dynamicId,
+        
+       
+          
+          
+
         }
+
+
+     });
+
+     const finalListattr = attributList.map((el: any) => {
+  if (el.attributsList) {
+    return el.attributsList.map((attr: any) => {
+      return {
+        name: attr.name,
+        dynamicId: attr.dynamicId,
+        children: attr.attributs.map((attrs: any) => ({
+          name: attrs.label,
+          dynamicId: attrs.dynamicId
+        }))
+      };
+    });
+  }
+  return []; // Retourner un tableau vide si pas d'attributsList
+}).flat(); // Aplatis les tableaux imbriqués en un seul niveau
+
+      let ctl_dynamicId = 0;
+     const finalListct = contropointList.map((el: any) => {
+       if(el.controlEndpoint) {
+         return el.controlEndpoint.map((ctl: any) => {
+            ctl_dynamicId++;
+            return {
+              name: ctl.profileName,
+              dynamicId: ctl_dynamicId,
+              children: ctl.endpoints.map((end: any) => {
+                return {
+                  name: end.name,
+                  dynamicId: end.dynamicId,
+                  value: end.value ? end.value : "undefined",
+                  unit: end.unit ? end.unit : "",
+                }
+              })
+            }
+          })
+        }
+     }).flat(); // Aplatis les tableaux imbriqués en un seul niveau
+     const finalAttributs = mergeAttributesByName(finalListattr);
+    const finalControlPoint = mergeAttributesByName(finalListct);
+
+     console.log("final attributs: ", finalAttributs);
+     console.log("final control point: ", finalControlPoint);
+    
+     
+     return {
+      data: finaldata,
+      sources: [...finalAttributs, ...finalControlPoint],
+     };
+
+    //   const sources = read.map((el : any) => {
+    //     const findTypeattributeInsrc = config.sources.map((src) => {
+    //       return src.type === 'attribute' ? src : null;
+    //     }).filter(Boolean);
+    //     const findTypeControlPointInsrc = config.sources.map((src) => {
+    //       return src.type === 'controlPoint' ? src : null;
+    //     }).filter(Boolean);
+    //     const findTypeEquipementInsrc = config.sources.map((src) => {
+    //       return src.type === 'endpoint' ? src : null;
+    //     }).filter(Boolean);
+    //     let src: any = [];
+    //     if(findTypeattributeInsrc.length > 0 && el.attributsList) {
+    //       const attributeList: any = [];
+    //       for (const src of findTypeattributeInsrc) {
+    //         const attribute = el.attributsList.find((attr: any) => attr.name === src?.categoryName);
+    //         if(attribute && attribute.attributs) {
+    //           const attributs = attribute.attributs.map((attr: any) => {
+    //             return {
+    //               categoryName: attribute.name,
+    //               dynamicId: attribute.dynamicId,
+    //               name: attr.label,
+    //               type: "attribute",
+    //               value: attr.value ? attr.value : "undefined",
+    //               unit: attr.unit ? attr.unit : "",
+    //             }
+    //           });
+              
+    //           attributeList.push(attributs);
+           
+    //         }
+    //       }
+    //       const finalAttributeList = attributeList.reduce((acc: any, curr: any) => {
+    //         if (Array.isArray(curr)) {
+    //           return acc.concat(curr);
+    //         }
+    //         return acc.concat([curr]);
+    //       }, []);
+
+    //       src.push(...finalAttributeList);
+
+          
+          
+          
+    //     }
+    //     if(findTypeControlPointInsrc.length > 0 && el.controlEndpoint) {
+    //       const controlPointList: any = [];
+    //       for (const src of findTypeControlPointInsrc) {
+    //         const controlPoint = el.controlEndpoint.find((ctl: any) => ctl.profileName === src?.profileName);
+    //         if(controlPoint && controlPoint.endpoints) {
+    //           const endpoints = controlPoint.endpoints.find((end: any) => end.name === src?.name);
+    //           controlPointList.push(endpoints);
+    //         }
+    //       }
+    //       src.push(...controlPointList);
+    //     }
+    //     if(findTypeEquipementInsrc.length > 0 && el.equipementsList) {
+    //       const equipementList: any = [];
+    //       for (const src of findTypeEquipementInsrc) {
+    //         const equipement = el.equipementsList.find((eq: any) => eq.name === src?.name);
+    //         if(equipement) {
+    //           equipementList.push(equipement);
+    //         }
+    //       }
+    //       src.push(...equipementList);
+    //     }
+    //     let group: any = null;
+    //     if(config.entryPoint) {
+    //       group = {
+    //         dynamicId: config.entryPoint?.group,
+    //         name: config.entryPoint?.group,
+    //         type: config.entryPoint?.type,
+    //       }
+    //     }
+    //    else if(store.state.appDataStore.groupEquipement && store.state.appDataStore.groupEquipement.dynamicId) {
+    //       group = {
+    //         dynamicId: store.state.appDataStore.groupEquipement.dynamicId,
+    //         name: store.state.appDataStore.groupEquipement.name,
+    //         type: store.state.appDataStore.groupEquipement.type,
+    //       }
+    //     }
+    //       else {
+    //         group = data.find((grp: any) => grp.dynamicId === el.dynamicId).group ? data.find((grp: any) => grp.dynamicId === el.dynamicId).group : null;
+
+    //       }
+    //     if(group) {
+    //     return  {
+    //       dynamicId: el.dynamicId,
+    //       name: el.name,
+    //       type: el.type,
+    //       staticId: el.id,
+    //       info: el.info,
+    //       sources: src,
+    //       group: {
+    //         dynamicId: group.dynamicId,
+    //         name: group.name,
+    //         type: group.type,
+    //         staticId: group.id,
+    //       }
+    //     }
+    //     }
+    //     else {
+    //       return  {
+    //         dynamicId: el.dynamicId,
+    //         name: el.name,
+    //         type: el.type,
+    //         staticId: el.id,
+    //         info: el.info,
+    //         sources: src,
+    //       }
+    //     }
+        
+        
+    //   } )
+    //   const sourceList = sources[0].sources.map((el: any) => {
+    //     return {
+    //       name: el.name,
+    //       categoryName: el.categoryName,
+    //       type: el.type,
+    //       unit: el.unit,
+    //     }
       
-      })
+    //   })
 
 
 
-      store.commit(MutationTypes.SET_SOURCE_LIST, sourceList);
-      const final = sources.map((el: any) => {
-        const matchingRead = result.find((readEl: any) => readEl.dynamicId === el.dynamicId);
-        return matchingRead ? { ...el, ...matchingRead } : el;
-      });
-      if(final.length > 0) {
-        store.commit(MutationTypes.SET_DATA, final);
-        return final
-      }
-      else {
-        store.commit(MutationTypes.SET_DATA, []);
-        return [];
-      }
+    //   store.commit(MutationTypes.SET_SOURCE_LIST, sourceList);
+    //   const final = sources.map((el: any) => {
+    //     const matchingRead = result.find((readEl: any) => readEl.dynamicId === el.dynamicId);
+    //     return matchingRead ? { ...el, ...matchingRead } : el;
+    //   });
+    //   if(final.length > 0) {
+    //     store.commit(MutationTypes.SET_DATA, final);
+    //     return final
+    //   }
+    //   else {
+    //     store.commit(MutationTypes.SET_DATA, []);
+    //     return [];
+    //   }
 } 
 
+
+
+function mergeAttributesByName(attributes: any[]) {
+  const map = new Map<string, any>()
+
+  for (const attr of attributes) {
+    const existing = map.get(attr.name)
+
+    if (existing) {
+      // Fusionner les enfants en évitant les doublons par `name`
+      const childMap = new Map<string, any>()
+
+      for (const child of existing.children) {
+        childMap.set(child.name, child)
+      }
+
+      for (const child of attr.children) {
+        if (!childMap.has(child.name)) {
+          childMap.set(child.name, child)
+        }
+      }
+
+      existing.children = Array.from(childMap.values())
+    } else {
+      // Ajouter une copie de l'attribut
+      map.set(attr.name, {
+        ...attr,
+        children: [...attr.children],
+      })
+    }
+  }
+
+  return Array.from(map.values())
+}
+
+
+
+async function getInventory(buildingId, floorId, context: string, category: string, group: string[]) {
+  const spinalApi = SpinalAPI.getInstance();
+  const url = spinalApi.createUrlWithPlatformId(buildingId, `/floor/${floorId}/inventory`);
+  const response = await spinalApi.post(url, {
+    context: context,
+    category: category,
+    groups: group,
+  });
+  const data = response.data;
+  return data;
+
+}
 
 
 
@@ -441,19 +641,18 @@ async function getGroupItems(buildingId: string, contextId: number, categoryId: 
 }
 
 
-export async function getDataInContextSpatial(buildingId: string, spatialName: string, spatialType: string) {
+export async function getDataInContextSpatial(buildingId: string, space: ISpaceSelectorItem) {
     const data = await getData(buildingId);
     store.commit(MutationTypes.SET_LOADER, true)
     
     let result: any = [];
-    if(spatialType === "geographicBuilding") {
+    if(space.type === "geographicBuilding") {
       const dynamicIds = data.map((el) => el.dynamicId);
       let itemPosition = await getPositionMultiple(buildingId, dynamicIds);
       itemPosition = itemPosition.filter((el) => el.info && el.info.building);
-      console.log("itemPosition", itemPosition);
         
          result = itemPosition.map((el)=> {
-          if(el.info.building.name === spatialName) {
+          if(el.info.building.name === space.name) {
             return el;
           }
           else {
@@ -461,7 +660,7 @@ export async function getDataInContextSpatial(buildingId: string, spatialName: s
           }
         }).filter(Boolean);
       }
-      else if(spatialType === "geographicFloor") {
+      else if(space.type === "geographicFloor") {
         const dynamicIds = data.map((el) => el.dynamicId);
         let itemPosition = await getPositionMultiple(buildingId, dynamicIds);
         store.commit(MutationTypes.SET_LOADING,  {
@@ -470,7 +669,7 @@ export async function getDataInContextSpatial(buildingId: string, spatialName: s
         })
        itemPosition = itemPosition.filter((el) => el.info && el.info.floor);
         result = itemPosition.map((el)=> {
-          if(el.info.floor.name === spatialName) {
+          if(el.info.floor.name === space.type) {
             return el;
           }
           else {
@@ -630,12 +829,10 @@ async function getPositionMultiple(buildingId: string, dynamicIds: number[]): Pr
         // Ajouter un log de succès
         logs.push({ chunk: index + 1, status: 'success', message: `Chunk ${index + 1} traité avec succès` });
       } else {
-        console.warn(`Chunk ${index + 1} a retourné un status inattendu`, response.status);
         // Log pour le chunk échoué
         logs.push({ chunk: index + 1, status: 'error', message: `Chunk échoué avec le statut ${response.status}` });
       }
     } catch (error) {
-      console.error(`Erreur sur le chunk ${index + 1}`, error);
       // Log en cas d'erreur
       logs.push({ chunk: index + 1, status: 'error', message: `Chunk échoué` });
       store.commit(MutationTypes.SET_LOADING, {

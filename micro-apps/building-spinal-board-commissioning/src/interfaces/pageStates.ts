@@ -22,6 +22,8 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-export * from "./eventManager";
-export * from "./modelManager";
-export * from "./viewerManager";
+export  enum PAGE_STATES {
+   error = "error",
+   loading = "loading",
+   loaded = "loaded"
+}

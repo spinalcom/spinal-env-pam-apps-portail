@@ -115,7 +115,7 @@
     position: absolute;
     top: 180px;
     left: 40px;
-    font-size: 14px !important;
+    font-size: 0.875em !important;
     border-radius: 10px;
     min-width: 36px !important;
     box-shadow: none;
@@ -165,13 +165,13 @@
     border-radius: 10px !important;
   }
   ::v-deep .v-label {
-    font-size: 14px !important;
+    font-size: 0.875em !important;
     letter-spacing: 1.1px !important;
     color: #000000DE !important;
   }
   
   ::v-deep .v-list-item__title {
-    font-size: 14px !important;
+    font-size: 0.875em !important;
     letter-spacing: 1.1px !important;
     color: #000000DE !important;
   }

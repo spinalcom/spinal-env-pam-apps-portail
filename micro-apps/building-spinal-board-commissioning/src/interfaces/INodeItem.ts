@@ -1,5 +1,5 @@
 /*
- * Copyright 2025 SpinalCom - www.spinalcom.com
+ * Copyright 2023 SpinalCom - www.spinalcom.com
  * 
  * This file is part of SpinalCore.
  * 
@@ -22,23 +22,21 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-import Vue from 'vue'
-import App from './App.vue'
-import { store } from './services/store';
-import storeconfig  from './services/store/StoreConfig';
-import vuetify from './plugins/vuetify'
-import 'vuetify/dist/vuetify.min.css'
-import '@mdi/font/css/materialdesignicons.css'
+export const geoTypeCorrespondance = Object.freeze({
+  geographicFloor: "floors",
+  geographicRoom: "rooms",
+  geographicBuilding: "buildings"
+})
 
+export interface INodeItem {
+  dynamicId: number;
+  staticId: string;
+  name: string;
+  type: string;
+}
 
-// import SpinalComponents from 'spinal-components'
-// import 'spinal-components/dist/spinal-components.css'
-// Vue.use(SpinalComponents, {})
-
-Vue.config.productionTip = false
-
-new Vue({
-  store,
-  vuetify,
-  render: h => h(App)
-}).$mount('#app')
+export interface INodeItemTree extends INodeItem {
+  displayValue: number | string;
+  children: INodeItemTree[];
+  endpoint?: any
+}

@@ -355,7 +355,7 @@ export default {
 
 .MCTEXT {
   font-family: "Charlevoix Pro";
-  font-size: 16px !important;
+  font-size: 1em !important;
   margin-left: 23px;
 }
 
@@ -379,7 +379,7 @@ export default {
   font-family: "Charlevoix Pro";
   font-style: normal;
   font-weight: 400;
-  font-size: 10px;
+  font-size: 0.625em;
   line-height: 13px;
 
   color: #214353;
@@ -420,7 +420,7 @@ export default {
   font-family: "Charlevoix Pro";
   font-style: normal;
   font-weight: 400;
-  font-size: 10px;
+  font-size: 0.625em;
   line-height: 13px;
   color: #214353;
   cursor: pointer;
@@ -433,7 +433,7 @@ export default {
   padding-left: 7.6%;
   font-style: normal;
   font-weight: 400;
-  font-size: 13px;
+  font-size: 0.813em;
   line-height: 17px;
   letter-spacing: 1.1px;
   color: #14202C;
@@ -446,7 +446,7 @@ export default {
   font-family: "Charlevoix Pro";
   font-style: normal;
   font-weight: 400;
-  font-size: 10px;
+  font-size: 0.625em;
   line-height: 13px;
   color: transparent;
   transition: all .3s ease-out;

@@ -4,10 +4,15 @@
             <a href="#selected_ctx" class="breadcrumbs__item">{{ selected_ctx }}</a>
             <a href="#selected_cat" class="breadcrumbs__item">{{ selected_cat }}</a>
             <div href="#selected_grp" class="breadcrumbs__item_chips">
-                <span style="color: #14202c; padding: 2px; border-radius: 5px;"
-                     size="small">
-                    {{ selected_grp.name }}
-                </span>
+                <ul style="display: flex; gap: 2px;">
+                    <v-chip 
+                    small 
+                    close
+                    @click:close="tarrr(idx)"
+                    color="#14202c"
+                    text-color="white"
+                     v-for="(item, idx) in groupsSelect"> {{ item.name }}</v-chip>
+                </ul>
             </div>
         </nav>
 
@@ -49,7 +54,7 @@
                         Sélectionner un groupe:</div>
                     <ul>
 
-                        <div @click="toggleSelection(grp)" :class="{ 'selected': selected_grp.name === grp.name }"
+                        <div @click="toggleSelection(grp)" :class="{ 'selected': groupsSelect.includes(grp) }"
                             class="choose_li" v-for="grp in groupList" :key="grp.name"><label style="cursor: pointer;"
                                 :for="grp.name">{{
                                     grp.name }}</label></div>
@@ -100,6 +105,7 @@ export default {
         categoryList: [],
         groupList: [],
         buildingId: localStorage.getItem('idBuilding'),
+        groupsSelect: [],
     }),
 
    async mounted() {
@@ -118,19 +124,24 @@ export default {
         },
 
         tarrr(i) {
-            this.selected_grp.splice(i, 1);
+            this.groupsSelect.splice(i, 1);
             this.validate();
         },
 
         toggleSelection(group) {
            if(group)  {
             this.selected_grp = group
-            this.$store.commit(MutationTypes.SET_GROUP_EQUIP, group);
+            if(this.groupsSelect.includes(group)){
+                this.groupsSelect.splice(this.groupsSelect.indexOf(group), 1);
+            }
+            else {
+                this.groupsSelect.push(group);
+            }
+            this.$store.commit(MutationTypes.SET_GROUP_EQUIP, this.groupsSelect);
            }
         },
         validate() {
             this.$emit('loadData')
-      
             this.showSelection = false;
         },
 
@@ -147,7 +158,7 @@ export default {
             this.$store.commit(MutationTypes.SET_CATEGORIES_CONTEXT, value);
             this.selected_grp = {}
             this.$store.commit(MutationTypes.SET_GROUP_EQUIP, {});
-
+            this.groupsSelect = [];
 
             const groups = await getGroupList(this.buildingId, this.contexId, this.categoryId);
             this.groupList = groups;

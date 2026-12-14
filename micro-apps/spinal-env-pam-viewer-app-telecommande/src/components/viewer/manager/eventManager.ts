@@ -103,8 +103,14 @@ export class EventManager {
 				viewerUtils.addSprite(viewer, data);
 			});
 
+			emitterHandler.on(<any>VIEWER_EVENTS.VIEWER_ADD_CARD_COMPONENT, (data: any) => {
+				viewerUtils.addCardComponent(viewer, data);
+			});
 			emitterHandler.on(<any>VIEWER_EVENTS.VIEWER_ADD_COMPONENT_SPRITE, (data: any) => {
 				viewerUtils.addComponentAsSprite(viewer, data);
+			});
+			emitterHandler.on(<any>VIEWER_EVENTS.VIEWER_REMOVE_ALL_LINES,() =>{
+				viewerUtils.removeAllLines(viewer);
 			});
 
 

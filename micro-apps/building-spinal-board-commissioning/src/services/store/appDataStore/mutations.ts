@@ -63,6 +63,10 @@ export enum MutationTypes {
   SET_FILTER_DATA = "SET_FILTER_DATA",
   SET_CANCEL_FILTER = "SET_CANCEL_FILTER",
   SET_SOURCE_LIST = "SET_SOURCE_LIST",
+  SET_FILTER_DATA_CONFIG = "SET_FILTER_DATA_CONFIG",
+  SET_VALUE_REGEX = "SET_VALUE_REGEX",
+  SET_CONFIG_LABEL = "SET_CONFIG_LABEL",
+  SET_DOWNLOAD_DATA = "SET_DOWNLOAD_DATA",
 }
 
 export type MutationsAppData<S = StateAppData> = {
@@ -98,13 +102,17 @@ export type MutationsAppData<S = StateAppData> = {
   [MutationTypes.SET_STRIPE_DATA](state: StateAppData, dataStripe: any[]): void;
   [MutationTypes.SET_CONTEXT](state: StateAppData, context: any): void;
   [MutationTypes.SET_CATEGORIES_CONTEXT](state: StateAppData, categoriesContext: any): any;
-  [MutationTypes.SET_GROUP_EQUIP](state: StateAppData, groupEquipement: any): any;
+  [MutationTypes.SET_GROUP_EQUIP](state: StateAppData, groupEquipement: any[]): any;
   [MutationTypes.SET_LOADING](state: StateAppData, payload: ILoading): void;
   [MutationTypes.RESET_LOADING](state: StateAppData): void;
   [MutationTypes.SET_FILTER_DATA](state: StateAppData, filter: any): void;
   [MutationTypes.SET_CANCEL_FILTER](state: StateAppData, cancelFilter: boolean): void;
   [MutationTypes.SET_LOADER](state: StateAppData, loader: boolean): void;
   [MutationTypes.SET_SOURCE_LIST](state: StateAppData, sourceList: any[]): void;
+  [MutationTypes.SET_FILTER_DATA_CONFIG](state: StateAppData, filterDataConfig: any[]): void;
+  [MutationTypes.SET_VALUE_REGEX](state: StateAppData, paylod: {regex: string, column: string}): void;
+  [MutationTypes.SET_CONFIG_LABEL]( state: StateAppData, configLabel: any[]): void;
+  [MutationTypes.SET_DOWNLOAD_DATA](state: StateAppData, downloadData: any[]): void;
 
 };
 
@@ -203,7 +211,7 @@ export const mutations: MutationTree<StateAppData> & MutationsAppData = {
   [MutationTypes.SET_CATEGORIES_CONTEXT](state: StateAppData, categoriesContext: any): void {
     state.categoriesContext = categoriesContext;
   },
-  [MutationTypes.SET_GROUP_EQUIP](state: StateAppData, groupEquipement: any): void {
+  [MutationTypes.SET_GROUP_EQUIP](state: StateAppData, groupEquipement: any[]): void {
     state.groupEquipement = groupEquipement;
   },
   [MutationTypes.SET_LOADING](state: StateAppData, payload: ILoading): void {
@@ -236,5 +244,23 @@ export const mutations: MutationTree<StateAppData> & MutationsAppData = {
   [MutationTypes.SET_SOURCE_LIST](state: StateAppData, sourceList: any[]): void {
     state.SourceList = sourceList;
   },
+
+  [MutationTypes.SET_FILTER_DATA_CONFIG](state: StateAppData, filterDataConfig: any[]): void {
+    state.filterDataConfig = filterDataConfig;
+  },
+  
+  [MutationTypes.SET_VALUE_REGEX](state: StateAppData, payload: {regex: string, column: string}): void {
+    state.ValueRegex = payload;
+  },
+
+  [MutationTypes.SET_CONFIG_LABEL](state: StateAppData, configLabel: any[]): void {
+    state.configLabel = configLabel;
+  },
+  [MutationTypes.SET_DOWNLOAD_DATA](state: StateAppData, downloadData: any[]): void {
+    state.DownloadData = downloadData;
+  }
+    
+
+
 
 };

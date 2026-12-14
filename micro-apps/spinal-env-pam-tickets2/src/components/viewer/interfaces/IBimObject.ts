@@ -22,4 +22,8 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
+<<<<<<<< HEAD:micro-apps/spinal-env-pam-tickets2/src/components/viewer/interfaces/IBimObject.ts
+========
+
+>>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-comissioning-v1/src/services/spinalAPI/SpinalAPI.ts
 export * from 'global-components/requests/SpinalAPI';

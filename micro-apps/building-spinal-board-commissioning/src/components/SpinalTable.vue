@@ -5,7 +5,7 @@
     style="height: 100% !important; overflow: hidden; overflow-y: auto;"
     mobile-breakpoint="0"
     :headers="headers"
-    :items="itemData"
+    :items="item"
     :items-per-page="15"
     fixed-header
     :footer-props="{
@@ -46,7 +46,7 @@
 
 
    <template  v-for="header in headers"  v-slot:[`item.${header.value}`]="{value }" >
-        <template v-if="header.isEndpoint && header.filterable" style="max-width: 400px; width: 400px;">
+        <template v-if="columsIsSelected(header)" style="max-width: 400px; width: 400px;">
             <SmallLegend class="ml-3" :size="11" :color="getColor(value, header)" :text="`${value}`"/>
         </template>
         <template v-else-if="header.isEndpoint">
@@ -104,24 +104,7 @@ export default {
 
 
    watch: {
-      item: {
-        handler(newData) {
-          this.itemData = newData;
-          const stripLegend = config.bilan.timeline;
-          this.selections = {};
-          this.selections['filter'] = [];
-          const source = config.sources.find((src) => src.id === stripLegend.sourceId);
-          const data = this.item.map((el) => {
-            if(el.sources) {
-              const stripe = el.sources.find((st) => st.name.toLowerCase() === source?.name?.toLowerCase());
-              return stripe || null;
-            }
-            return null;
-          }).filter(Boolean);
-          
-            this.getStripeData(data);
-        }
-      },
+      
       dataStripe: {
         handler(newData) {
           this.getUniqueColumnValues(newData);
@@ -139,6 +122,17 @@ export default {
    
     methods: {
       
+
+      columsIsSelected(header: any) {
+        return header.text === this.valueRegex.column!;
+      },
+
+
+
+
+
+
+
    async handleFilter(val: { filter?: any[] }) {
   
   // Afficher le loader au début
@@ -166,7 +160,7 @@ export default {
       }
       return null; 
     }).filter(Boolean); 
-    this.$store.commit(MutationTypes.SET_STRIPE_DATA, this.stripeData);
+
     const configL = stripLegend.setup.legend;
     const type = stripLegend.setup.type;
      this.seen = new Map();
@@ -210,53 +204,23 @@ export default {
 },
  
 getColor(value: any, header: any) {
-    // Vérifier si value est un nombre
-    const numericValue = Number(value);
-    if (!isNaN(numericValue)) {
-      const src = config.sources.find((el) => el.name === header.text);
-      if(src?.legend) {
-        const {max, min, median} = src.legend;
+  const dataFilter = this.$store.state.appDataStore.configLabel;
 
-        if(numericValue >= max.value) {
-          return max.color
-        }
-         if(numericValue <= min.value) {
-          return min.color;
-        }
-        if (numericValue >= median!.value) {
-            return median?.color; // Entre médian et max
-        }
-        return "#14202C"; // Bleu foncé pour les autres valeurs
-      }
+  for (const el of dataFilter) {
+    const data = el.data;
 
-        
-
-  } else if (typeof value === 'string') {
-      // value est une chaîne de caractères
-      if (this.duplicate.includes(value)) {
-        const src = config.bilan.timeline.setup.legend?.find((config) => config.type === "dual");
-        return src?.color; // Rouge pour les valeurs en double
+    for (const item of data) {
+     const column = this.valueRegex.column?.replace(' ', '_');
+      const value_data = item[column];
+      if (value_data === value) {
+        return el.color; // On retourne la couleur du groupe (el), pas item.color
       }
-       if (this.warning.includes(value)) {
-        const src = config.bilan.timeline.setup.legend?.find((config) => config.type === "warning");
-        return src?.color;
-      } 
-       if (value === 'undefined' || value === 'null') {
-        const src = config.bilan.timeline.setup.legend?.find((config) => config.type === "missing");
-        return src?.color;
-      } 
-        if(this.seen.has(value)) {
-          const src = config.bilan.timeline.setup.legend?.find((config) => config.type === "success");  
-          return src?.color; // Vert pour les valeurs valides
-        }
-      else {
-        return '#14202C'; // Bleu foncé pour les autres valeurs
-      }
-    } else {
-      // value n'est ni un nombre ni une chaîne de caractères
-      return '#000000'; // Noir par défaut
     }
-  },
+  }
+
+  // Si aucune correspondance trouvée
+  return '#14202C';
+},
   getUniqueColumnValues(data: any[]) {
      const warning = {
       text: config.bilan.timeline.setup.legend?.find((src) => src.type === "warning")?.name,
@@ -282,7 +246,7 @@ getColor(value: any, header: any) {
         duplicate,
         missing
       ];
-      this.$store.commit(MutationTypes.SET_FILTER_DATA, filter);
+      // this.$store.commit(MutationTypes.SET_FILTER_DATA, filter);
 
       return [correct ,warning, duplicate, missing];
     },
@@ -351,7 +315,7 @@ getColor(value: any, header: any) {
       });
 
       this.itemData = this.updateData(replaceSource);
-      this.$store.commit(MutationTypes.SET_STRIPE_DATA, result);
+
       this.$store.commit(MutationTypes.SET_LOADER, false);
     }
   };
@@ -411,7 +375,10 @@ computed: {
     },
     spaceSelected() {
       return this.$store.state.appDataStore.zoneSelected;
-    }
+    },
+    valueRegex() {
+      return this.$store.state.appDataStore.ValueRegex as {regex: string, column: string};
+    },
   },
 }
 

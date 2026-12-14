@@ -25,6 +25,7 @@
 import { ActionTypes } from "./vuexStoreTypes";
 
 export interface IConfig {
+<<<<<<<< HEAD:micro-apps/spinal-pam-viewer-network/src/interfaces/IConfig.ts
   viewButtons: "base" | "advanced";
   viewerInfo: {
     roomRef: boolean;
@@ -58,4 +59,38 @@ export const enum ITemporality {
   week = "Semaine",
   month = "Mois",
   year = "Année",
+========
+	viewButtons: "base" | "advanced";
+	viewerInfo: { roomRef: boolean; floorRef: boolean; equipments: "all" | "groupItem" | "none" };
+	sprites: boolean;
+	temporality: ITemporality[];
+	application?: IApplication[];
+	inventory: string;
+	profileName: string;
+	profileNameRoom: string;
+	categorieAttributRoom: string;
+	batiment: { profileNameControlePts: string, profileNameAttribut: string }
+	floor: { profileNameControlePts: string, profileNameAttribut: string }
+	room: { profileNameControlePts: string, profileNameAttribut: string }
+	equipement: { profileNameControlePts: string, profileNameAttribut: string }
+}
+
+export const enum ITemporality {
+	currentValue = "Valeur courante",
+	hour = "Heure",
+	day = "Journée",
+	week = "Semaine",
+	month = "Mois",
+	year = "Année",
+	custom = "Personnalisé",
+  }
+
+export interface IApplication {
+	name: string;
+	id: string;
+	type: string;
+	targetValue?: any;
+	profileName?: string;
+	unit?: string
+>>>>>>>> origin/abraham:micro-apps/spinal-app-viewer-description/src/interfaces/IConfig.ts
 }

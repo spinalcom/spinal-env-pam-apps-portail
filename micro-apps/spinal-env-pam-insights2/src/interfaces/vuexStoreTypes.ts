@@ -25,7 +25,7 @@
 import { ActionContext } from "vuex";
 import { MutationsAppData } from "../services/store/appDataStore/mutations";
 import type { StateAppData } from "../services/store/appDataStore/state";
-import { INodeItem } from "../interfaces/INodeItem";
+import { INodeItem } from "./INodeItem";
 
 export type AugmentedActionContextAppData = {
 	commit<K extends keyof MutationsAppData>(key: K, payload: Parameters<MutationsAppData[K]>[1]): ReturnType<MutationsAppData[K]>;
@@ -54,7 +54,12 @@ export enum ActionTypes {
 	REGROUP_ITEMS = "REGROUP_ITEMS",
 	REMOVE_ALL_SPRITES = "REMOVE_ALL_SPRITES",
 	SELECT_SPRITES = "SELECT_SPRITES",
-	UPDATE_SELECTED_CHART_ITEMS = "UPDATE_SELECTED_CHART_ITEMS"
+	UPDATE_SELECTED_CHART_ITEMS = "UPDATE_SELECTED_CHART_ITEMS",
+	GET_BUILDING_INFO = "GET_BUILDING_INFO",
+	GET_BUILDING_EQUIPMENTS = "GET_BUILDING_EQUIPMENTS",
+	GET_FLOOR_EQUIPMENTS = "GET_FLOOR_EQUIPMENTS",
+	GET_CONTROL_POINT_MULTIPLE = "GET_CONTROL_POINT_MULTIPLE",
+	RUN_WITH_LOADER = "RUN_WITH_LOADER",
 }
 
 export type TFctViewerIteract = (stateContext: AugmentedActionContextAppData, payload: { buildingId: string; id: number | number[] }) => Promise<void>;
