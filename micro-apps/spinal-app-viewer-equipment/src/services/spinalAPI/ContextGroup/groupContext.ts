@@ -31,6 +31,7 @@ import { store } from '../../store/index';
 import { INodeItemTree } from "../../interfaces/INodeItem";
 import { MutationTypes } from '../../store/appDataStore/mutations';
 import { getNodeReadMultiple } from '../GeographicContext/geographicContext'
+import { getequipementList } from "../EquipementsGroup/equipementsGroup";
 
 import type {
     IEquipmentItem,
@@ -41,85 +42,33 @@ import type {
 } from '../../../../../../global-components/SpaceSelector/interfaces/IBuildingItem';
 
 
-export async function getGroupContext(patrimoineId: string, buildingId: string, position_type: any, getAllCategoryEquipments = true): Promise<any | null> { 
-    console.log('getGroupContext', position_type);
-    const spinalAPI = SpinalAPI.getInstance();
-    const url = spinalAPI.createUrlWithPlatformId(buildingId, `api/v1/groupContext/list`);
-    let result = await spinalAPI.get<IZoneItem[]>(url);
-    let resultCopy = JSON.parse(JSON.stringify(result));
-
-    // On ne garde que les contexte d'équipements
-    resultCopy.data = resultCopy.data.filter(item =>
-        item.type === 'BIMObjectGroupContext'
-    );
-
-    store.commit(MutationTypes.SET_USER_SELECTION, { "ctx": resultCopy.data });
-
-
-    // get the context selected by the user
-    const matchedContext = resultCopy.data.find(context => context.name === store.state.appDataStore.user_selected.ctx);
-    let type;
-    let List: IZoneItem[] | null = null;
-
-    // if user selected a context
-    if (matchedContext) {
-
-        let tree = await getGroupContextCategoryList(patrimoineId, buildingId, matchedContext.dynamicId);
-        store.commit(MutationTypes.SET_USER_SELECTION, { "ctx": resultCopy.data, "cat": tree });
-        const matchedCategory = tree.find(context => context.name === store.state.appDataStore.user_selected.cat);
-        // if user selected a category
-        if (matchedCategory) {
-
-            let grpList = await getGroupContextGroupList(patrimoineId, buildingId, matchedContext.dynamicId, matchedCategory.dynamicId);
-            // console.log('grpList', grpList);
-            store.commit(MutationTypes.SET_USER_SELECTION, { "ctx": resultCopy.data, "cat": tree, "grp": grpList });
-
-            let allLists = [];
-            if(!getAllCategoryEquipments){
-                for (const selectedGroupName of store.state.appDataStore.user_selected.grp) {
-                    const matchedGrpList = grpList.find(context => context.name === selectedGroupName);
-                    if (matchedGrpList) {
-                        let list;
-                        type = matchedGrpList.type;
-                        if (matchedGrpList.type === "BIMObjectGroup") {
-                            list = await getequipementList(patrimoineId, buildingId, matchedContext.dynamicId, matchedCategory.dynamicId, matchedGrpList.dynamicId);
-                            if(store.state.appDataStore.user_selected.grp.length > 1){
-                                list = list.map((obj) => {return {...obj,color:matchedGrpList.color, group:matchedGrpList.name}});
-                            }
-                        }
-                        if (list) {
-                            allLists.push(...list);
-                        }
-                    }
-                }
-            }
-            else {
-                // get all equipments of all groups
-                for (const selectedGroupName of grpList) {
-                    let list;
-                    type = selectedGroupName.type;
-                    if (selectedGroupName.type === "BIMObjectGroup") {
-                        list = await getequipementList(patrimoineId, buildingId, matchedContext.dynamicId, matchedCategory.dynamicId, selectedGroupName.dynamicId);
-                        list = list.map((obj) => {return {...obj,color:selectedGroupName.color, group:selectedGroupName.name}});
-                    }
-                    if (list) {
-                        allLists.push(...list);
-                    }
-                }
-            }
-
-            const result = await processPositionType(position_type, buildingId, allLists);
-            return result;
-        }
-    }
-
-}
-
 async function processPositionType(position_type, buildingId, allLists) {
     
     const roomIds = allLists.map(room => room.dynamicId.toString());
-    const position = await getEquipementPositions(buildingId, roomIds);
-    const nodeReads = await getNodeReadMultiple(buildingId, roomIds,true,false);
+    const chunkedRoomIds = lodash.chunk(roomIds, 200);
+
+    //const position = await getEquipementPositions(buildingId, roomIds);
+    const positionPromises = chunkedRoomIds.map(ids => getEquipementPositions(buildingId, ids));
+    const positionResults = await Promise.allSettled(positionPromises);
+
+    const position = positionResults.reduce((acc, result) => {
+        if (result.status === 'fulfilled') {
+            acc.push(...result.value);
+        }
+        return acc;
+    }, []);
+
+    
+    const readPromises = chunkedRoomIds.map(ids => getNodeReadMultiple(buildingId, ids, true, false));
+    const readResults = await Promise.allSettled(readPromises);
+
+    const nodeReads = readResults.reduce((acc, result) => {
+        if (result.status === 'fulfilled') {
+            acc.push(...result.value);
+        }
+        return acc;
+    }, []);
+
     const newLists = allLists.map(obj => {
         const correctNode = nodeReads.find(node => node.dynamicId === obj.dynamicId);
         if (!correctNode) {
@@ -146,25 +95,25 @@ async function processPositionType(position_type, buildingId, allLists) {
     if (position_type.type === 'building') {
         roomsOnFloor = newLists.map(obj => {
             const pos = position.find(pos => pos.dynamicId === obj.dynamicId);
-            return { ...obj, floor: pos?.info?.floor?.name, room: pos?.info?.room?.name };
+            return { ...obj, floor: pos?.info?.floor, room: pos?.info?.room};
         });
     } else if (position_type.type === 'geographicFloor') {
         const List_floor = get_element_floor(position);
         roomsOnFloor = getRoomsByFloor(position_type.dynamicId, newLists, List_floor).map(obj => {
             const pos = position.find(pos => pos.dynamicId === obj.dynamicId);
-            return { ...obj, floor: pos?.info?.floor?.name, room: pos?.info?.room?.name };
+            return { ...obj, floor: pos?.info?.floor, room: pos?.info?.room };
         });
     } else if (position_type.type === 'geographicRoom') {
         const List_floor = get_element_floor(position);
         roomsOnFloor = getElByFloor(position_type.dynamicId, newLists, List_floor).map(obj => {
             const pos = position.find(pos => pos.dynamicId === obj.dynamicId);
-            return { ...obj, floor: pos?.info?.floor?.name, room: pos?.info?.room?.name };
+            return { ...obj, floor: pos?.info?.floor, room: pos?.info?.room };
         });
     } else {
         return newLists; // Fallback for unhandled types
     }
 
-    const chunkedRoomIds = lodash.chunk(roomIds, 500);
+    
     const promises = chunkedRoomIds.map(ids => getAttributeListMultiple(buildingId, ids));
     const results = await Promise.allSettled(promises);
 
@@ -175,11 +124,8 @@ async function processPositionType(position_type, buildingId, allLists) {
         return acc;
     }, []);
 
-    const nomenclature = createUnifiedNomenclature(attribut);
-
     return {
         data: enrichBIMObjects(roomsOnFloor, attribut),
-        nomenclature: nomenclature,
     };
 }
 
@@ -212,26 +158,6 @@ export async function getAttributeListMultiple(buildingId: string, roomIds: stri
         throw error;
     }
 }
-
-function createUnifiedNomenclature(dataArray: any[]): any {
-    const unifiedNomenclature = {};
-    dataArray?.forEach(data => {
-        data.categoryAttributes?.forEach(category => {
-            if (!unifiedNomenclature[category.name]) {
-                unifiedNomenclature[category.name] = [];
-            }
-
-            category?.attributs?.forEach(attribut => {
-                if (!unifiedNomenclature[category.name].includes(attribut.label)) {
-                    unifiedNomenclature[category.name].push(attribut.label);
-                }
-            });
-        });
-    });
-    return unifiedNomenclature
-}
-
-
 
 function getRoomsByFloor(floorId: number, rooms: any, roomFloorInfos: any): any[] {
 
@@ -271,6 +197,8 @@ export async function getRoomPositions(buildingId: string, roomIds: string[]): P
     }
 }
 
+
+
 export async function getEquipementPositions(buildingId: string, roomIds: string[]): Promise<IRoomPositionRes[]> {
     const spinalAPI = SpinalAPI.getInstance();
     const url = spinalAPI.createUrlWithPlatformId(buildingId, '/api/v1/equipment/get_position_multiple');
@@ -283,16 +211,16 @@ export async function getEquipementPositions(buildingId: string, roomIds: string
     }
 }
 
-export async function getequipementList(patrimoineId: string, buildingId: string, contextDynId: number, categoryDynId: number, groupDynId: number): Promise<IZoneItem[]> {
-    const spinalAPI = SpinalAPI.getInstance();
-    const url = spinalAPI.createUrlWithPlatformId(buildingId, `api/v1/equipementsGroup/${contextDynId}/category/${categoryDynId}/group/${groupDynId}/equipementList`);
-    let result = await spinalAPI.get<IZoneItem[]>(url);
-    const res = result.data.map((obj) => {
-        Object.assign(obj, { patrimoineId, buildingId });
-        return obj;
-    });
-    return res;
-}
+// export async function getequipementList(patrimoineId: string, buildingId: string, contextDynId: number, categoryDynId: number, groupDynId: number): Promise<IZoneItem[]> {
+//     const spinalAPI = SpinalAPI.getInstance();
+//     const url = spinalAPI.createUrlWithPlatformId(buildingId, `api/v1/equipementsGroup/${contextDynId}/category/${categoryDynId}/group/${groupDynId}/equipementList`);
+//     let result = await spinalAPI.get<IZoneItem[]>(url);
+//     const res = result.data.map((obj) => {
+//         Object.assign(obj, { patrimoineId, buildingId });
+//         return obj;
+//     });
+//     return res;
+// }
 
 
 
@@ -342,3 +270,9 @@ export async function getGroupContextread(patrimoineId: string, buildingId: stri
     });
     return res;
 }
+
+
+
+// export async function getEnrichedEquipmentList(patrimoineId: string, buildingId: string, contextDynId: number, categoryDynId: number, groupDynId: number){
+
+// }

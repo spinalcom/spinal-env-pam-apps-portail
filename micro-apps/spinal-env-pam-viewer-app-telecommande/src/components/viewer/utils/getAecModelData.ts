@@ -1,5 +1,5 @@
 /*
- * Copyright 2022 SpinalCom - www.spinalcom.com
+ * Copyright 2025 SpinalCom - www.spinalcom.com
  *
  * This file is part of SpinalCore.
  *
@@ -22,10 +22,10 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-import Axios from 'axios';
-import { IAecData } from '../interfaces/IAECData';
+export * from './interfaces/ISpaceSelectorItem';
+export * from './interfaces/IBuildingItem';
+export * from './convertZonesToISpaceSelectorItems';
 
-export async function getAecModelData(aecPath: string): Promise<IAecData> {
-  const a  = await Axios.get(aecPath)
-  return a.data;
-}
+import SpaceSelector from './SpaceSelector.vue';
+
+export { SpaceSelector };

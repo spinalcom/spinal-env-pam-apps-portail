@@ -25,26 +25,29 @@
 import type { TGeoItem } from './interfaces/IBuildingItem';
 import type { ISpaceSelectorItem } from './interfaces/ISpaceSelectorItem';
 
-export function convertZonesToISpaceSelectorItems(arr: TGeoItem[], parent?: ISpaceSelectorItem): ISpaceSelectorItem[] {
+export function convertZonesToISpaceSelectorItems(
+  arr: TGeoItem[],
+  parent?: ISpaceSelectorItem
+): ISpaceSelectorItem[] {
   let drawLink = parent?.drawLink.map((x) => x + 1) || [];
   if (parent?.isLastInGrp === true) drawLink.unshift(1);
   const res = arr.map((item) => {
-    let buildingId, patrimoineId;
+    let platformId, patrimoineId;
     const level = parent ? parent.level + 1 : 0;
     const parents = parent ? parent.parents.concat(parent?.staticId) : [];
     if (item.type === 'patrimoine') {
       patrimoineId = parent?.staticId || '';
-      buildingId = '';
-    } else if (item.type === 'building') {
+      platformId = '';
+    } else if (item.type === 'platform') {
       patrimoineId = parent?.staticId || '';
-      buildingId = item.staticId;
+      platformId = item.staticId;
     } else {
       patrimoineId = parent?.patrimoineId || '';
-      buildingId = parent?.buildingId || '';
+      platformId = parent?.platformId || '';
     }
     return createISpaceselectorItem(
       item,
-      buildingId,
+      platformId,
       patrimoineId,
       level,
       parents,
@@ -62,7 +65,7 @@ export function convertZonesToISpaceSelectorItems(arr: TGeoItem[], parent?: ISpa
 
 export function createISpaceselectorItem(
   item: TGeoItem,
-  buildingId: string,
+  platformId: string,
   patrimoineId: string,
   level: number,
   parents: string[],
@@ -72,7 +75,7 @@ export function createISpaceselectorItem(
     ...item,
     staticId: item.staticId!,
     name: item.name!,
-    buildingId,
+    platformId,
     patrimoineId,
     level,
     isOpen: false,

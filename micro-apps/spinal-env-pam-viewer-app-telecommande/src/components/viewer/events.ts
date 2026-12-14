@@ -1,5 +1,5 @@
 /*
- * Copyright 2023 SpinalCom - www.spinalcom.com
+ * Copyright 2025 SpinalCom - www.spinalcom.com
  *
  * This file is part of SpinalCore.
  *
@@ -22,13 +22,17 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-import Vue from "vue";
-
-export const enum VIEWER_EVENTS {
-	UNLOAD = "unload",
-	UNLOADED = "unloaded",
-	LOADED = "loaded",
-	VIEWER_ADD_COMPONENT_SPRITE = "viewer add component as sprite",
+import { IZoneItem } from './IBuildingItem';
+export interface ISpaceSelectorItem extends IZoneItem {
+  level: number;
+  isOpen: boolean;
+  loading?: boolean;
+  platformId: string;
+  patrimoineId: string;
+  parents: string[];
+  isLastInGrp: boolean;
+  drawLink: number[];
+  haveChildren: boolean;
+  area: number,
+  cp: number
 }
-
-export const EventBus = new Vue();

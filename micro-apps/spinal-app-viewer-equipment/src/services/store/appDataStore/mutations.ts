@@ -33,6 +33,7 @@ import { INodeItemTree } from "../../../interfaces/INodeItem";
 export enum MutationTypes {
 	SET_BUILDINGS = "SET_BUILDINGS",
 	SET_SELECTED_ZONE = "SET_SELECTED_ZONE",
+	SET_LAST_LOADED_ZONE = "SET_LAST_LOADED_ZONE",
 	SET_FLOORS = "SET_FLOORS",
 	SET_ROOMS = "SET_ROOMS",
 	SET_EQUIPMENTS = "SET_EQUIPMENTS",
@@ -47,6 +48,12 @@ export enum MutationTypes {
 	SET_DL_DATA_OPTION = "SET_DL_DATA_OPTION",
 	SET_USER_SELECTION = "SET_USER_SELECTION",
 	SET_USER_SELECTED = "SET_USER_SELECTED",
+	SET_BUILDING_INFO = "SET_BUILDING_INFO",
+	SET_LOADING = "SET_LOADING",
+	SET_LOADING_TEXT = "SET_LOADING_TEXT",
+	INCREMENT_LOADING_COUNT = "INCREMENT_LOADING_COUNT",
+	DECREMENT_LOADING_COUNT = "DECREMENT_LOADING_COUNT",
+	SET_INVENTORY_DATA = "SET_INVENTORY_DATA"
 }
 
 export type MutationsAppData<S = StateAppData> = {
@@ -61,6 +68,14 @@ export type MutationsAppData<S = StateAppData> = {
 	[MutationTypes.SET_ITEM_SELECTED](state: StateAppData, item): void;
 	[MutationTypes.SET_DATA](state: StateAppData, data: INodeItemTree[]): void;
 	[MutationTypes.SET_DL_DATA_OPTION](state: StateAppData, data: boolean): void;
+	[MutationTypes.SET_BUILDING_INFO](state: StateAppData, item): void;
+	[MutationTypes.SET_LOADING](state: StateAppData, payload: boolean): void;
+	[MutationTypes.SET_LOADING_TEXT](state: StateAppData, payload: string): void;
+	[MutationTypes.INCREMENT_LOADING_COUNT](state: StateAppData, payload: string): void;
+	[MutationTypes.DECREMENT_LOADING_COUNT](state: StateAppData, payload: string): void;
+	[MutationTypes.SET_INVENTORY_DATA](state: StateAppData, payload: string): void;
+	
+
 };
 
 export const mutations: MutationTree<StateAppData> & MutationsAppData = {
@@ -69,6 +84,9 @@ export const mutations: MutationTree<StateAppData> & MutationsAppData = {
 	},
 	[MutationTypes.SET_SELECTED_ZONE](state: StateAppData, payload: ISpaceSelectorItem): void {
 		state.zoneSelected = payload;
+	},
+	[MutationTypes.SET_LAST_LOADED_ZONE](state: StateAppData, payload: ISpaceSelectorItem): void {
+		state.lastLoadedZone = payload;
 	},
 	[MutationTypes.SET_FLOORS](state: StateAppData, { id, items }: { id: string; items: IZoneItem[] }): void {
 		state.floors[id] = items;
@@ -123,30 +141,39 @@ export const mutations: MutationTree<StateAppData> & MutationsAppData = {
 	},
 	[MutationTypes.SET_USER_SELECTED](state: StateAppData, payload: { key: 'cat' | 'grp' | 'ctx'; value: any }): void {
 		if (typeof state.user_selected !== 'object') state.user_selected = {};
-		if (payload.key === 'grp') {
-			if (!Array.isArray(state.user_selected.grp)) {
-			  state.user_selected.grp = [];
-			}
-			let updatedGrp = [];
-			payload?.value?.forEach(value => {
-			  if (state.user_selected.grp.indexOf(value) === -1) {
-				updatedGrp.push(value);
-			  }
-			});
+		// Pour 'cat' et 'ctx' et 'grp', garder le comportement existant
+		state.user_selected = { ...state.user_selected, [payload.key]: payload.value };
+	},
 
-			state.user_selected?.grp?.forEach(value => {
-			  if (payload.value.indexOf(value) !== -1) {
-				updatedGrp.push(value);
-			  }
-			});
-		
-			updatedGrp = [...new Set(updatedGrp)];
-		
-			state.user_selected.grp = updatedGrp;
-		  }else {
-			// Pour 'cat' et 'ctx', garder le comportement existant
-			state.user_selected = { ...state.user_selected, [payload.key]: payload.value };
-		}
-	}
+	[MutationTypes.SET_BUILDING_INFO](state: StateAppData, item): void {
+		state.buildingInfo = item;
+	},
+
+	[MutationTypes.SET_LOADING](state: StateAppData, payload: boolean): void {
+		state.loading = payload;
+	},
+
+	[MutationTypes.SET_LOADING_TEXT](state: StateAppData, payload: string): void {
+		state.loadingText = payload;
+	},
+
+	[MutationTypes.INCREMENT_LOADING_COUNT](state: StateAppData): void {
+		state.loadingCount++;
+        state.loading = true;
+	},
+
+	[MutationTypes.DECREMENT_LOADING_COUNT](state: StateAppData): void {
+		if (state.loadingCount > 0) state.loadingCount--;
+        if (state.loadingCount === 0) state.loading = false;
+	},
+
+	[MutationTypes.SET_INVENTORY_DATA](state: StateAppData, payload: string): void {
+		state.inventory = payload;
+	},
+
+
+
+
+
 };
 

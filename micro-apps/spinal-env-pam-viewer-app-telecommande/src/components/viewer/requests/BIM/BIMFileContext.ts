@@ -22,16 +22,16 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-import { SpinalAPI } from "../SpinalAPI";
+import axios from "axios";
 
-let bimFiles;
+const endpoint = "/api/v1";
+const host = (process.env.SPINAL_API_URL || "").replace(`/\/$/`, (el) => "");
+const baseURL = host.match(new RegExp(endpoint)) ? host : host + endpoint;
 
-export async function getBIMFileContext(platformId: string) {
-   if (bimFiles) return bimFiles;
-
-   const spinalAPI = SpinalAPI.getInstance();
-   const url = spinalAPI.createUrlWithPlatformId(platformId, 'api/v1/BIM/BIMFileContext/list');
-   let result = await spinalAPI.get<any[]>(url);
-   bimFiles = result.data;
-   return result.data;
-}
+const http = axios.create({ baseURL });
+http.interceptors.request.use((request) => {
+  const t = localStorage.getItem("token");
+  if (t) request.headers.common.Authorization = `Bearer ${t}`;
+  return request;
+});
+export const HTTP = http;

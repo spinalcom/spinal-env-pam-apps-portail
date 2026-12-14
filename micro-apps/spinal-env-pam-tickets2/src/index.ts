@@ -1,19 +1,19 @@
 /*
  * Copyright 2022 SpinalCom - www.spinalcom.com
- *
+ * 
  * This file is part of SpinalCore.
- *
+ * 
  * Please read all of the following terms and conditions
  * of the Free Software license Agreement ("Agreement")
  * carefully.
- *
+ * 
  * This Agreement is a legally binding contract between
  * the Licensee (as defined below) and SpinalCom that
  * sets forth the terms and conditions that govern your
  * use of the Program. By installing and/or using the
  * Program, you agree to abide by all the terms and
  * conditions stated or referenced herein.
- *
+ * 
  * If you do not agree to abide by these terms and
  * conditions, do not demonstrate your acceptance and do
  * not install or use the Program.
@@ -22,31 +22,14 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-import "./polyfills";
-import { SpinalAPI } from "./services/spinalAPI/SpinalAPI";
-
-SpinalAPI.getInstance(process.env.SPINAL_API_URL);
 import Vue from "vue";
-import App from "./App.vue";
-import Vuetify from "vuetify";
-import "vuetify/dist/vuetify.min.css";
+import Vuetify from 'vuetify';
+import colors from 'vuetify/lib/util/colors';
+import '@mdi/font/css/materialdesignicons.css';
 
-import { store } from "./services/store";
-import FloatingVue from "floating-vue";
-import "floating-vue/dist/style.css";
-
-import colors from "vuetify/lib/util/colors";
-import "@mdi/font/css/materialdesignicons.css";
-
-import SpinalComponents from "spinal-components";
-import "spinal-components/dist/spinal-components.css";
-import "../../../assets/scss/style.scss";
-
-Vue.use(SpinalComponents, {});
-
-Vue.use(FloatingVue);
 Vue.use(Vuetify);
-const vuetify = new Vuetify({
+
+export default new Vuetify({
   theme: {
     themes: {
       light: {
@@ -62,12 +45,6 @@ const vuetify = new Vuetify({
     },
   },
   icons: {
-    iconfont: "mdi",
+    iconfont: 'mdi'
   },
 });
-
-new Vue({
-  vuetify,
-  store,
-  render: (h) => h(App),
-}).$mount("#app");

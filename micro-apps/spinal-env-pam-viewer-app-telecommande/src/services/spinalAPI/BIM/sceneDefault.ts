@@ -22,14 +22,20 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-import type { SpinalAPI } from '../SpinalAPI';
-import { ISceneDefaultRes } from '../../../interfaces/ISceneDefaultRes';
+import Vue from "vue";
+import "./plugins/axios";
+import App from "./App.vue";
+import store from "./store";
+import vuetify from "./plugins/vuetify";
+import SpinalComponents from "spinal-components";
+import "spinal-components/dist/spinal-components.css";
+import "../../../assets/scss/style.scss";
 
-export async function sceneDefaut(
-  spinalAPI: SpinalAPI,
-  buildingId: string
-): Promise<ISceneDefaultRes> {
-  const url = spinalAPI.createUrlWithPlatformId(buildingId, 'api/v1/BIM/scene/default');
-  const res = await spinalAPI.get<ISceneDefaultRes>(url);
-  return res.data;
-}
+Vue.use(SpinalComponents, {});
+Vue.config.productionTip = false;
+
+new Vue({
+  store,
+  vuetify,
+  render: (h) => h(App),
+}).$mount("#app");

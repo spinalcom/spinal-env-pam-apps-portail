@@ -22,6 +22,18 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-if (typeof (window as any).global === 'undefined') {
-  (window as any).global = window;
+import { IZoneItem } from './IBuildingItem';
+export interface ISpaceSelectorItem extends IZoneItem {
+  level: number;
+  isOpen: boolean;
+  loading?: boolean;
+  platformId: string;
+  patrimoineId: string;
+  parents: string[];
+  isLastInGrp: boolean;
+  drawLink: number[];
+  haveChildren: boolean;
+  area: number;
+  cp: number;
+  source: any[];
 }

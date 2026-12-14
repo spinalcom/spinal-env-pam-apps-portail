@@ -21,7 +21,7 @@
 </template>
 
 <script lang="ts">
-import env from '../config.js';
+import { config } from './config'; // Import correct de config
 import {
   ISpaceSelectorItem,
   SpaceSelector,
@@ -30,8 +30,9 @@ import { Vue } from 'vue-property-decorator';
 import Component from 'vue-class-component';
 import MicroApp from './components/MainComponent.vue';
 import DownloadButton from './components/DownloadButton.vue';
-import { getBuilding } from './services/index.js';
-
+import { Store } from 'vuex';
+/* import { getBuilding } from './services/index';
+ */
 @Component({
   components: {
     SpaceSelector,
@@ -40,7 +41,7 @@ import { getBuilding } from './services/index.js';
   },
 })
 class App extends Vue {
-  config = env;
+  config = config;
   table = [];
    time = { name: "JOURNÉE", value: 'day' }
 /*   selectedFloor = '';*/ 
@@ -88,15 +89,15 @@ class App extends Vue {
     drawLink: [],
     haveChildren: false,
   };
+  $store: any;
 
-  async mounted() {
-    let building = await getBuilding();
-    this.defaultSelected.area = building.area;
-    this.defaultSelected.cp = building.cp;
-    this.defaultSelected.dynamicId = building.dynamicId;
-    if (!localStorage.getItem("platformId")) {
-      localStorage.setItem("platformId", "votre-id-plateforme"); // Remplacez par l'ID réel
-      console.log("Platform ID ajouté au localStorage.");
+    async mounted() {
+    await this.$store.dispatch('GET_BUILDINGS'); // Appel à l'action Vuex
+    const building = this.$store.state.appDataStore.selectedBuilding; // Récupère le bâtiment sélectionné
+    if (building) {
+      this.defaultSelected.area = building.area;
+      this.defaultSelected.cp = building.cp;
+      this.defaultSelected.dynamicId = Number(building.dynamicId);
     }
   }
   onTimeSelectOpen(item?: any): { name: string; staticId: string; dynamicId: number; level: number; isOpen: boolean; loading: boolean; patrimoineId: string; parents: never[]; isLastInGrp: boolean; drawLink: never[]; haveChildren: boolean; }[] {

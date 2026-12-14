@@ -12,26 +12,24 @@
     <!-- BREADCRUMBS -->
     <SpinalbreadCrumb
       @itemSelected="emitValue($event.listType, $event.value)"
+      @goBack="goBack"
+      @deselectItem="unselectDataView()"
       :ctx_list="ctx_list"
       :cat_list="cat_list"
       :grp_list="grp_list"
       :selected_item="selected_data_item_name"
     ></SpinalbreadCrumb>
 
-    
     <!-- Vselect + t_index selector -->
-    <div>
-      <div class="title">
-        <div class="button" style="">
-          <v-select
-            v-model="vSelectedTab"
-            :items="vSelectTabs"
-            label="Select"
-          ></v-select>
-        </div>
 
+    <div>
+      <div class="equipment-title" style="display: flex; justify-content: space-between">
         <div
-          v-if="ActiveData && labelsChart && [ 'Indicateur', 'Points de mesures'].includes(vSelectedTab)"
+          v-if="
+            ActiveData &&
+            labelsChart &&
+            ['Indicateur', 'Points de mesures'].includes(vSelectedTab)
+          "
           style="
             display: flex;
             flex-wrap: nowrap;
@@ -60,82 +58,204 @@
             <v-icon>mdi-chevron-right</v-icon>
           </v-btn>
         </div>
+
+        <div
+          style="
+            margin-top: 20px;
+            display: flex;
+            justify-content: space-between;
+          "
+        >
+          <div>
+            <v-select
+              v-model="vSelectedTab"
+              :items="vSelectDynamic"
+              :label="vSelectLabel"
+              outlined
+              :attach="$refs.toto"
+              :menu-props="{ offsetY: true, nudgeTop: -20 }"
+            ></v-select>
+            <div ref="toto"></div>
+          </div>
+          <div>
+            <div
+              style="
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                gap: 10px;
+                margin-left: 10px;
+                margin-top: 10px;
+              "
+            >
+              <v-icon
+                large
+                title="Recadrer sur l'espace sélectionné"
+                v-if="$store.state.appDataStore.user_selected.cat"
+                @click="globalFitToView()"
+              >
+                mdi-fit-to-screen
+              </v-icon>
+
+              <v-icon
+                large
+                title="Ajouter tous les sprites"
+                :class="{ 'disabled-icon': loadingState }"
+                v-if="$store.state.appDataStore.user_selected.cat"
+                @click="globalAddAllSprites()"
+              >
+                {{
+                  globalSprite
+                    ? 'mdi-map-marker-off-outline'
+                    : 'mdi-map-marker-outline'
+                }}
+              </v-icon>
+
+              <v-icon
+                large
+                title="Colorier tous les éléments"
+                v-if="$store.state.appDataStore.user_selected.cat"
+                @click="globalColorAllGroups()"
+              >
+                {{
+                  globalColored ? 'mdi-invert-colors-off' : 'mdi-invert-colors'
+                }}
+              </v-icon>
+
+              <v-icon
+                large
+                v-if="
+                  $store.state.appDataStore.user_selected.cat &&
+                  !$store.state.appDataStore.user_selected.grp
+                "
+                @click.stop="globalHideAllGroups()"
+                :title="
+                  globalHidden
+                    ? 'Afficher tous les groupes dans la 3D'
+                    : 'Masquer tous les groupes dans la 3D'
+                "
+              >
+                {{ globalHidden ? 'mdi-eye-off-outline' : 'mdi-eye-outline' }}
+              </v-icon>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- LE TREEVIEW -->
-    <!-- <div title="Sélection de la catégory d'attribut / attribut" style="width: 70%; display: flex; margin-top: 10px; position: relative;">
-      <div
-        style="margin-left: 2px; z-index: 10; position: absolute; width: calc(100% - 70px - 10px); border-radius: 5px; background-color: rgb(255, 255, 255);">
-        <div class="mouse" @click="showattribut = !showattribut" style="">
-          <v-icon v-if="!showattribut" color="black" style="font-size: 2em">mdi-chevron-down</v-icon>
-          <v-icon v-else color="black" style="font-size: 2em">mdi-chevron-up</v-icon>
-          <div v-if="!keyselected[0]">Selectionner des données à ajouter au tableau.</div>
-          <div style="padding-top: 5px;">
-            <v-chip style="margin: 2px " v-for="(element, index) in keyselected" :key="index" :class="{
-      'blue-background': element.parentName === element.childName,
-      'red-background': element.parentName !== element.childName
-    }">
-              {{ element.childName }}
-              <div
-                style="top: -5px;right:-5px;position: absolute;background-color: white;border-radius: 20px;height: 15px;width: 15px;display: flex;justify-content: center;align-items: center;border: 1px solid #14202c; color: #14202c;">
-                <v-icon style="margin-top: 1px;" size="13px"
-                  @click.stop="deleteAttrSelected(element)">mdi-close</v-icon>
-              </div>
-            </v-chip>
-          </div>
-        </div>
+    <Alert :type_alert="type_alert" :show="alert" :text="alert_ind" />
+    <LoadingSpinner
+      :loading="loadingState"
+      :message="loadingText"
+      :loadingCount="loadingCount"
+    />
 
-        <div>
-          <v-treeview class="my-custom-treeview animate" v-if="showattribut"
-            style="width: 100%;padding-left: 20px;user-select: none;" v-model="selectedKeys" selectable
-            item-disabled="locked" :items="treeviewItems"></v-treeview>
-        </div>
-      </div>
-      <div @click.stop="importAttr = !importAttr"
-        style="cursor: pointer;  position: absolute; right: 0;  border-radius: 5px;  margin-left: 10px;">
-        <v-icon title="import" color="black"
-          style="font-size: 2em;border: 1px solid black;border-radius: 5px;padding: 10px;">mdi-file-upload</v-icon>
-      </div>
-    </div> -->
-
-    <!-- LE DATA TABLE -->
-    <!-- items = filtred items / headers = headers / contexts = global items / selection = items du select / -->
-
-    
-    <div v-if="vSelectedTab === 'Equipements'"
-      style="padding: 2px;"
+    <div
+      v-show="vSelectedTab === 'Equipements'"
+      style="padding: 2px"
       class="scrollable-table-container"
     >
       <DataTable
+        ref="dataTable"
         :selectedItemTab="selectedItemTab"
-        :height="'74vh'"
-        :items="filteredContextsV"
+        :height="'64vh'"
+        :items="filteredContexts"
         :headers="dynamicHeaders()"
         :contexts="contexts"
         :selections="selections"
         @item-selected="selectDataView($event)"
+        @table-item-selected="emitValue($event.listType, $event.value)"
         @unselect-data-view="unselectDataView($event)"
         @fit-to-view="fitToView($event)"
         @filter="filtercolumn($event)"
       />
     </div>
-    <!-- ONGLET attribut (attribut)-->
-    <div v-if="vSelectedTab == 'Attributs'" class="scrollable-content"  >
-      <h3>Attribut de la selection</h3>
 
+    
+    <!-- ONGLET attribut (attribut)-->
+    <div v-if="vSelectedTab == 'Attributs'" class="scrollable-content">
+      <FormDocAttr
+        :isDialogOpen="ShowFormDocAttrs == true"
+        @close-dialog="ShowFormDocAttr"
+        @validated="handleValidated"
+        :item="selectedAttribut"
+        :id="idEl"
+        :itemOp="itemOp"
+      />
+
+      <FormDocCateAttr
+        :isDialogOpen="ShowFormDocCat == true"
+        @close-dialog="ShowFormDocCate"
+        @validatedcate="handleValidatedCate"
+        :item="selectedCategory"
+        :id="idCatEl"
+      />
+
+      <AddBtn
+        name="Ajouter un attribut"
+        icon="mdi-tag-plus-outline"
+        @open-dialog="ShowFormAttribute"
+      />
+      <FormAttribute
+        :show="showFormAttributeValue"
+        :referenceId="currentTargetItemId"
+        @close-dialog="ShowFormAttribute"
+        @add-attribute="showAlert"
+      />
+
+      <h3>Attribut de la selection</h3>
       <div
         v-for="(item, index) in vSelectItemAttributes"
         class="blocInformation"
       >
-        <span
+        <div
           style="
-            font-size: 19px;
-            font-family: Arial, Helvetica, sans-serif;
-            font-weight: bold;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-inline: 10px;
+            border-radius: 10px;
+            position: relative;
           "
-          >{{ item.name }}</span
         >
+          <span
+            style="
+              font-size: 19px;
+              font-family: Arial, Helvetica, sans-serif;
+              font-weight: bold;
+            "
+            >{{ item.name }}</span
+          >
+          <div
+            v-if="item.name != 'Revit-Autodesk properties'"
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              width: 100%;
+              position: relative;
+              padding-right: 10px;
+            "
+          >
+            <OverMenu
+              :show="itemOverflowMenu == item.dynamicId"
+              @close="closeOverMenu"
+              :item="item"
+              @showDoc="showDoc"
+              @editFile="editCattattr(currentTargetItemId, item)"
+              @downloadFile="downloadFile"
+              :showDocs="false"
+              :showDownload="false"
+              :editable="true"
+              @DeleteFile="
+                deleteCateAttr(currentTargetItemId, item.dynamicId, 'parent')
+              "
+              @changeOverflowItemMenu="changeOverflowItemMenu"
+            >
+            </OverMenu>
+          </div>
+        </div>
         <div
           v-if="vSelectItemAttributes == null"
           style="
@@ -157,112 +277,260 @@
           <div
             class="inventory-item"
             style="
+              width: 100%;
               color: #14202c;
+              overflow: visible;
               padding: 16px;
               border-radius: 5px;
               padding-left: 6px;
-              background-color: #f9f9f9;
               box-shadow: rgba(0, 0, 0, 0.05) 0px 6px 24px 0px,
                 rgba(0, 0, 0, 0.08) 0px 0px 0px 1px;
             "
             v-for="(attr, index2) in item.attributs"
           >
-            <li> {{ attr.label }}: {{ attr.value }} </li>
+            <li
+              v-if="isLink(attr.value)"
+              style="list-style: none; background-color: red; width: 95%"
+            >
+              {{ attr.label }}:
+              <a :href="attr.value" target="_blank" style="color: #3498db">{{
+                attr.value
+              }}</a>
+            </li>
+            <li
+              v-else
+              style="
+                list-style: none;
+                width: 100%;
+                overflow: hidden;
+                overflow-x: auto;
+              "
+            >
+              <span style="font-weight: 600"> {{ attr.label }}: </span>
+              <span style="font-weight: 400">
+                {{ attr.value }} {{ attr.unit }}
+              </span>
+            </li>
+            <div
+              v-if="item.name != 'Revit-Autodesk properties'"
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                width: 20px;
+                position: relative;
+              "
+            >
+              <OverMenu
+                :show="
+                  itemOverflowMenu == index2 &&
+                  itemOverflowMenuAttr == item.dynamicId
+                "
+                @close="closeOverMenu"
+                :item="attr"
+                @showDoc="showDoc"
+                @editFile="editattr(attr, currentTargetItemId, item)"
+                @downloadFile="downloadFile"
+                :showDocs="false"
+                :showDownload="false"
+                :editable="true"
+                @DeleteFile="
+                  DeleteAttribut(
+                    currentTargetItemId,
+                    item.dynamicId,
+                    attr.label
+                  )
+                "
+                @changeOverflowItemMenu="
+                  changeOverflowItemMenuAttr(index2, item.dynamicId)
+                "
+              >
+              </OverMenu>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h3 style="margin-top: 48px; border-bottom: 1px solid #dbdbdb"
+        >Attribut des parents</h3
+      >
+      <!-- Section pour afficher les parentAttribut -->
+      <div
+        v-for="(parentItem, parentIndex) in parentAttribut"
+        class="parentInformation"
+        :key="parentIndex"
+      >
+        <div v-for="(parentItems, parentIndexs) in parentItem">
+          <div
+            class="blocInformation"
+            v-if="parentItems.documentation.categoryAttributes.length > 0"
+          >
+            <h3>{{ parentItems.name }}</h3>
+            <div
+              v-for="(category, catIndex) in parentItems.documentation
+                .categoryAttributes"
+              class="category-container"
+              :key="catIndex"
+            >
+              <h3
+                style="
+                  font-size: 19px;
+                  font-family: Arial, Helvetica, sans-serif;
+                  font-weight: bold;
+                  margin-top: 10px;
+                "
+              >
+                {{ category.name }}
+              </h3>
+              <div
+                class="category-attributes"
+                style="
+                  color: #14202c;
+                  margin: 5px;
+                  padding: 16px;
+                  border-radius: 5px;
+                  padding-left: 6px;
+                  background-color: #f9f9f9;
+                  box-shadow: rgba(0, 0, 0, 0.05) 0px 6px 24px 0px,
+                    rgba(0, 0, 0, 0.08) 0px 0px 0px 1px;
+                "
+              >
+                <li
+                  v-for="(attr, attrIndex) in category.attributs"
+                  :key="attrIndex"
+                  >{{ attr.label }}: {{ attr.value }}
+                </li>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
     <!-- ONGLET Documentation -->
-    <div v-if="vSelectedTab == 'Documentation'" class="scrollable-content">
-
-      <Alert :type_alert="type_alert" :show="alert" :text="alert_ind" />
-      <v-row style="padding: 20px;">
-        <AddBtn @open-dialog="ShowFormDoc" />
-      </v-row>
-      <FormDoc :isDialogOpen="show_formdoc" @close-dialog="ShowFormDoc" @add-doc="showAlert"
-               :referenceid="this.currentTargetItemId" />
-      <div v-if="vSelectItemDocumentation && vSelectItemDocumentation.length > 0">
-        <div class="blocInformation">
-          <div
-            v-for="(item, index) in vSelectItemDocumentation"
-            :key="index"
-            :class="['inventory-item', { 'inventory-item-image': item.fileUrl }]"
-          >
-            <li>{{ item.Name }}</li>
-            <!-- Display the image if fileUrl exists -->
-            <img
-              v-if="item.fileUrl"
-              :src="item.fileUrl"
-              alt="Preview"
-              class="item-preview-image"
-            />
-            <v-icon
-              @click="downloadFile(item.dynamicId, item.Name)"
-              style="cursor: pointer; font-size: 40px"
-              color="green"
-            >
-              mdi-download-box
-            </v-icon>
-          </div>
-        </div>
+    <div v-if="vSelectedTab == 'Documentation'"
+      class="scrollable-content"
+      :style="{ display: showDocvalue ? 'flex' : '', flexDirection: showDocvalue ? 'row' : '' }"
+    >
+      <div style="flex-grow: 1" v-show="showDocvalue">
+        <ShowDocumentation
+          :referenceId="idDoc"
+          :file_prop="nameFile"
+          @closeDialog="closeVueDoc"
+        />
       </div>
-      <div v-else>
-        <p>Aucune documentation disponible.</p>
+      <div>
+        <v-row style="padding: 20px">
+          <AddBtn @open-dialog="ShowFormDoc" />
+        </v-row>
+        <FormDoc
+          :isDialogOpen="show_formdoc"
+          @close-dialog="ShowFormDoc"
+          @add-doc="showAlert"
+          :referenceid="currentTargetItemId"
+        />
+
+        <div
+          v-if="vSelectItemDocumentation && vSelectItemDocumentation.length > 0"
+        >
+
+            <div class="blocInformation">
+              <div
+                v-for="(item, index) in vSelectItemDocumentation"
+                :key="index"
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  width: 100%;
+                  position: relative;
+                "
+              >
+                <div
+                  class="inventory-item"
+                  style="max-width: 100%; width: 99%;  overflow: hidden; color:#14202c;padding: 16px;border-radius: 5px;padding-left: 6px ;background-color: #f9f9f9;box-shadow: rgba(0, 0, 0, 0.05) 0px 6px 24px 0px, rgba(0, 0, 0, 0.08) 0px 0px 0px 1px;">
+                  <li style="list-style: none">
+                    <v-icon :style="{ color: getIcon(item.Name).color }">{{
+                      getIcon(item.Name).name
+                    }}</v-icon>
+
+                    {{ item.Name }}
+                  </li>
+                  <OverMenu
+                    :show="itemOverflowMenu == item.dynamicId"
+                    @close="closeOverMenu"
+                    :item="item"
+                    @showDoc="showDoc"
+                    @downloadFile="downloadFile"
+                    @DeleteFile="
+                      DeleteFile(item.dynamicId, currentTargetItemId, 'child')
+                    "
+                    @changeOverflowItemMenu="changeOverflowItemMenu"
+                  >
+                  </OverMenu>
+                </div>
+              </div>
+            </div>
+        
+        </div>
+        <div v-else>
+          <p>Aucune documentation disponible.</p>
+        </div>
+
+
+        
+        <h3 style="border-bottom: 1px solid #d7d7d7; margin-top: 48px">Documents des Parents</h3>
+          <br>
+          <div v-for="(parent, index) in parentDocumentation.parents" :key="index">
+            <div v-if="parent.documentation && parent.documentation.length > 0">
+              <h3>{{ parent.name }}</h3>
+              <div class="blocInformation">
+                <div style="display: flex; position: relative; align-items: center "
+                  v-for="(item, index2) in parent.documentation" :key="index2">
+                  <div class="inventory-item"
+                    style="max-width: 100%; width: 99%;  overflow: hidden; color:#14202c;padding: 16px;border-radius: 5px;padding-left: 6px ;background-color: #f9f9f9;box-shadow: rgba(0, 0, 0, 0.05) 0px 6px 24px 0px, rgba(0, 0, 0, 0.08) 0px 0px 0px 1px;">
+                    <li style="list-style: none;">
+                      <v-icon :style="{ 'color': getIcon(item.Name).color }">{{ getIcon(item.Name).name }}</v-icon>
+                      {{ item.Name }}
+                    </li>
+                  </div>
+
+                  <OverMenu :show="itemOverflowMenu == item.dynamicId" @close="closeOverMenu" :item="item"
+                    @showDoc="showDoc" @downloadFile="downloadFile"
+                    @DeleteFile="DeleteFile(item.dynamicId, parent.dynamicId, 'parent')"
+                    @changeOverflowItemMenu="changeOverflowItemMenu">
+                  </OverMenu>
+
+                </div>
+                <!-- <Loader :showLoader="showLoader_in_parent" /> -->
+              </div>
+            </div>
+          </div>
+
+
+
+
       </div>
     </div>
 
     <!-- ONGLET TICKETS -->
     <div v-if="vSelectedTab == 'Tickets'" class="scrollable-content">
-      <Alert :type_alert="type_alert" :show="alert" :text="alert_ind" />
       <AddTicketBtn @open-dialog="ShowDialog()" />
-      <FormTicket :value="showFormTicket" @close-dialog="ShowDialog()" :selectedZone="currentTargetItemId"
-              @add-ticket="showAlert" />
+      <FormTicket
+        :value="showFormTicket"
+        @close-dialog="ShowDialog()"
+        :selectedZone="currentTargetItemId"
+        @add-ticket="showAlert"
+      />
       <!-- Vérification si les tickets existent -->
-      <div v-if="vSelectItemTickets && vSelectItemTickets.length > 0">
-        <!-- Boucle sur chaque ticket -->
-        <div
-          v-for="(ticket, index) in vSelectItemTickets"
-          :key="index"
-          class="blocInformation"
-        >
-          <div class="">
-            <div>
-              <!-- Affichage des informations principales du ticket -->
-              <span
-                style="
-                  font-size: 19px;
-                  font-family: Arial, Helvetica, sans-serif;
-                  font-weight: bold;
-                "
-              >
-                {{ ticket.name }}</span
-              >
-              <div class="back_blanc">
-                <li><strong>Description :</strong> {{ ticket.description }}</li>
-                <li
-                  ><strong>Date de création :</strong>
-                  {{ new Date(ticket.creationDate).toLocaleString() }}</li
-                >
-                <li><strong>Priorité :</strong> {{ ticket.priority }}</li>
-                <li
-                  ><strong>Étape actuelle :</strong> {{ ticket.step.name }}</li
-                >
-                <li><strong>Processus :</strong> {{ ticket.process.name }}</li>
-                <li
-                  ><strong>Nom du workflow :</strong>
-                  {{ ticket.workflowName }}</li
-                >
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
 
-      <!-- Affichage lorsqu'il n'y a pas de tickets -->
-      <div v-else>
+      <TicketTable :data="vSelectItemTickets" :config="''" @locate="" @display="" />
+
+      <div v-if="vSelectItemTickets && vSelectItemTickets.length === 0"
+        style="width: 100%; height: 200px; font-size: 20px ; display: flex; justify-content: center; align-items: center">
         <p>Aucun ticket disponible.</p>
       </div>
+      
     </div>
 
     <!-- ONGLET Notes -->
@@ -308,15 +576,13 @@
       </div>
     </div>
 
-    
-
     <!-- ONGLET INDICATEUR (controleEndpoint) et Points de mesures -->
-    <div v-if="vSelectedTab == 'Indicateur' || vSelectedTab =='Points de mesures'" style="display: flex">
-      
-      <div v-if="ActiveData && labelsChart"
-        class="graphContainer"
-      >
-      <LineCardComponent :title="'Donnée Insight'" :labels="labelsChart" :datasets="chartData"
+    <div
+      v-if="vSelectedTab == 'Indicateur' || vSelectedTab == 'Points de mesures'"
+      style="display: flex"
+    >
+      <div v-if="ActiveData && labelsChart" class="graphContainer">
+        <!-- <LineCardComponent :title="'Donnée Insight'" :labels="labelsChart" :datasets="chartData"
             :step="labelsChart.length" :tooltipCallbacks="{
               title: (context) => { },
               label: (tooltipItem) =>
@@ -324,25 +590,28 @@
                   2
                 )} `,
               footer: (data) => { },
-      }"></LineCardComponent>
+      }"></LineCardComponent> -->
+
+        <FastLineCardComponent
+          :title="'Donnée Insight'"
+          :labels="labelsChart"
+          :datasets="chartData"
+          :step="labelsChart.length"
+          :tooltipCallbacks="{
+            title: (context) => {},
+            label: (tooltipItem) =>
+              `${tooltipItem.dataset.label}: ${tooltipItem.parsed.y.toFixed(
+                2
+              )} `,
+            footer: (data) => {},
+          }"
+        ></FastLineCardComponent>
       </div>
 
       <!-- ONGLET INDICATEUR -->
-      <div style="width: 100%" v-if="vSelectedTab == 'Indicateur'">
-        <div
-          v-for="(item, index) in vSelectItemInsights"
-          class="blocInformation"
-        >
-          <span
-            style="
-              font-size: 19px;
-              font-family: Arial, Helvetica, sans-serif;
-              font-weight: bold;
-            "
-            >{{ item.profileName }}</span
-          >
-          <div v-if="vSelectItemInsights == null"
-            
+      <div style="width: 100%" v-if="vSelectedTab == 'Indicateur'" class="scrollable-content">
+        <!-- <div
+            v-if="vSelectItemInsights.length === 0"
             style="
               justify-content: center;
               align-items: center;
@@ -357,9 +626,26 @@
               color="primary"
               indeterminate
             ></v-progress-circular>
-          </div>
-          <div v-else>
-            <div v-for="(item, index2) in vSelectItemInsights[index].endpoints"
+          </div> -->
+        
+        <div v-if="vSelectItemInsights.length === 0">
+          <p>Aucun indicateur disponible.</p>
+        </div>
+        <div
+          v-for="(item, index) in vSelectItemInsights"
+          class="blocInformation"
+        >
+          <span
+            style="
+              font-size: 19px;
+              font-family: Arial, Helvetica, sans-serif;
+              font-weight: bold;
+            "
+            >{{ item.profileName }}</span
+          >
+          <div>
+            <div
+              v-for="(item, index2) in vSelectItemInsights[index].endpoints"
               class="inventory-container"
               :key="index2"
             >
@@ -409,70 +695,95 @@
       </div>
 
       <!-- ONGLET POINT DE MESURE (endpoints)-->
-    <div style="width: 100%" v-if="vSelectedTab == 'Points de mesures'">
-      <div
-        v-for="(item, index) in vSelectItemEndpoints"
-        :key="index"
-        class="blocInformation"
-      >
-        <div v-if="!vSelectItemEndpoints">
-          <v-progress-circular
-            :size="50"
-            color="primary"
-            indeterminate
-          ></v-progress-circular>
+      <div style="width: 100%" v-if="vSelectedTab == 'Points de mesures'" class="scrollable-content">
+        <div v-if="vSelectItemEndpoints.length === 0">
+          <p>Aucun point de mesure disponible.</p>
         </div>
-        <div v-else class="inventory-container">
-          <div
-            class="inventory-item"
-            style="
-              color: #14202c;
-              padding: 16px;
-              border-radius: 5px;
-              padding-left: 6px;
-              background-color: #f9f9f9;
-              box-shadow: rgba(0, 0, 0, 0.05) 0px 6px 24px 0px,
-                rgba(0, 0, 0, 0.08) 0px 0px 0px 1px;
-              width: 100%;
-            "
-          >
-            <li>
-              {{ item.name }}: {{ item.currentValue }} {{ item.unit || '' }}</li
+        <div
+          v-for="(item, index) in vSelectItemEndpoints"
+          :key="index"
+          class="blocInformation"
+        >
+          <div v-if="!vSelectItemEndpoints">
+            <v-progress-circular
+              :size="50"
+              color="primary"
+              indeterminate
+            ></v-progress-circular>
+          </div>
+          <div v-else class="inventory-container">
+            <div
+              class="inventory-item"
+              style="
+                color: #14202c;
+                padding: 16px;
+                border-radius: 5px;
+                padding-left: 6px;
+                background-color: #f9f9f9;
+                box-shadow: rgba(0, 0, 0, 0.05) 0px 6px 24px 0px,
+                  rgba(0, 0, 0, 0.08) 0px 0px 0px 1px;
+                width: 100%;
+              "
             >
-            <v-icon
-                  @click="
-                    () => {
-                      fullData();
-                      addOrRemove(item.dynamicId);
-                      resize();
-                    }
-                  "
-                  v-if="
-                    cpIdToDraw.includes(item.dynamicId) &&
-                    !activeChart.includes(item.dynamicId)
-                  "
-                  >mdi-chart-line</v-icon
-                >
-                <v-icon
-                  @click="
-                    () => {
-                      addOrRemove(item.dynamicId);
-                    }
-                  "
-                  v-if="activeChart.includes(item.dynamicId)"
-                  >mdi-close</v-icon
-                >
+              <li>
+                {{ item.name }}: {{ item.currentValue }}
+                {{ item.unit || '' }}</li
+              >
+              <v-icon
+                @click="
+                  () => {
+                    fullData();
+                    addOrRemove(item.dynamicId);
+                    resize();
+                  }
+                "
+                v-if="
+                  cpIdToDraw.includes(item.dynamicId) &&
+                  !activeChart.includes(item.dynamicId)
+                "
+                >mdi-chart-line</v-icon
+              >
+              <v-icon
+                @click="
+                  () => {
+                    addOrRemove(item.dynamicId);
+                  }
+                "
+                v-if="activeChart.includes(item.dynamicId)"
+                >mdi-close</v-icon
+              >
+            </div>
           </div>
         </div>
       </div>
     </div>
-    </div>
 
-    
+    <div v-if="vSelectedTab == 'Radar'" class="scrollable-content">
+      <Radar :data="radarData" :options="radarOptions" />
+    </div>
   </div>
 </template>
 
 <script>
+import {
+  Chart,
+  RadarController,
+  RadialLinearScale,
+  PointElement,
+  LineElement,
+  Filler,
+  Tooltip,
+  Legend,
+} from 'chart.js';
+Chart.register(
+  RadarController,
+  RadialLinearScale,
+  PointElement,
+  LineElement,
+  Filler,
+  Tooltip,
+  Legend
+);
 import SmallLegend from './SmallLegend.vue';
 import { MutationTypes } from '../../services/store/appDataStore/mutations';
 import SpinalComparaison from './SpinalComparaison.vue';
@@ -480,18 +791,26 @@ import SpinalbreadCrumb from './SpinalbreadCrumb.vue';
 import DataTable from './SpinalDataTable';
 import { ActionTypes } from '../../interfaces/vuexStoreTypes';
 import LineCardComponent from './LineCardComponent.vue';
+import FastLineCardComponent from './FastLineCardComponent.vue';
 import { IConfig, ITemporality } from '../../interfaces/IConfig';
 import moment from 'moment';
 
-import Alert from './Alert.vue'
-import ShowDocumentation from './Documentation.vue'
-import FormDoc from "./FormDoc.vue";
+import Alert from './Alert.vue';
+import LoadingSpinner from './Loading.vue';
+import ShowDocumentation from './Documentation.vue';
+import FormDoc from './FormDoc.vue';
 import AddBtn from './ButtonAdd.vue';
-import getIcon from "../../services/function/getIcon";
-import Loader from "./Loader.vue";
+import getIcon from '../../services/function/getIcon';
+import Loader from './Loader.vue';
 import FormTicket from './FormTicket.vue';
+import TicketTable from "./TicketTable.vue";
 import AddTicketBtn from './ButtonAddticket.vue';
-
+import OverMenu from './OverMenu.vue';
+import getIcon from '../../services/function/getIcon';
+import { Radar } from 'vue-chartjs';
+import FormDocAttr from './FormDocAttr.vue';
+import FormDocCateAttr from './FormDocCateAttr.vue';
+import FormAttribute from './FormAttribute.vue';
 export default {
   components: {
     SmallLegend,
@@ -500,16 +819,23 @@ export default {
     DataTable,
     LineCardComponent,
     Alert,
+    LoadingSpinner,
     ShowDocumentation,
     FormDoc,
+    FormDocAttr,
+    FormDocCateAttr,
+    FormAttribute,
     AddBtn,
     Loader,
     FormTicket,
-    AddTicketBtn
+    AddTicketBtn,
+    OverMenu,
+    Radar,
+    FastLineCardComponent,
+    TicketTable,
   },
   props: [
     'contexts',
-    'temporality',
     'unit',
     'label',
     'reference',
@@ -521,9 +847,8 @@ export default {
     'DActive',
   ],
   data: () => ({
-    selections: {},
+    selections: {}, // for table header selection -- useless now, remove when possible
     tableData: [],
-    selectedCategory: [],
     selectedAttribute: null,
     filteredAttributes: [],
     filteredItem: [],
@@ -539,15 +864,6 @@ export default {
     allFilteredData: [],
     currentfilter: null,
     order: false,
-    vSelectTabs: [
-      'Equipements',
-      'Attributs',
-      'Documentation',
-      'Notes',
-      'Tickets',
-      'Indicateur',
-      'Points de mesures',
-    ],
     vSelectedTab: 'Equipements',
     vSelectItemAttributes: [],
     vSelectItemAutodeskAttributes: [],
@@ -565,14 +881,59 @@ export default {
     chartData: (any = null),
     t_index: (number = 0),
     timeactuelle: (string = 'date ?'),
-    show_formdoc : false,
+    show_formdoc: false,
     showFormTicket: false,
-    showLoader : false,
-    alert_ind : '',
-    type_alert : '',
-    alert : false,
+    showDocvalue: false,
+    showLoader: false,
+    alert_ind: '',
+    type_alert: '',
+    alert: false,
+    idDoc: 0,
+    nameFile: '',
 
-    }),
+    itemOverflowMenu: null,
+    itemOverflowMenuAttr: null,
+    showFormAttributeValue: false,
+    selectedAttribut: null,
+    ShowFormDocAttrs: false,
+    ShowFormDocCat: false,
+    idEl: null,
+    itemOp: null,
+    selectedCategory: null,
+    idCatEl: null,
+
+    getIcon: getIcon,
+    radarOptions: {
+      responsive: true,
+      scales: {
+        r: {
+          angleLines: { display: true }, // Affiche les lignes des angles
+          suggestedMin: 0, // Valeur minimale
+          suggestedMax: 100, // Valeur maximale
+        },
+      },
+      plugins: {
+        legend: {
+          position: 'top', // Position de la légende
+        },
+        tooltip: {
+          callbacks: {
+            label: function (context) {
+              return `${context.dataset.label}: ${context.raw}`;
+            },
+          },
+        },
+      },
+    },
+
+    globalColored: false,
+    globalSprite: false,
+    globalHidden: false,
+    parentAttribut: [],
+    parentDocumentation: [],
+
+  }), // end of data
+
   mounted() {
     this.timeactuelle = this.getFormattedDateFromTemporalData();
     this.$nextTick(() => {
@@ -587,200 +948,37 @@ export default {
     });
   },
   computed: {
-    // treeviewItems() {
-    //   console.log('------> contexts', this.contexts);
-    //   if (!this.contexts[0].nomenclature) {
-    //     return [];
-    //   }
-    //   let index = 0;
-    //   let res = [];
-    //   const nomenclatureObj = this.contexts[0].nomenclature;
-    //   const attributeItems = Object.entries(nomenclatureObj).map(
-    //     ([key, value]) => {
-    //       const obj = {
-    //         id: key + index,
-    //         name: "Catégorie d'attribut: " + key,
-    //         children: value?.map((item, itemIndex) => ({
-    //           id: `${key}-${itemIndex}`,
-    //           name: item,
-    //         })),
-    //       };
-    //       index += 1;
-    //       return obj;
-    //     }
-    //   );
-    //   res = res.concat(attributeItems);
-    //   res.push({
-    //     id: 'Tickets' + index,
-    //     name: 'Tickets',
-    //     children: [
-    //       { id: 'Tickets-declare0', name: 'Tickets déclarés', children: [] },
-    //       { id: 'Tickets-en-cours1', name: 'Tickets en cours', children: [] },
-    //       { id: 'Tickets-ferme2', name: 'Tickets cloturés', children: [] },
-    //     ],
-    //   });
-    //   index += 1;
-    //   res.push({
-    //     id: 'Insights' + index,
-    //     name: 'Insights',
-    //     children: [
-    //       { id: 'cp0', name: 'cp1', children: [] },
-    //       { id: 'cp1', name: 'cp2', children: [] },
-    //       { id: 'cp2', name: 'cp3', children: [] },
-    //     ],
-    //   });
-    //   index += 1;
-
-    //   res.push({
-    //     id: 'Endoints' + index,
-    //     name: 'Endpoints',
-    //     children: [
-    //       { id: 'ep0', name: 'ep1', children: [] },
-    //       { id: 'ep1', name: 'ep2', children: [] },
-    //       { id: 'ep2', name: 'ep3', children: [] },
-    //     ],
-    //   });
-    //   index += 1;
-
-    //   res.push({
-    //     id: 'Notes' + index,
-    //     name: 'Notes',
-    //     children: [
-    //       { id: 'Nombre de notes', name: 'Nombre de notes', children: [] },
-    //     ],
-    //   });
-    //   index += 1;
-
-    //   res.push({
-    //     id: 'Documents' + index,
-    //     name: 'Documents',
-    //     children: [
-    //       {
-    //         id: 'Nombre de documents',
-    //         name: 'Nombre de documents',
-    //         children: [],
-    //       },
-    //     ],
-    //   });
-    //   index += 1;
-
-    //   console.log('------> items', res);
-
-    //   return res;
-    // },
+    vSelectLabel() {
+      let itemName = '';
+      if (this.selected_data_item_name) {
+        itemName = this.selected_data_item_name;
+      } else if (this.$store.state.appDataStore.user_selected.grp) {
+        itemName = this.$store.state.appDataStore.user_selected.grp;
+      } else if (this.$store.state.appDataStore.user_selected.cat) {
+        itemName = this.$store.state.appDataStore.user_selected.cat;
+      } else if (this.$store.state.appDataStore.user_selected.ctx) {
+        itemName = this.$store.state.appDataStore.user_selected.ctx;
+      }
+      if (itemName) {
+        return 'Onglet selectionné sur ' + itemName;
+      }
+      return 'Onglet selectionné';
+    },
 
     filteredContexts() {
       if (this.contexts) {
-        return this.contexts[0]?.data;
+        this.$emit('allFiltredData', this.contexts); // will make sprites appear
+        return this.contexts;
       }
-    },
-
-    filteredContextsV() {
-      if (this.contexts && this.contexts[0]?.data) {
-        Object.keys(this.selections).forEach((key) => {
-          if (
-            Array.isArray(this.selections[key]) &&
-            this.selections[key].length === 0
-          ) {
-            delete this.selections[key];
-          }
-        });
-
-        if (Object.keys(this.selections).length === 0) {
-          let allFilteredData = this.contexts[0]?.data;
-          this.$emit('allFiltredData', allFilteredData);
-          if (this.currentfilter) {
-            this.$store.commit(
-              MutationTypes.SET_DLDATA,
-              this.sortDataByAttribute(this.currentfilter, [...allFilteredData])
-            );
-            return this.sortDataByAttribute(this.currentfilter, [
-              ...allFilteredData,
-            ]);
-          } else {
-            //this.extractData();
-            return this.contexts[0]?.data;
-          }
-        }
-
-        const criteria = Object.entries(this.selections).map(
-          ([key, values]) => {
-            const [label, category] = key.split('/');
-            return { label, category, values };
-          }
-        );
-
-        let allFilteredData = [];
-
-        criteria.forEach((criterion, index) => {
-          const filteredDataForCriterion = this.contexts[0].data.filter(
-            (object) => {
-              const category = object.categoryAttributes.find(
-                (cat) => cat.name === criterion.category
-              );
-              return criterion.values.some((value) => {
-                if (value === '<empty>') {
-                  if (
-                    !category ||
-                    !category.attributs.some(
-                      (attr) => attr.label === criterion.label
-                    )
-                  ) {
-                    return true;
-                  }
-                  const attribute = category.attributs.find(
-                    (attr) => attr.label === criterion.label
-                  );
-                  return !attribute || attribute.value === '';
-                } else {
-                  return (
-                    category &&
-                    category.attributs.some(
-                      (attr) =>
-                        attr.label === criterion.label && attr.value === value
-                    )
-                  );
-                }
-              });
-            }
-          );
-          if (index === 0) {
-            allFilteredData = filteredDataForCriterion;
-          } else {
-            allFilteredData = allFilteredData.filter((item) =>
-              filteredDataForCriterion.includes(item)
-            );
-          }
-        });
-        this.$emit('allFiltredData', allFilteredData);
-        if (this.currentfilter && allFilteredData != []) {
-          this.$store.commit(
-            MutationTypes.SET_DLDATA,
-            this.sortDataByAttribute(this.currentfilter, [...allFilteredData])
-          );
-          return this.sortDataByAttribute(this.currentfilter, [
-            ...allFilteredData,
-          ]);
-        } else {
-          //this.extractData(allFilteredData);
-
-          return allFilteredData;
-        }
-      }
-    },
-
-    temporality() {
-      return this.$store.state.appDataStore.temporalitySelected.name;
     },
 
     currentTargetItemId() {
       let dynamicId = null;
       if (this.selected_id) {
         dynamicId = this.selected_id;
-      } else if (this.$store.state.appDataStore.user_selected.grp.length > 0) {
+      } else if (this.$store.state.appDataStore.user_selected.grp) {
         let found = this.grp_list.find(
-          (grp) =>
-            grp.name === this.$store.state.appDataStore.user_selected.grp[0]
+          (grp) => grp.name === this.$store.state.appDataStore.user_selected.grp
         );
         dynamicId = found.dynamicId;
       } else if (this.$store.state.appDataStore.user_selected.cat) {
@@ -795,7 +993,100 @@ export default {
         dynamicId = found.dynamicId;
       }
       return dynamicId;
+    },
+
+    loadingState() {
+      return this.$store.state.appDataStore.loading;
+    },
+
+    loadingCount() {
+      return this.$store.state.appDataStore.loadingCount;
+    },
+
+    loadingText() {
+      return this.$store.state.appDataStore.loadingText;
+    },
+
+    vSelectDynamic() {
+      let vSelectTabs = [
+        'Equipements',
+        'Attributs',
+        'Documentation',
+        'Notes',
+        'Tickets',
+        'Indicateur',
+        'Points de mesures',
+        'Radar',
+      ];
+      if (!this.$store.state.appDataStore.user_selected.ctx) {
+        return ['Equipements'];
+      }
+      if (this.selectedEquipement) {
+        if (this.selectedEquipement.nbr_cp == 0) {
+          vSelectTabs = vSelectTabs.filter((tab) => tab !== 'Indicateur');
+        }
+        if (this.selectedEquipement.nbr_ep == 0) {
+          vSelectTabs = vSelectTabs.filter(
+            (tab) => tab !== 'Points de mesures'
+          );
+        }
+        if (this.selectedEquipement.nbr_notes == 0) {
+          vSelectTabs = vSelectTabs.filter((tab) => tab !== 'Notes');
+        }
+      }
+
+      if (this.selected_id) {
+        return vSelectTabs.filter((tab) => tab !== 'Radar');
+      } else if (this.$store.state.appDataStore.user_selected.grp) {
+        return vSelectTabs.filter((tab) => tab !== 'Radar');
+      } else if (this.$store.state.appDataStore.user_selected.cat) {
+        return vSelectTabs;
+      }
+
+      return vSelectTabs;
+    },
+
+    radarData() {
+      console.log('selection', this.filteredContexts);
+      const groupCounts = {};
+      for(const group of this.filteredContexts){
+        // if(!Object.keys(groupCounts).includes(group.name)){
+        if(!groupCounts[group.name]){
+          groupCounts[group.name]= group.nbr_equipments || group.groupItems.length || 0;
+        } else {
+          console.warn('group already exists, weird occurance, please investigate');
+        }
+      }
+
+      // // Extraire les groupes (labels) et les valeurs (counts)
+      const labels = Object.keys(groupCounts); // Les noms des groupes
+      const data = Object.values(groupCounts); // Le nombre d'équipements par groupe
+
+      return {
+        labels, // Les groupes uniques
+        datasets: [
+          {
+            label: "Nombre d'équipements par groupe",
+            data, // Les valeurs correspondant à chaque groupe
+            backgroundColor: 'rgba(54, 162, 235, 0.2)',
+            borderColor: 'rgba(54, 162, 235, 1)',
+            borderWidth: 1,
+          },
+        ],
+      };
+    },
+
+    temporality() {
+      return this.$store.state.appDataStore.temporalitySelected;
+    },
+
+    storeItemSelected(){
+      return this.$store.state.appDataStore.itemSelected;
     }
+
+    // t_index() {
+    //   return this.$store.state.appDataStore.t_index;
+    // },
   },
 
   methods: {
@@ -849,33 +1140,32 @@ export default {
       return dataArray;
     },
 
-    deleteAttrSelected(item) {
-      let selectedKeys = this.selectedKeys;
-      if (item.parentName === item.childName) {
-        this.selectedKeys = selectedKeys.filter(
-          (key) => !key.startsWith(item.parentName)
+    goBack() {
+      if (this.$store.state.appDataStore.user_selected.grp) {
+        const cat = this.$store.state.appDataStore.user_selection_list.cat.find(
+          (cat) => cat.name === this.$store.state.appDataStore.user_selected.cat
         );
-      } else {
-        const childIndex = this.contexts[0].nomenclature[
-          item.parentName
-        ].indexOf(item.childName);
-        if (childIndex !== -1) {
-          const keyToRemove = `${item.parentName}-${childIndex}`;
-          this.selectedKeys = this.selectedKeys.filter(
-            (key) => key !== keyToRemove
-          );
-        }
+        this.emitValue('cat', cat);
+      } else if (this.$store.state.appDataStore.user_selected.cat) {
+        const ctx = this.$store.state.appDataStore.user_selection_list.ctx.find(
+          (ctx) => ctx.name === this.$store.state.appDataStore.user_selected.ctx
+        );
+        this.emitValue('ctx', ctx);
+      } else if (this.$store.state.appDataStore.user_selected.ctx) {
+        this.emitValue('ctx', null);
       }
+      this.vSelectedTab = 'Equipements';
     },
-
     emitValue(listType, value) {
       if (listType == 'item') {
         this.selected_id = null;
         this.selected_data_item_name = null;
         return;
       }
+      this.$refs.dataTable.clearAllSprites();
+      this.globalSprite = false;
       if (listType == 'ctx' || listType == 'cat') {
-        this.selected_grp = [];
+        this.selected_grp = '';
       }
       if (listType == 'ctx') {
         this.selected_cat = '';
@@ -888,53 +1178,6 @@ export default {
       // if (headerName.length > 0)
       //   this.$store.commit(MutationTypes.SET_ATTR, headerName);
     },
-
-    // extractData(givendata = this.filteredContexts) {
-    //   const dynamicHeaders = this.dynamicHeaders()?.map(
-    //     (header) => header.text
-    //   );
-    //   const filteredContexts = givendata;
-
-    //   // const { filteredContexts } = this;
-    //   if (
-    //     this.$store.state.appDataStore.dl_data_option == false ||
-    //     this.checked == true
-    //   ) {
-    //     this.tableData = filteredContexts?.map((item) => {
-    //       const dataForRow = {};
-    //       dynamicHeaders.forEach((header) => {
-    //         dataForRow['dynamicId'] = item.dynamicId;
-    //         dataForRow['staticId'] = item.staticId;
-    //         if (header.includes('Nom')) {
-    //           dataForRow['Nom'] = item.name;
-    //         } else {
-    //           const attributeValue = this.getAttributeValueDL(item, header);
-    //           dataForRow[header] = attributeValue;
-    //         }
-    //       });
-    //       return dataForRow;
-    //     });
-    //   } else {
-    //     this.tableData = filteredContexts?.map((item) => {
-    //       const dataForRow = {
-    //         dynamicId: item.dynamicId,
-    //         staticId: item.staticId,
-    //         Nom: item.name,
-    //       };
-
-    //       item.categoryAttributes.forEach((category) => {
-    //         category.attributs.forEach((attr) => {
-    //           const attrKey = `${attr.label}/${category.name}`;
-    //           dataForRow[attrKey] = attr.value;
-    //         });
-    //       });
-
-    //       return dataForRow;
-    //     });
-    //   }
-    //   this.ChipKeySlected();
-    //   this.$store.commit(MutationTypes.SET_DLDATA, this.tableData);
-    // },
 
     getAttributeValueDL(item, attrLabel) {
       const [childName, parentName] = attrLabel.split('/');
@@ -967,140 +1210,87 @@ export default {
       this.selectedEquipement = item;
       this.$emit('item-selected', item);
     },
-    unselectDataView(items){
+
+    unselectDataView() {
+      this.$refs.dataTable.clearSelectedItem();
       this.selected_id = null;
       this.selected_data_item_name = null;
       this.selectedEquipement = null;
-      this.$emit('unselect-data-view', items);
+
+      this.$store.commit(MutationTypes.SET_ITEM_SELECTED, null);
+      this.$store.dispatch(ActionTypes.SELECT_SPRITES, []);
+      this.$store.dispatch(ActionTypes.FIT_TO_VIEW_ITEMS, {
+        dynamicId:
+          this.$store.state.appDataStore.zoneSelected.dynamicId ||
+          this.$store.state.appDataStore.buildingInfo.dynamicId,
+      });
     },
 
-    fitToView(item){
+    fitToView(item) {
       this.$emit('fit-to-view', item);
     },
 
-    ChipKeySlected() {
-      const headers = [
-        {
-          text: 'Nom',
-          value: 'name',
-          sortable: true,
-          filtrable: true,
-          filtrable: true,
-        },
-      ];
-      const selectedItems = this.selectedKeys
-        ?.map((key) => {
-          const foundItem = this.treeviewItems?.find(
-            (item) =>
-              item.children && item.children.find((child) => child.id === key)
-          );
-          if (foundItem) {
-            const foundChild = foundItem.children.find(
-              (child) => child.id === key
-            );
-
-            return {
-              parentName: foundItem.name,
-              childName: foundChild ? foundChild.name : null,
-            };
-          }
-          return null;
-        })
-        .filter((item) => item && item.childName !== null);
-      selectedItems.forEach(({ parentName, childName }) => {
-        headers.push({
-          text: `${childName}/${parentName}`,
-          value: childName,
-          filtrable: true,
-        });
-      });
-
-      let parentCounts = {};
-      let optimizedItems = [];
-
-      if (!this.contexts) {
-        return;
-      }
-      let nomenclature = this.contexts[0].nomenclature;
-
-      selectedItems.forEach((item) => {
-        const { parentName, childName } = item;
-        if (!parentCounts[parentName]) {
-          parentCounts[parentName] = { count: 1, children: [childName] };
-        } else {
-          parentCounts[parentName].count++;
-          parentCounts[parentName].children.push(childName);
-        }
-      });
-
-      for (const parentName in parentCounts) {
-        const parentInfo = parentCounts[parentName];
-        if (
-          nomenclature[parentName] &&
-          nomenclature[parentName].length === parentInfo.count &&
-          nomenclature[parentName].every((child) =>
-            parentInfo.children.includes(child)
-          )
-        ) {
-          optimizedItems.push({ parentName, childName: parentName });
-        } else {
-          parentInfo.children.forEach((childName) =>
-            optimizedItems.push({ parentName, childName })
-          );
-        }
-      }
-      this.keyselected = optimizedItems;
-    },
-
     dynamicHeaders() {
-      let headers = [
+      // Headers depend on user selected context, category or group
+      // if context is selected , show categories.
+      // if category is selected, show groups.
+      // if group is selected, show equipments as we used to do.
+
+      if (!this.$store.state.appDataStore.user_selected.ctx) {
+        // Show Contexts
+        return [
+          { text: 'Nom', value: 'name', sortable: true },
+          {
+            text: 'Nombre de catégories',
+            value: 'nbr_categories',
+            sortable: true,
+          },
+        ];
+      }
+
+      if (!this.$store.state.appDataStore.user_selected.cat) {
+        // Show Categories
+        return [
+          { text: 'Nom', value: 'name', sortable: true },
+          { text: 'Nombre de groupes', value: 'nbr_groups', sortable: true },
+        ];
+      }
+
+      if (!this.$store.state.appDataStore.user_selected.grp) {
+        // Show Groups
+        return [
+          { text: 'Nom', value: 'name', sortable: true },
+          { text: 'Actions', value: 'actions', sortable: false },
+          {
+            text: "Nombre d'équipements",
+            value: 'nbr_equipments',
+            sortable: true,
+          },
+        ];
+      }
+
+      // Show Equipments
+
+      return [
         { text: 'Nom', value: 'name', sortable: true },
+        { text: 'Actions', value: 'actions', sortable: false },
         { text: 'Etage', value: 'floor', sortable: true },
         { text: 'Pièce', value: 'room', sortable: true },
         { text: 'Nombre de tickets', value: 'nbr_tickets', sortable: true },
         { text: 'Nombre de notes', value: 'nbr_notes', sortable: true },
         { text: 'Nombre de documents', value: 'nbr_files', sortable: true },
         { text: 'Nombre de points de mesure', value: 'nbr_ep', sortable: true },
-        { text: 'Nombre d\'insights (profils)', value: 'nbr_cp', sortable: true },
-        { text: 'Nombre de catégories d\'attributs', value: 'nbr_category_attributes', sortable: true },
-
-
+        {
+          text: "Nombre d'insights (profils)",
+          value: 'nbr_cp',
+          sortable: true,
+        },
+        {
+          text: "Nombre de catégories d'attributs",
+          value: 'nbr_category_attributes',
+          sortable: true,
+        },
       ];
-      if (
-        this.$store.state.appDataStore.user_selected.grp.length !=1 
-      ) {
-        headers.push({ text: 'Groupe', value: 'group', sortable: true });
-      }
-
-      const selectedItems = this.selectedKeys
-        ?.map((key) => {
-          const foundItem = this.treeviewItems.find(
-            (item) =>
-              item.children && item.children.find((child) => child.id === key)
-          );
-          if (foundItem) {
-            const foundChild = foundItem.children.find(
-              (child) => child.id === key
-            );
-            return {
-              parentName: foundItem.name,
-              childName: foundChild ? foundChild.name : null,
-            };
-          }
-          return null;
-        })
-        .filter((item) => item && item.childName !== null);
-
-      selectedItems.forEach(({ parentName, childName }) => {
-        if (childName !== 'name') {
-          headers.push({
-            text: `${childName}/${parentName}`,
-            value: childName,
-            filterable: true,
-          });
-        }
-      });
-      return headers;
     },
 
     async downloadFile(referenceIds, filename) {
@@ -1134,8 +1324,8 @@ export default {
         );
         this.activeChart = this.activeChart.filter((id) => id !== dyn);
         this.removegraphInfoCp(dyn);
-        if(this.activeChart.length == 0){
-          this.$emit('buttonClicked');
+        if (this.activeChart.length == 0) {
+          this.$emit('buttonClicked', 'closeVueDoc');
         }
       } else {
         this.addgraphInfoCp(dyn);
@@ -1177,36 +1367,38 @@ export default {
         end: endtime,
       });
 
-      const timeStep = 60000; // Une minute en millisecondes
-      const seenMinutes = new Map();
+      // const timeStep = 60000; // Une minute en millisecondes
+      // const seenMinutes = new Map();
 
-      result.forEach(({ date, value }) => {
-        const minuteTimestamp =
-          Math.floor(new Date(date).getTime() / timeStep) * timeStep;
-        seenMinutes.set(minuteTimestamp, value);
-      });
+      // result.forEach(({ date, value }) => {
+      //   const minuteTimestamp =
+      //     Math.floor(new Date(date).getTime() / timeStep) * timeStep;
+      //   seenMinutes.set(minuteTimestamp, value);
+      // });
 
-      const processedResult = Array.from(
-        { length: Math.floor((endTimestamp - beginTimestamp) / timeStep) + 1 },
-        (_, i) => {
-          const date = beginTimestamp + i * timeStep;
-          return {
-            date,
-            value: seenMinutes.get(date) ?? NaN,
-          };
-        }
+      // const processedResult = Array.from(
+      //   { length: Math.floor((endTimestamp - beginTimestamp) / timeStep) + 1 },
+      //   (_, i) => {
+      //     const date = beginTimestamp + i * timeStep;
+      //     return {
+      //       date,
+      //       value: seenMinutes.get(date) ?? NaN,
+      //     };
+      //   }
+      // );
+      let findEp = this.vSelectItemEndpoints.find(
+        (item) => item.dynamicId == dyn
       );
-      let findEp = this.vSelectItemEndpoints.find((item) => item.dynamicId == dyn);
       if (!findEp) {
-        for(const profil of this.vSelectItemInsights){
+        for (const profil of this.vSelectItemInsights) {
           findEp = profil.endpoints.find((ep) => ep.dynamicId == dyn);
-          if(findEp) break;
+          if (findEp) break;
         }
       }
       // Mettre à jour le tableau de données
       const actuelleTable = {
         dynamicId: dyn,
-        data: processedResult.map(({ date, value }) => ({ x: date, y: value })),
+        data: result.map(({ date, value }) => ({ x: date, y: value })),
         unit: findEp.unit,
         name: findEp.name,
       };
@@ -1214,6 +1406,13 @@ export default {
       this.dataTable = [...this.dataTable, actuelleTable];
       this.labelsChart = this.labels(begintime, endtime).map(this.toDate);
       this.chartData = this.chartDataObject(this.dataTable);
+      //this.chartData = actuelleTable;
+      console.log('*****', this.chartData);
+      // this.chartData = [{x: 1, y:1},
+      //   {x: 2, y:2},
+      //   {x: 3, y:3},
+      //   {x: 4, y:4},
+      // ]
     },
 
     //fonction pour retourner la date string ( beging et end )
@@ -1414,36 +1613,348 @@ export default {
       console.log('dataTable', dataTable);
       return dataTable.map((el, index) => ({
         data: [...el.data],
-        label: `${el.name} ${el.unit || ''}`,
-        color: 'blue',
+        label: el.unit ? `${el.name} (${el.unit})` : el.name,
         dynamicId: el.dynamicId,
         specialAxis: index,
       }));
     },
 
+    changeOverflowItemMenu(index) {
+      console.log('index: ', index);
+      const latItem = this.itemOverflowMenu;
+      if (latItem === index) {
+        this.itemOverflowMenu = null;
+      } else {
+        this.itemOverflowMenu = index;
+        console.log('itemOverflowMenu: ', this.itemOverflowMenu);
+      }
+    },
+
+    changeOverflowItemMenuAttr(index, item) {
+      console.log(`index: ${index} item: ${item}`);
+      const latItem = this.itemOverflowMenu;
+      const itemCateg = item;
+      if (
+        latItem === this.itemOverflowMenu &&
+        this.itemOverflowMenuAttr === itemCateg
+      ) {
+        this.itemOverflowMenuAttr = null;
+      } else {
+        this.itemOverflowMenuAttr = itemCateg;
+        this.itemOverflowMenu = index;
+      }
+    },
+
     ShowDialog() {
-    this.showFormTicket = !this.showFormTicket;
+      this.showFormTicket = !this.showFormTicket;
     },
     ShowFormDoc() {
       this.show_formdoc = !this.show_formdoc;
     },
-    async showAlert(v) {
-    if (v.status === 'success') {
-      this.alert = true
-      this.alert_ind = v.message
-      this.type_alert = v.status
-    } else {
-      this.alert = true
-      this.alert_ind = v.message
-      this.type_alert = v.status
-    }
 
+    ShowFormDocAttr() {
+      this.ShowFormDocAttrs = !this.ShowFormDocAttrs;
+      if (!this.ShowFormDocAttrs) {
+        this.updateAttributes();
+      }
+    },
+    ShowFormDocCate() {
+      this.ShowFormDocCat = !this.ShowFormDocCat;
+    },
+    ShowFormAttribute() {
+      this.showFormAttributeValue = !this.showFormAttributeValue;
     },
 
-    async updateAttributes(){
+    async editattr(attr, id, item) {
+      this.ShowFormDocAttrs = true;
+      this.selectedAttribut = attr;
+      this.idEl = id;
+      this.itemOp = item;
+    },
+
+    async editCattattr(id, item) {
+      this.ShowFormDocCat = true;
+      this.selectedCategory = item;
+      this.idCatEl = id;
+    },
+
+    async DeleteFile(fileId, referenceId, space) {
+      // console.log('DeleteFile space: ', space);
+      const buildingId = localStorage.getItem('idBuilding');
+      // console.log('parent: ', referenceId, 'fileId: ', fileId);
+
+      const result = await this.$store.dispatch(ActionTypes.DELETE_FILE, {
+        buildingId: localStorage.getItem('idBuilding'),
+        referenceId: referenceId,
+        fileId: fileId,
+      });
+      result.status == 200
+        ? this.showAlert({
+            status: 'success',
+            message: 'Document supprimé avec succès',
+            context: 'document',
+          })
+        : this.showAlert({
+            status: 'error',
+            message: 'Erreur lors de la suppression du document',
+            context: 'document',
+            space_context: space,
+          });
+      this.updateDocumentation();
+    },
+
+    async DeleteAttribut(referenceId, cateId, name) {
+      const result = await this.$store.dispatch(ActionTypes.DELETE_ATTRIBUT, {
+        buildingId: localStorage.getItem('idBuilding'),
+        referenceId: referenceId,
+        cateId: cateId,
+        name: name,
+      });
+      result.status == 200
+        ? this.showAlert({
+            status: 'success',
+            message: 'Attribut supprimé avec succès',
+            context: 'Attribut',
+          })
+        : this.showAlert({
+            status: 'error',
+            message: "Erreur lors de la suppression de l'attribut",
+            context: 'document',
+            space_context: name,
+          });
+      // this.getdataofelement()
+      this.updateAttributes();
+    },
+
+    async UpdateAttribut(referenceId, cateId, name, item) {
+      console.warn(referenceId, cateId, name, item);
+
+      const result = await this.$store.dispatch(ActionTypes.UPDATE_ATTRIBUT, {
+        buildingId: localStorage.getItem('idBuilding'),
+        referenceId: referenceId,
+        cateId: cateId,
+        name: name,
+        item: item,
+      });
+      result.status == 200
+        ? this.showAlert({
+            status: 'success',
+            message: 'Attribut modifié avec succès',
+            context: 'Attribut',
+          })
+        : this.showAlert({
+            status: 'error',
+            message: "Erreur lors de la mise à jour de l'attribut",
+            context: 'document',
+            space_context: name,
+          });
+      // this.getdataofelement()
+      this.updateAttributes();
+    },
+
+    async deleteCateAttr(referenceId, cateId, name) {
+      console.log(referenceId, cateId, name);
+
+      const result = await this.$store.dispatch(
+        ActionTypes.DELETE_CATE_ATTRIBUT,
+        {
+          buildingId: localStorage.getItem('idBuilding'),
+          referenceId: referenceId,
+          cateId: cateId,
+        }
+      );
+      result.status == 200
+        ? this.showAlert({
+            status: 'success',
+            message: 'Catégory supprimé avec succès',
+            context: 'catégory attribut',
+          })
+        : this.showAlert({
+            status: 'error',
+            message: 'Erreur lors de la suppression de la catégorie',
+            context: 'cétegory',
+            space_context: name,
+          });
+      // this.getdataofelement()
+      this.updateAttributes();
+    },
+
+    async updateCateAttr(referenceId, cateId, name, item) {
+      console.log(referenceId, cateId, name);
+
+      const result = await this.$store.dispatch(
+        ActionTypes.UPDATE_CATE_ATTRIBUT,
+        {
+          buildingId: localStorage.getItem('idBuilding'),
+          referenceId: referenceId,
+          cateId: cateId,
+          item: item,
+        }
+      );
+      result.status == 200
+        ? this.showAlert({
+            status: 'success',
+            message: 'Catégory edité avec succès',
+            context: 'catégory attribut',
+          })
+        : this.showAlert({
+            status: 'error',
+            message: "Erreur lors de l'edit de la catégorie",
+            context: 'cétegory',
+            space_context: name,
+          });
+      //this.getdataofelement()
+      this.updateAttributes();
+    },
+
+    showDoc(referencedId, nameFile) {
+      if (!this.showDocvalue) {
+        this.$emit('buttonClicked', 'vueDoc');
+      }
+      this.nameFile = nameFile;
+      this.idDoc = referencedId;
+      this.showDocvalue = true;
+    },
+
+    closeVueDoc() {
+      this.showDocvalue = false;
+      this.$emit('buttonClicked', 'vueDocClose');
+    },
+
+    closeOverMenu() {
+      this.itemOverflowMenu = null;
+    },
+
+    handleValidated(updatedItem, el, dyn, item) {
+      console.warn(
+        'Objet reçu après validation :',
+        item,
+        el.dynamicId,
+        dyn.label,
+        updatedItem
+      );
+      // console.log(updatedItem , el , dyn );
+      const formattedItem = {
+        attributeLabel: updatedItem.label,
+        attributeUnit: updatedItem.unit,
+        attributeValue: updatedItem.value,
+      };
+
+      this.UpdateAttribut(item, el.dynamicId, dyn.label, formattedItem);
+    },
+
+    handleValidatedCate(id, cateId, item) {
+      // console.log(updatedItem , el , dyn );
+      const formattedItem = {
+        categoryName: item.name,
+      };
+
+      console.warn(
+        'Objet reçu après validation :::::::',
+        id,
+        cateId,
+        'category',
+        formattedItem
+      );
+      this.updateCateAttr(id, cateId, 'category', formattedItem);
+    },
+
+    async updateParentAttribut() {
+      const buildingId = localStorage.getItem('idBuilding');
+      const elementDynamicId = this.currentTargetItemId;
+
+      const parentPromise = [
+        this.$store.dispatch(ActionTypes.GET_PARENT, {
+          buildingId: buildingId,
+          referenceIds: elementDynamicId,
+        }),
+      ];
+
+      const resultParent = await Promise.all(parentPromise);
+      const parents = resultParent[0];
+
+      const parentDynamicIds = parents.map((parent) => parent.dynamicId);
+
+      const parentDocPromise = [
+        this.$store.dispatch(ActionTypes.GET_ATTRIBUT_LIST_MULTIPLE, {
+          buildingId,
+          referenceIds: parentDynamicIds,
+        }),
+      ];
+
+      const parentDocResult = await Promise.all(parentDocPromise);
+      const parentDocumentationResult = parentDocResult[0];
+
+      let parentDocumentation = {};
+      parents.forEach((parent, index) => {
+        parentDocumentation[parent.dynamicId] = {
+          name: parent.name,
+          documentation: parentDocumentationResult[index],
+        };
+      });
+
+      this.parentAttribut = {
+        parents: parentDocumentation,
+      };
+    },
+
+    async updateParentDocumentation(){
+      const buildingId = localStorage.getItem('idBuilding');
+      const elementDynamicId = this.currentTargetItemId;
+
+      const parentPromise = [
+        this.$store.dispatch(ActionTypes.GET_PARENT, {
+          buildingId: buildingId,
+          referenceIds: elementDynamicId,
+        }),
+      ];
+
+      const resultParent = await Promise.all(parentPromise);
+      const parents = resultParent[0];
+
+      let parentDocumentation = {};
+      for (let parent of parents) {
+        const parentDocPromise = [
+          this.$store.dispatch(ActionTypes.GET_DOCUMENTATION, {
+            buildingId: buildingId,
+            referenceIds: parent.dynamicId,
+          }),
+        ];
+        const parentDocResult = await Promise.all(parentDocPromise);
+        parentDocumentation[parent.dynamicId] = {
+          name: parent.name,
+          dynamicId: parent.dynamicId,
+          documentation: parentDocResult[0]
+        };
+      }
+      this.parentDocumentation = {
+        parents: parentDocumentation,
+      };
+    },
+
+    async showAlert(v) {
+      if (v.status === 'success') {
+        this.alert = true;
+        this.alert_ind = v.message;
+        this.type_alert = v.status;
+      } else {
+        this.alert = true;
+        this.alert_ind = v.message;
+        this.type_alert = v.status;
+      }
+    },
+
+    async updateAttributes() {
+      this.$store.commit(MutationTypes.INCREMENT_LOADING_COUNT);
+      this.$store.commit(
+        MutationTypes.SET_LOADING_TEXT,
+        'Chargement des attributs...'
+      );
       const buildingId = localStorage.getItem('idBuilding');
       const dynamicId = this.currentTargetItemId;
-      const attributs = await this.$store.dispatch(
+      try {
+        this.updateParentAttribut();
+        const attributs = await this.$store.dispatch(
           ActionTypes.GET_ATTRIBUT_LIST_MULTIPLE,
           {
             buildingId,
@@ -1454,37 +1965,52 @@ export default {
           (response) => response.dynamicId === dynamicId
         );
         this.vSelectItemAttributes = response.categoryAttributes;
-        if(this.selectedEquipement?.dynamicId == dynamicId ) { // 
-          // get autodesk viewer properties 
-          console
+        if (this.selectedEquipement?.dynamicId == dynamicId) {
+          //
+          // get autodesk viewer properties
+          console;
           const properties = await this.$store.dispatch(
-          ActionTypes.GET_VIEWER_OBJECT_PROPERTIES,this.selectedEquipement.dbid
-        );
+            ActionTypes.GET_VIEWER_OBJECT_PROPERTIES,
+            this.selectedEquipement.dbid
+          );
 
           const newAttributs = properties.properties.map((prop) => {
             return {
               label: prop.displayName,
               value: prop.displayValue,
             };
-          })
+          });
 
           const revitCategory = {
             name: 'Revit-Autodesk properties',
-            attributs: newAttributs
-          }
-        this.vSelectItemAttributes.push(revitCategory);
-    }
+            attributs: newAttributs,
+          };
+          this.vSelectItemAttributes.push(revitCategory);
+        }
+      } catch (error) {
+        console.error('Error fetching attributes');
+      } finally {
+        this.$store.commit(MutationTypes.DECREMENT_LOADING_COUNT);
+      }
     },
-    async updateDocumentation(){
+    async updateDocumentation() {
+      this.$store.commit(MutationTypes.INCREMENT_LOADING_COUNT);
+      this.$store.commit(
+        MutationTypes.SET_LOADING_TEXT,
+        'Chargement des documents...'
+      );
       const buildingId = localStorage.getItem('idBuilding');
       const dynamicId = this.currentTargetItemId;
-      const documentation = await this.$store.dispatch(
+      try {
+        const documentation = await this.$store.dispatch(
           ActionTypes.GET_DOCUMENTATION,
           {
             buildingId: buildingId,
             referenceIds: dynamicId,
           }
         );
+        await this.updateParentDocumentation();
+
         this.vSelectItemDocumentation = await Promise.all(
           documentation.map(async (item) => {
             // Check for image file extensions
@@ -1508,12 +2034,22 @@ export default {
             return item;
           })
         );
-      
+      } catch (error) {
+        console.error('Error fetching documentation');
+      } finally {
+        this.$store.commit(MutationTypes.DECREMENT_LOADING_COUNT);
+      }
     },
-    async updateNotes(){
+    async updateNotes() {
+      this.$store.commit(MutationTypes.INCREMENT_LOADING_COUNT);
+      this.$store.commit(
+        MutationTypes.SET_LOADING_TEXT,
+        'Chargement des notes...'
+      );
       const buildingId = localStorage.getItem('idBuilding');
       const dynamicId = this.currentTargetItemId;
-      const notes = await this.$store.dispatch(ActionTypes.GET_NOTES, {
+      try {
+        const notes = await this.$store.dispatch(ActionTypes.GET_NOTES, {
           buildingId: buildingId,
           referenceIds: dynamicId,
         });
@@ -1547,20 +2083,42 @@ export default {
             return item;
           })
         );
+      } catch {
+        console.error('Error fetching notes');
+      } finally {
+        this.$store.commit(MutationTypes.DECREMENT_LOADING_COUNT);
+      }
     },
-    async updateTickets(){
+    async updateTickets() {
+      this.$store.commit(MutationTypes.INCREMENT_LOADING_COUNT);
+      this.$store.commit(
+        MutationTypes.SET_LOADING_TEXT,
+        'Chargement des tickets...'
+      );
       const buildingId = localStorage.getItem('idBuilding');
       const dynamicId = this.currentTargetItemId;
-      const tickets = await this.$store.dispatch(ActionTypes.GET_TICKET, {
+      try {
+        const tickets = await this.$store.dispatch(ActionTypes.GET_TICKET, {
           buildingId: buildingId,
           referenceIds: dynamicId,
         });
         this.vSelectItemTickets = tickets;
+      } catch {
+        console.error('Error fetching tickets');
+      } finally {
+        this.$store.commit(MutationTypes.DECREMENT_LOADING_COUNT);
+      }
     },
-    async updateIndicateur(){
+    async updateIndicateur() {
+      this.$store.commit(MutationTypes.INCREMENT_LOADING_COUNT);
+      this.$store.commit(
+        MutationTypes.SET_LOADING_TEXT,
+        'Chargement des indicateurs...'
+      );
       const buildingId = localStorage.getItem('idBuilding');
       const dynamicId = this.currentTargetItemId;
-      const control_endpoints = await this.$store.dispatch(
+      try {
+        const control_endpoints = await this.$store.dispatch(
           ActionTypes.GET_NODE_CONTROL_ENDPOINT_LIST,
           {
             buildingId: buildingId,
@@ -1575,23 +2133,85 @@ export default {
         );
         this.cpIdToDraw = tmpLst;
         this.vSelectItemInsights = control_endpoints;
+      } catch {
+        console.error('Error fetching control endpoints');
+      } finally {
+        this.$store.commit(MutationTypes.DECREMENT_LOADING_COUNT);
+      }
     },
 
-    async updateEndpoints(){
+    async updateEndpoints() {
+      this.$store.commit(MutationTypes.INCREMENT_LOADING_COUNT);
+      this.$store.commit(
+        MutationTypes.SET_LOADING_TEXT,
+        'Chargement des points de mesures...'
+      );
       const buildingId = localStorage.getItem('idBuilding');
       const dynamicId = this.currentTargetItemId;
-      const endpoints = await this.$store.dispatch(
+      try {
+        const endpoints = await this.$store.dispatch(
           ActionTypes.GET_NODE_ENDPOINT_LIST,
           {
             buildingId: buildingId,
             referenceIds: dynamicId,
           }
         );
-        
         const tmpLst = [];
-        endpoints.filter((ep) => ep.saveTimeSeries == 1).map((item) => tmpLst.push(item.dynamicId));
+        endpoints
+          .filter((ep) => ep.saveTimeSeries == 1)
+          .map((item) => tmpLst.push(item.dynamicId));
         this.cpIdToDraw = tmpLst;
         this.vSelectItemEndpoints = endpoints;
+      } catch {
+        console.error('Error fetching endpoints');
+      } finally {
+        this.$store.commit(MutationTypes.DECREMENT_LOADING_COUNT);
+      }
+    },
+
+    globalFitToView() {
+      this.$store.dispatch(ActionTypes.FIT_TO_VIEW_ITEMS, {
+        dynamicId:
+          this.$store.state.appDataStore.zoneSelected.dynamicId ||
+          this.$store.state.appDataStore.buildingInfo.dynamicId,
+      });
+    },
+
+    globalColorAllGroups() {
+      if (!this.globalColored) {
+        this.$refs.dataTable.colorAllGroups();
+        this.globalColored = true;
+      } else {
+        this.$refs.dataTable.clearAllGroupColors();
+        this.globalColored = false;
+      }
+    },
+
+    globalAddAllSprites() {
+      if (!this.globalSprite) {
+        this.$refs.dataTable.addSpriteAllGroups();
+        this.globalSprite = true;
+      } else {
+        this.$refs.dataTable.clearAllSprites();
+        this.globalSprite = false;
+      }
+    },
+
+    globalHideAllGroups() {
+      if (!this.globalHidden) {
+        this.$refs.dataTable.hideAllGroups();
+        this.globalHidden = true;
+      } else {
+        this.$refs.dataTable.unHideAllGroups();
+        this.globalHidden = false;
+      }
+    },
+
+    isLink(value) {
+      return (
+        typeof value === 'string' &&
+        (value.startsWith('http://') || value.startsWith('https://'))
+      );
     },
   },
   watch: {
@@ -1625,23 +2245,22 @@ export default {
     },
 
     temporality(newVal, oldVal) {
-      
-      if(this.t_index!= 0) {
+      console.log('TEMPORALITY CHANGED !!!!');
+      if (this.t_index != 0) {
         this.t_index = 0;
         return;
-      } 
+      }
 
       this.timeactuelle = this.getFormattedDateFromTemporalData();
       this.reloadNewChartData();
     },
 
-    t_index(newVal,oldVal) {
-      
+    t_index(newVal, oldVal) {
       this.timeactuelle = this.getFormattedDateFromTemporalData();
       this.reloadNewChartData();
     },
 
-    alert(newVal){
+    alert(newVal) {
       if (newVal) {
         this.showLoader = true;
         setTimeout(() => {
@@ -1650,8 +2269,11 @@ export default {
         }, 5000);
       }
     },
-
-
+    storeItemSelected(newVal,oldVal){
+      this.selected_id = newVal.dynamicId;
+      this.selected_data_item_name = newVal.name;
+      this.selectedEquipement = newVal;
+    },
 
     '$store.state.appDataStore.dl_data_option': {
       handler(newValue, oldValue) {
@@ -1660,13 +2282,6 @@ export default {
       deep: true,
       immediate: false,
     },
-
-    // selectedItemTab(newVal, oldVal) {
-    //   this.selected_id = newVal
-    //   if (this.$refs[`row-${newVal}`]) {
-    //     this.$refs[`row-${newVal}`].scrollIntoView({ behavior: 'smooth', block: 'center' });
-    //   }
-    // },
 
     selectedKeys(newVal, oldVal) {
       //this.extractData();
@@ -1682,37 +2297,6 @@ export default {
         resultat[nom].push(numero);
       });
       return resultat;
-    },
-
-    selectedCategory(newVal, oldVal) {
-      if (newVal) {
-        this.filteredAttributes = this.contexts[0].nomenclature[newVal];
-      } else {
-        this.filteredAttributes = [];
-      }
-      this.selectedAttribute = null;
-    },
-
-    selectedAttribute(newVal, oldVal) {
-      if (newVal && this.selectedCategory) {
-        let allValues = [];
-        this.contexts[0].data.forEach((context) => {
-          const category = context.categoryAttributes.find(
-            (cat) => cat.name === this.selectedCategory
-          );
-          if (category) {
-            const filteredAttributess = category.attributs.filter(
-              (attr) => attr.label === newVal
-            );
-            filteredAttributess.forEach((attr) => {
-              allValues.push(attr.value);
-            });
-          }
-        });
-        this.filteredItem = Array.from(new Set(allValues));
-      } else {
-        this.filteredItem = [];
-      }
     },
   },
 };
@@ -1733,8 +2317,9 @@ export default {
   color: white !important;
 }
 
-.scrollable-content{
-  max-height: 74vh;
+.scrollable-content {
+  max-height: 69vh;
+  min-height: 69vh;
   overflow-y: scroll;
 }
 
@@ -1742,20 +2327,6 @@ export default {
   overflow-x: auto;
   overflow-y: auto;
   max-height: fit-content;
-}
-
-::v-deep
-  .v-text-field.v-input--is-focused
-  > .v-input__control
-  > .v-input__slot:after {
-  color: rgba(255, 255, 255, 0) !important;
-}
-
-::v-deep
-  .theme--light.v-text-field
-  > .v-input__control
-  > .v-input__slot:before {
-  border-color: rgba(255, 255, 255, 0) !important;
 }
 
 .red-background {
@@ -1780,12 +2351,6 @@ export default {
   background-color: red !important;
 }
 
-::v-deep .v-data-table__wrapper > table > thead > tr > th:nth-child(1) {
-  position: sticky;
-  left: 0;
-  z-index: 9;
-}
-
 .blur-background {
   background-color: rgba(0, 0, 0, 0.528);
   top: 0;
@@ -1797,55 +2362,8 @@ export default {
   content: '';
 }
 
-.custom-hover-color {
-  background-color: rgb(142, 196, 221) !important;
-}
-
-tr .colortd.custom-hover-color {
-  background-color: rgb(155, 223, 255) !important;
-}
-
-::v-deep .custom-hover-color {
-  background-color: rgb(100, 206, 255) !important;
-}
-
 ::v-deep .v-breadcrumbs {
   padding: 2px !important;
-}
-
-.colortd {
-  background-color: rgb(201, 232, 255);
-}
-
-td {
-  min-width: 250px;
-}
-
-.fixed-first-column table {
-  position: relative;
-}
-
-::v-deep .v-data-footer {
-  display: none;
-}
-
-::v-deep div.v-data-table__wrapper > table > thead > tr > th > i {
-  display: none;
-}
-
-.mouse {
-  width: 101%;
-  height: 50px;
-  background-color: rgb(255, 255, 255);
-  border-radius: 5px;
-  border: 1px solid rgb(0, 0, 0);
-  padding-left: 20px;
-  font-size: 17px;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  transition: 0.5s;
-  color: rgb(47, 47, 47);
 }
 
 .animate {
@@ -1890,50 +2408,6 @@ td {
   }
 }
 
-::v-deep .v-treeview-node__children {
-  padding-left: 20px;
-}
-
-::v-deep .v-treeview-node__root {
-  position: relative;
-  border-radius: 5px;
-  border: 0.2px solid rgb(143, 143, 143);
-  max-height: 20px !important;
-  overflow: hidden;
-  background-color: rgb(255, 255, 255);
-}
-
-::v-deep .v-treeview-node__root:hover {
-  background-color: rgb(238, 238, 238);
-  border: 1px solid rgb(83, 83, 83);
-}
-
-.fixed-first-column tbody td:first-child {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-}
-
-::v-deep
-  .v-data-table__wrapper
-  > table
-  > tbody
-  > tr:nth-child(1)
-  > td:nth-child(1) {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-}
-
-
-
-.fixed-first-column thead th:first-child {
-  position: sticky;
-  left: 0;
-  z-index: 2;
-  background-color: white;
-}
-
 .select-attr {
   -webkit-animation: fade-in 1.2s cubic-bezier(0.39, 0.575, 0.565, 1) both;
   animation: fade-in 1.2s cubic-bezier(0.39, 0.575, 0.565, 1) both;
@@ -1974,99 +2448,6 @@ td {
   }
 }
 
-.font-table {
-  font: normal normal normal 16px/13px Charlevoix !important;
-  letter-spacing: 1.1px;
-  color: #14202c;
-  opacity: 1;
-  box-shadow: none !important;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.hover-magnify:hover {
-  background-color: rgb(219, 218, 218) !important;
-}
-
-.card-title {
-  color: #214353 !important;
-  font-size: 20px !important;
-}
-
-.text-start {
-  justify-content: center;
-  display: flex !important;
-  flex-direction: row !important;
-}
-
-.v-data-table {
-  display: flex;
-  flex-direction: column;
-}
-
-::v-deep .v-data-table__wrapper {
-  flex-shrink: 0;
-  flex-grow: 1;
-  overflow-y: auto !important;
-}
-
-::v-deep th {
-  height: 48px !important;
-  font-size: 14px !important;
-  color: #214353 !important;
-}
-
-::v-deep td {
-  font-size: 14px !important;
-  color: #14202c !important;
-  background-color: #f4f4f4;
-  border-bottom: 1px solid white !important;
-  border-right: 1px solid white !important;
-}
-
-::v-deep tr:hover td {
-  cursor: pointer;
-  background-color: #f0f0f0 !important;
-}
-
-::v-deep .v-icon__svg {
-  fill: #214353 !important;
-}
-
-::v-deep .v-list .v-list-item--active,
-.v-list .v-list-item--active .v-icon {
-  background-color: #2f5321 !important;
-}
-
-::v-deep
-  .v-text-field.v-input--is-focused
-  > .v-input__control
-  > .v-input__slot:after {
-  color: #214353;
-}
-
-::v-deep .v-list-item--link:before {
-  background-color: #1500ff !important;
-}
-
-::v-deep .v-application .primary--text {
-  color: #14202c !important;
-  caret-color: #14202c !important;
-  background-color: #1500ff !important;
-}
-
-::v-deep .v-data-footer__select {
-  visibility: hidden;
-}
-
-.title {
-  letter-spacing: 1.1px;
-  color: #214353;
-  opacity: 1;
-  font-size: 20px !important;
-}
-
 .text {
   font-size: 14px;
   font-family: Charlevoix;
@@ -2074,59 +2455,6 @@ td {
   color: #214353;
   opacity: 1;
   font-size: 14px;
-}
-
-.theme--light.v-data-table .v-data-footer {
-  background: #7b5151 !important;
-}
-
-::v-deep .v-data-footer {
-  width: 100%;
-  margin-right: 0px !important;
-  background: #fff !important;
-  border-bottom-left-radius: 10px;
-  border-bottom-right-radius: 0px;
-}
-
-::v-deep tr > th:first-child {
-  border-top-left-radius: 10px !important;
-}
-
-::v-deep tr > th:last-child {
-  border-top-right-radius: 0px !important;
-}
-
-::v-deep tr > td.text-start {
-  display: flex;
-  align-items: center;
-}
-
-::v-deep .v-data-table__wrapper::-webkit-scrollbar-thumb {
-  background: #e8e8e8;
-  border-top-right-radius: 5px;
-  border-bottom-right-radius: 5px;
-  border: 1px solid rgb(195, 195, 195);
-  transition: 1s;
-}
-
-::v-deep .v-data-table__wrapper::-webkit-scrollbar {
-  width: 10px;
-}
-
-::v-deep .v-data-table__wrapper::-webkit-scrollbar-track {
-  background: #ffffff;
-}
-
-::v-deep .v-data-table__wrapper::-webkit-scrollbar-thumb {
-  background: #e8e8e8;
-  border-top-right-radius: 5px;
-  border-bottom-right-radius: 5px;
-  border: 1px solid rgb(195, 195, 195);
-  transition: 1s;
-}
-
-::v-deep .v-data-table__wrapper::-webkit-scrollbar-thumb:hover {
-  background: #dedede;
 }
 
 .blocInformation {
@@ -2143,33 +2471,14 @@ td {
 .inventory-container {
   display: flex;
   flex-wrap: wrap;
+  height: calc(100% - 260px);
   margin-top: 5px;
 }
-/* Inventory item with an image */
-.inventory-item.inventory-item-image {
-  width: 74%; /* Make it take full width for better preview */
-  height: auto; /* Adjust height dynamically */
-  flex-direction: column; /* Stack content vertically */
-  align-items: flex-start; /* Align text and image */
-  /* box-shadow: 0 6px 24px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.1); */
-  border-radius: 4px;
-  background-color: white;
-}
 
-/* Preview image inside an inventory item */
-.item-preview-image {
-  max-width: 100%;
-  max-height: 200px; /* Limit height for large images */
-  margin-top: 10px;
-  border-radius: 4px; /* Add a slight border radius for aesthetics */
-  object-fit: contain; /* Maintain aspect ratio */
-}
-
-/* Inventory item without an image remains the same */
 .inventory-item {
-  width: 74%; /* Keep as-is for non-image items */
+  width: 48%;
   margin: 5px;
-  height: 45px;
+  height: 18px;
   display: flex;
   align-items: center;
   box-sizing: border-box;
@@ -2204,20 +2513,61 @@ td {
   background-color: rgb(199, 199, 199);
 }
 
-.adaptative {
-  /* width: 80%; */
-  overflow: hidden;
-  /* height: 50px; */
-  position: relative;
-  right: 0px;
-}
-
-.title {
+.equipment-title {
   position: relative;
   width: 100%;
   display: flex;
+  letter-spacing: 1.1px;
+  color: #214353;
+  opacity: 1;
+  font-size: 20px !important;
 }
 
+.disabled-icon {
+  pointer-events: none;
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.item-preview-image {
+  max-width: 100%;
+  max-height: 200px; /* Limit height for large images */
+  margin-top: 10px;
+  border-radius: 4px; /* Add a slight border radius for aesthetics */
+  object-fit: contain; /* Maintain aspect ratio */
+}
+
+.icon-rounded-square {
+  margin-bottom: 5px;
+  margin-left: 5px;
+  background-color: #14202c; /* Background color for the square */
+  color: #fff; /* Makes the icon white */
+  border-radius: 8px; /* Adjust for rounded corners */
+  padding: 8px; /* Space between the icon and the square's border */
+  width: 40px; /* Fixed width for the square */
+  height: 40px; /* Fixed height for the square */
+  display: flex; /* Center the icon horizontally and vertically */
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* Optional: adds a subtle shadow */
+}
+
+.icons-global-actions {
+  display: flex;
+  gap: 8px; /* Adjust spacing between icons */
+  align-items: center;
+  width: 100%;
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+.sub-icons-global-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  width: max-content;
+  justify-content: center;
+}
 
 ::v-deep .scrollable-content {
   padding-right: 5px; /* Adds space on the right to simulate a margin */
@@ -2238,7 +2588,6 @@ td {
 
 ::v-deep .scrollable-content::-webkit-scrollbar-track {
   background: #ffffff;
-
 }
 
 ::v-deep .scrollable-content::-webkit-scrollbar-thumb:hover {

@@ -32,6 +32,7 @@ export type StateAppData = typeof state;
 export const state = {
 	buildings: [] as IGetAllBuildingsRes[],
 	zoneSelected: defaultZoneSelected(),
+	lastLoadedZone: defaultZoneSelected(),
 	temporalitySelected: defaultTemporalitySelected(),
 	floors: {} as Record<string, IZoneItem[]>,
 	rooms: {} as Record<number, IZoneItem[]>,
@@ -48,7 +49,11 @@ export const state = {
 	user_selected: {
 		cat: null,
 		ctx: null,
-		grp: [] // Changez ceci pour un tableau
-	}
+		grp: null 
+	},
+	loading : false as boolean,
+	loadingCount : 0 as number,
+	loadingText : 'Chargement ...' as string,
+	inventory : [] as any
 
 };

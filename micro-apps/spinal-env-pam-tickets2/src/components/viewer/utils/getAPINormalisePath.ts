@@ -22,42 +22,29 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-export function defaultZoneSelected(): ISpaceSelectorItem {
-  return {
-    buildingId: '',
-    name: 'Bâtiments',
-    staticId: '',
-    categories: [] as ICategoriesItem[],
-    color: '#FFFFFF',
-    dynamicId: 0,
-    type: 'building',
-    level: 0,
-    isOpen: true,
-    loading: false,
-    patrimoineId: 'patrimoineId',
-    parents: [],
-    isLastInGrp: true,
-    drawLink: [],
-    haveChildren: true,
-  };
-}
+import Vue from "vue";
+import Vuetify from 'vuetify';
+import colors from 'vuetify/lib/util/colors';
+import '@mdi/font/css/materialdesignicons.css';
 
+Vue.use(Vuetify);
 
-export function defaultTemporalitySelected(): ISpaceSelectorItem {
-  return <any>{
-    patrimoineId: "",
-    name: "Valeur courante",
-    staticId: 0,
-    categories: [] as ICategoriesItem[],
-    color: '#FFFFFF',
-    dynamicId: 0,
-    type: 'time',
-    level: 0,
-    isOpen: true,
-    loading: false,
-    parents: [],
-    isLastInGrp: true,
-    drawLink: [],
-    haveChildren: true,
-  };
-}
+export default new Vuetify({
+    theme: {
+        themes: {
+            light: {
+                primary: colors.red.darken1, // #E53935
+                secondary: colors.red.lighten4, // #FFCDD2
+                accent: colors.blueGrey.darken1, // #3F51B5 blue-grey darken-1
+                good: colors.teal.accent3, // #1DE9B6
+                moderate: colors.yellow.lighten1, // #FFEE58
+                unhealthy: colors.orange.lighten1, // #FFA726
+                hazardous: colors.red.accent3, // #FF1744
+                semiTransparent: colors.red.accent3, // FF1744
+            },
+        },
+    },
+    icons: {
+        iconfont: 'mdi'
+    },
+});

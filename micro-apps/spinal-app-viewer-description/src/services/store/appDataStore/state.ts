@@ -23,7 +23,7 @@
  */
 
 import type { IEquipmentItem, IZoneItem } from "../../../../../../global-components/SpaceSelector";
-import type { IViewInfoItemRes } from "../../spinalAPI/GeographicContext/getViewInfo
+import type { IViewInfoItemRes } from "../../spinalAPI/GeographicContext/getViewInfo"
 import type { IGetAllBuildingsRes } from "../../../interfaces/IGetAllBuildingsRes";
 import { defaultTemporalitySelected, defaultZoneSelected } from "./utils/defaultZoneSelected";
 import { INodeItemTree } from "../../../interfaces/INodeItem";
@@ -32,6 +32,7 @@ export type StateAppData = typeof state;
 export const state = {
 	buildings: [] as IGetAllBuildingsRes[],
 	zoneSelected: defaultZoneSelected(),
+	lastLoadedZone: defaultZoneSelected(),
 	temporalitySelected: defaultTemporalitySelected(),
 	floors: {} as Record<string, IZoneItem[]>,
 	rooms: {} as Record<number, IZoneItem[]>,
@@ -43,4 +44,5 @@ export const state = {
 	data: undefined as any,
 	itemToHide : undefined as any,
 	itemToColor : undefined as any,
+	componentSelected : undefined as any,
 };

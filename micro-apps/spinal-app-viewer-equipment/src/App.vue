@@ -69,14 +69,12 @@ with this file. If not, see
           @onActionClick="onActionClick" />
       </div>
     </div>
-
     <div class="dataBody">
       <viewerApp :class="{ 'active3D': isActive3D }" class="viewerContainer"></viewerApp>
       <dataSideApp :DActive="isActive3D" :ActiveData="isActive" :class="{ 'active': isActive, 'inactive': isActive3D }"
         :selected_attr="$store.state.appDataStore.attr" class="appContainer" :element_clicked="el_clicked"
-        :config="config" :selectedZone="selectedZone" :data="displayedData" 
+        :config="config" :selectedZone="selectedZone" :tableData="displayedData" 
         @clickOnDataView="onDataViewClicked"
-        @unselect-data-view="unselectDataView"
         @fit-to-view="fitToView"
         @buttonClicked="toggleActive" @buttonClicked3D="toggleActive3D">
       </dataSideApp>
@@ -199,13 +197,27 @@ class App extends Vue {
 
     });
 
+    const buildingId = localStorage.getItem("idBuilding");
+    const building = await this.$store.dispatch(
+      ActionTypes.GET_BOS_BUILDING,
+      {
+        buildingId: buildingId,
+      }
+    );
+    console.log('BUILDING', building);
+    this.$store.state.appDataStore.zoneSelected
+    this.$store.commit(MutationTypes.SET_BUILDING_INFO, building);
+    console.log('BUILDING INFO', this.$store.state.appDataStore.buildingInfo);
     const item = {
       buildingId: localStorage.getItem("idBuilding"),
-      dynamicId: 0,
+      dynamicId: building.dynamicId,
       parents : [],
       type: "building",
     }
+    
     this.onActionClick({ button: { onclickEvent: ActionTypes.OPEN_VIEWER }, item: item });
+
+    
 
     try {
       this.pageSate = PAGE_STATES.loading;
@@ -245,10 +257,17 @@ class App extends Vue {
     this.$store.commit(MutationTypes.SET_TEMPORALITY, v);
   }
 
-  toggleActive() {
+  toggleActive(value) {
     if (this.isActive3D)
       this.isActive3D = false
     this.isActive = !this.isActive;
+    if (value === 'vueDoc') {
+      this.isActive = true
+      this.isActive3D = false
+    } else if (value === 'vueDocClose') {
+      this.isActive = false
+      this.isActive3D = false
+    }
   }
 
 
@@ -261,28 +280,53 @@ class App extends Vue {
   async onSpaceSelectOpen(item?: ISpaceSelectorItem): Promise<IZoneItem[]> {
     switch (item?.type) {
       case undefined:
+
         const buildingId = localStorage.getItem("idBuilding");
-        const playload = {
-          config,
-          item: { buildingId, type: "building" },
-        };
+        if (buildingId) {
+          const playload = {
+            config,
+            item: { buildingId, type: "building" },
+          };
 
-        const promises = [
-          this.$store.dispatch(ActionTypes.GET_BUILDING_BY_ID, { buildingId }),
-        ];
+          const promises = [
+            this.$store.dispatch(ActionTypes.GET_BUILDING_BY_ID, { buildingId }),
+          ];
 
-        const [building, items] = await Promise.all(promises);
+          const [building, items] = await Promise.all(promises);
 
-        return [
-          {
-            name: building.name,
-            staticId: building.id,
-            categories: [],
-            color: "#35CAE5",
-            dynamicId: 0,
-            type: "building",
-          },
-        ];
+          const realBuilding = await this.$store.dispatch(
+            ActionTypes.GET_BOS_BUILDING,
+            { buildingId }
+          )
+          return [
+            {
+              name: realBuilding.name,
+              staticId: building.id,
+              categories: [],
+              color: realBuilding.color,
+              dynamicId: realBuilding.dynamicId,
+              type: 'building',
+            },
+          ];
+        } else {
+          const building = await this.$store.dispatch(
+            ActionTypes.GET_BOS_BUILDING,
+            {
+              buildingId: null,
+            }
+          );
+          console.log(building);
+          return [
+            {
+              name: building.name,
+              staticId: building.id,
+              categories: [],
+              color: '#35CAE5',
+              dynamicId: building.dynamicId,
+              type: 'building',
+            },
+          ];
+        }
       case "building":
         return await this.$store.dispatch(ActionTypes.GET_FLOORS, {
           buildingId: item.staticId,
@@ -346,19 +390,14 @@ class App extends Vue {
   async onDataViewClicked(item: TGeoItem | TGeoItem[]) {
     if (!item) return;
 
-    this.$store.commit(MutationTypes.SET_ITEM_SELECTED, item);
+    // this.$store.commit(MutationTypes.SET_ITEM_SELECTED, item);
     this.$store.dispatch(ActionTypes.SELECT_SPRITES, [item.dynamicId]);
 
-  }
-  async unselectDataView(items) {
-    if (!items) return;
-    this.$store.commit(MutationTypes.SET_ITEM_SELECTED, null);
-    this.$store.dispatch(ActionTypes.SELECT_SPRITES, []);
-    this.$store.dispatch(ActionTypes.FIT_TO_VIEW_ITEMS, items);
   }
 
   async fitToView(item: TGeoItem | TGeoItem[]) {
     if (!item) return;
+    console.log('fitToView', item);
     this.$store.dispatch(ActionTypes.FIT_TO_VIEW_ITEMS, item);
   }
 
@@ -372,7 +411,6 @@ class App extends Vue {
 
 
   onActionClick({ button, item }) {
-    // button.onclickEvent = "OPEN_VIEWER"
     
 
     const data = {
@@ -418,12 +456,17 @@ class App extends Vue {
   listenSpritesEvent() {
     const emitterHandler = EmitterViewerHandler.getInstance();
     emitterHandler.on(VIEWER_SPRITE_CLICK, (result: any) => {
-      this.el_clicked = result.node.dynamicId;
-      this.$store.commit(MutationTypes.SET_ITEM_SELECTED, result.node);
-      if (result.node.dynamicId) {
-        const a = document.createElement("a");
-        a.setAttribute("href", `#${result.node.dynamicId}`);
-        a.click();
+      if(result.action === 'dataViewSelect') {
+        this.el_clicked = result.node.dynamicId;
+        // this.$store.commit(MutationTypes.SET_ITEM_SELECTED, result.node);
+        if (result.node.dynamicId) {
+          const a = document.createElement("a");
+          a.setAttribute("href", `#${result.node.dynamicId}`);
+          a.click();
+        }
+      }
+      if(result.action === 'itemSelection'){
+        this.$store.commit(MutationTypes.SET_ITEM_SELECTED, result.node);
       }
     });
   }

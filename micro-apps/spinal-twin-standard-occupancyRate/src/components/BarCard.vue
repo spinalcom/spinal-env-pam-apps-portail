@@ -5,21 +5,49 @@
     elevation="5"
     outlined
   >
-    <v-card-title class="card-title flex-shrink-1 justify-space-between" style="height: fit-content !important; padding: 0 !important">
-      <p class="mb-0" style="padding: 10px;">
-        {{ title }}
-        <br>
-        <span class="desc">{{subtitle}}</span>
-      </p>
+        <v-card-title class="card-title d-flex align-items-center" style="height: fit-content !important; padding: 0 !important; justify-content: space-between;">
+      <!-- Section gauche : Titre et bouton du filtre -->
+      <div class="d-flex align-items-center" style="gap: 10px;">
+        <p class="mb-0" style="padding: 10px;">
+          {{ title }}
+          <br>
+          <span class="desc">{{ subtitle }}</span>
+        </p>
+        <TemporalFilter @time-change="handleTimeChange" />
+      </div>
+    
+      <!-- Section droite : Boutons de navigation -->
       <div v-if="prev_next" style="height: 40px; align-self: flex-start; padding-top: 10px; padding-right: 10px;">
-        <v-btn :disabled="false" @click="$emit('nav', -1)" style="font-size: 14px !important; border-radius: 10px;  min-width: 36px !important; box-shadow: none; border: 1px solid #EAEEF0 !important;"><v-icon style="color: #14202c !important" icon>mdi-chevron-left</v-icon>{{ prev }}</v-btn>
-        <v-btn :disabled="false" @click="$emit('nav', +1)" style="font-size: 14px !important; border-radius: 10px;  min-width: 36px !important; box-shadow: none; border: 1px solid #EAEEF0 !important;">{{ next }}<v-icon style="color: #14202c !important" icon>mdi-chevron-right</v-icon></v-btn>
+        <v-btn @click="handleNav(-1)" style="font-size: 14px !important; border-radius: 10px; min-width: 36px !important; box-shadow: none;">
+          <v-icon style="color: #14202c !important" icon>mdi-chevron-left</v-icon>{{ prev }}
+        </v-btn>
+                <v-menu v-model="menu" :close-on-content-click="false" offset-y>
+          <template v-slot:activator="{ on, attrs }">
+            <v-chip
+              v-bind="attrs"
+              v-on="on"
+              color="blue darken-3"
+              outlined
+              style="cursor: pointer;"
+            >
+              {{ selectedDate }}
+            </v-chip>
+          </template>
+            <v-date-picker
+                v-model="selectedDate"
+                :type="datePickerType" 
+                @input="onDateChange"
+                color="blue darken-3"
+                :error-messages="selectedDate ? '' : 'Date invalide'"
+              ></v-date-picker>
+        </v-menu>
+        <v-btn @click="handleNav(+1)" style="font-size: 14px !important; border-radius: 10px; min-width: 36px !important; box-shadow: none;">
+          {{ next }}<v-icon style="color: #14202c !important" icon>mdi-chevron-right</v-icon>
+        </v-btn>
       </div>
     </v-card-title>
     <!--  Intégration du TemporalFilter -->
-       <div class="time-filter-container">
-      <TemporalFilter @time-change="handleTimeChange" />
-    </div> 
+       
     <div class="d-flex flex-column flex-grow-1">
       <slot name="extras" v-if="switchValue && isYear"></slot>
       <div class="flex-grow-1" style="height: 0;" v-if="switchValue && isYear">
@@ -36,6 +64,7 @@
 </template>
 
 <script>
+import moment from 'moment';
 import { Bar } from "vue-chartjs";
 import TemporalFilter from './TemporalFilter.vue';
 import {
@@ -71,6 +100,14 @@ export default {
     },
     subtitle: {
       type: String,
+    },
+    currentDate: {  
+      type: String,
+      required: false,
+    },
+    temporality: {
+      type: String,
+      required: true,
     },
     prev_next: {type: Boolean, required: false},
     next: {type: String, required: false},
@@ -123,8 +160,23 @@ export default {
     Bar,
     TemporalFilter,
   },
-
+  data() {
+    return {
+      menu: false, // Contrôle l'ouverture du menu
+      selectedDate: this.currentDate || moment().format('YYYY-MM-DD'), // Valeur par défaut
+      selectedWeek: null, 
+      switchValue: false, // Initialisation de switchValue
+      load: true, // Initialisation de load
+    };
+  },
   computed: {
+    datePickerType() {
+    // Détermine le type de sélection en fonction de la temporalité
+    if (this.temporality === 'Journée') return 'date';
+    if (this.temporality === 'Mois' || this.temporality === 'Trimestre') return 'month'; // Permet de choisir les mois
+    if (this.temporality === 'Année'|| this.temporality === 'Décennie') return 'year';
+    return 'date'; // Par défaut
+  },
     barChartData() {
       return {
         labels: this.labels,
@@ -246,10 +298,45 @@ export default {
   },
 
   
-  methods: {
+    methods: {
     handleTimeChange({ startTime, endTime }) {
       this.$emit('time-change', { startTime, endTime });
     },
+    onDateChange(newDate) {
+      this.menu = false;
+      this.selectedDate = newDate;
+      this.$emit('date-change', newDate);
+    },
+    handleNav(payload) {
+
+
+    const currentDate = moment(this.selectedDate, 'YYYY-MM-DD');
+    if (!currentDate.isValid()) {
+      console.error("Invalid selectedDate format:", this.selectedDate);
+      return;
+    }
+
+    if (this.temporality === 'Journée') {
+      this.selectedDate = currentDate.add(payload, 'days').format('YYYY-MM-DD');
+    } else if (this.temporality === 'Semaine') {
+      // Naviguer par semaine (-7 jours ou +7 jours)
+      this.selectedDate = currentDate.add(payload, 'weeks').startOf('isoWeek').format('YYYY-MM-DD');
+    } else if (this.temporality === 'Mois') {
+      this.selectedDate = currentDate.add(payload, 'months').format('YYYY-MM');
+    } else if (this.temporality === 'Année') {
+      this.selectedDate = currentDate.add(payload, 'years').format('YYYY');
+    } else if (this.temporality === 'Trimestre') {
+      const currentMonth = currentDate.month(); // Mois actuel (0-11)
+      const newMonth = currentMonth + payload * 3; // Avancer ou reculer de 3 mois
+      this.selectedDate = currentDate.month(newMonth).format('YYYY-MM');
+    } else if (this.temporality === 'Décennie') {
+      const currentYear = currentDate.year();
+      const newYear = currentYear + payload * 10; // Avancer ou reculer de 10 ans
+      this.selectedDate = currentDate.year(newYear).format('YYYY');
+    }
+
+    this.$emit('date-change', this.selectedDate);
+  },
   },
   
   mounted() {
@@ -277,11 +364,11 @@ export default {
 </script>
 <style>
 
-.desc {
+/* .desc {
   margin-left: 23px;
   font-family: "Charlevoix Pro";
   font-size: 16px !important;
-}
+} */
 .v-application {
   font-family: "Charlevoix Pro";
 }
@@ -297,6 +384,9 @@ export default {
   letter-spacing: 1.1px !important;
   color: #051604de !important;
   font-size: 20px !important;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 .occupancy-bar {
   margin: 10px;

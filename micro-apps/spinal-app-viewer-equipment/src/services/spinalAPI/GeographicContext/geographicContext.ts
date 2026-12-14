@@ -79,11 +79,23 @@ export async function getNodeReadMultiple(buildingId: string, dynamicIds: number
   return result.data;
 }
 
-export async function getpositionEquipement(buildingId: string, roomDynId: number): Promise<IZoneItem[]> {
+export async function getpositionEquipement(buildingId: string, eqDynId: number): Promise<IZoneItem[]> {
   const spinalAPI = SpinalAPI.getInstance();
-  const url = spinalAPI.createUrlWithPlatformId(buildingId, `api/v1/equipment/${roomDynId}/get_position`);
+  const url = spinalAPI.createUrlWithPlatformId(buildingId, `api/v1/equipment/${eqDynId}/get_position`);
   let result = await spinalAPI.get<IZoneItem[]>(url);
   return result.data;
+}
+
+export async function getEquipementPositions(buildingId: string, eqDynIds: string[]): Promise<IRoomPositionRes[]> {
+  const spinalAPI = SpinalAPI.getInstance();
+  const url = spinalAPI.createUrlWithPlatformId(buildingId, '/api/v1/equipment/get_position_multiple');
+  try {
+      const response = await spinalAPI.post<IRoomPositionRes[]>(url, eqDynIds); // Envoyer le tableau d'identifiants
+      return response.data;
+  } catch (error) {
+      console.error('Erreur lors de la récupération des positions des équipements:', error);
+      throw error;
+  }
 }
 
 export async function getpositionRoom(buildingId: string, roomDynId: number): Promise<IZoneItem[]> {
@@ -290,3 +302,55 @@ export async function getRoomsRef(
   let result = await spinalAPI.get<IRefItem>(url);
   return result.data.infoReferencesObjects;
 }
+
+export async function getFile(buildingId: string, referenceIds: any): Promise<Blob> {
+  const spinalAPI = SpinalAPI.getInstance();
+  const url = spinalAPI.createUrlWithPlatformId(buildingId, `/api/v1/node/${referenceIds}/download_file`);
+  try {
+    const response = await spinalAPI.post(url, referenceIds, { responseType: 'blob' });
+    return response.data;
+  } catch (error) {
+    console.error('Erreur lors de la récupération des objets de référence:', error);
+    throw error;
+  }
+}
+
+
+export async function postFloorInventory(id: number, body: { context: string; category: string }, includePosition?: boolean, includeArea: boolean = true, onlyDynamicId: boolean = true): Promise<any> {
+  const spinalAPI = SpinalAPI.getInstance();
+  const buildingId = localStorage.getItem("idBuilding");
+  const url = spinalAPI.createUrlWithPlatformId(buildingId, `/api/v1/floor/${id}/inventory`);
+
+  const params = new URLSearchParams();
+  if (includePosition !== undefined) params.append("includePosition", String(includePosition));
+  if (includeArea !== undefined) params.append("includeArea", String(includeArea));
+  if (onlyDynamicId !== undefined) params.append("onlyDynamicId", String(onlyDynamicId));
+
+  try {
+    const response = await spinalAPI.post<any>(`${url}?${params.toString()}`, body);
+    return response.data;
+  } catch (error) {
+    console.error("Erreur lors de la récupération de l'inventaire du floor:", error);
+    throw error;
+  }
+}
+
+
+export async function postRoomInventory(id: number, body: { context: string; category: string }, includePosition?: boolean, onlyDynamicId: boolean = true): Promise<any> {
+  const spinalAPI = SpinalAPI.getInstance();
+  const buildingId = localStorage.getItem("idBuilding") || '';
+  const url = spinalAPI.createUrlWithPlatformId(buildingId, `/api/v1/room/${id}/inventory`);
+
+  const params = new URLSearchParams();
+  if (includePosition !== undefined) params.append("includePosition", String(includePosition));
+  if (onlyDynamicId !== undefined) params.append("onlyDynamicId", String(onlyDynamicId));
+
+  try {
+    const response = await spinalAPI.post<any>(`${url}?${params.toString()}`, body);
+    return response.data;
+  } catch (error) {
+    console.error("Erreur lors de la récupération de l'inventaire de la room:", error);
+    throw error;
+  }
+}
+

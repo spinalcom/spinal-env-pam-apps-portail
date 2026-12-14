@@ -5,12 +5,17 @@
       v-show="open"
       @click="$emit('update:open', !open)"
     ></div> -->
-    <v-card color="#14202C" :class="{ 'space-selector-open': open }" class="space-selector" style="
+    <v-card
+      color="#14202C"
+      :class="{ 'space-selector-open': open }"
+      class="space-selector"
+      style="
         border: 1px solid #f5f5f5;
         border-left: 2px solid #f5f5f5;
         border-bottom: none !important;
         overflow: hidden;
-      " :style="[
+      "
+      :style="[
         { height: open ? selectorHeight + 'px !important' : '59px' },
         { 'overflow-y': !isFill },
         { 'border-right': edge ? '' : 'none' },
@@ -19,31 +24,55 @@
           'border-bottom-right-radius':
             edge || (!edge && open) ? '' : '0 !important',
         },
-      ]">
-      <div @click="
-        $emit('update:open', !open);
-      showSign();
-      " ref="SpaceSelectorTitleContainer" class="space-selector-header">
+      ]"
+    >
+      <div
+        @click="
+          $emit('update:open', !open);
+          showSign();
+        "
+        ref="SpaceSelectorTitleContainer"
+        class="space-selector-header"
+      >
         <span class="legend">{{ label }}</span>
         <p class="space-selector-header-title">
-          <v-icon :style="[
-            { color: maxDepth !== -1 ? '#f5f5f5' : '#14202c' },
-            { width: maxDepth !== -1 ? 'auto' : '0 !important' },
-            { color: maxDepth !== -1 ? '#f5f5f5' : '#14202c' },
-          ]" class="rotate-disabled space-selector-header-title-icon" :class="{ 'rotate-enabled': open }">
+          <v-icon
+            :style="[
+              { color: maxDepth !== -1 ? '#f5f5f5' : '#14202c' },
+              { width: maxDepth !== -1 ? 'auto' : '0 !important' },
+              { color: maxDepth !== -1 ? '#f5f5f5' : '#14202c' },
+            ]"
+            class="rotate-disabled space-selector-header-title-icon"
+            :class="{ 'rotate-enabled': open }"
+          >
             mdi-chevron-down
           </v-icon>
 
           {{ selectedZoneName.toUpperCase() }}
         </p>
       </div>
-      <transition-group id="myDiv" name="staggered-fade" class="card-list spinal-scrollbar"
-        :style="[{ 'overflow-y': isFill + ' !important' }]" tag="div" v-bind:css="false" v-on:before-enter="beforeEnter"
-        v-on:enter="enter">
-        <SpaceSelectorItem class="staggered-fade-item" v-for="(item, index) in buildingStructure"
-          :key="`${index}-${item.staticId}-${item.platformId}-${item.patrimoineId}`" :item="item"
-          v-bind:data-index="index" :maxDepth="maxDepth" @onSelect="select(item, index)" :selected="selectedZone"
-          :is-selected="indexSelected === index" @onOpenClose="expandCollapse(item, index)"></SpaceSelectorItem>
+      <transition-group
+        id="myDiv"
+        name="staggered-fade"
+        class="card-list spinal-scrollbar"
+        :style="[{ 'overflow-y': isFill + ' !important' }]"
+        tag="div"
+        v-bind:css="false"
+        v-on:before-enter="beforeEnter"
+        v-on:enter="enter"
+      >
+        <SpaceSelectorItem
+          class="staggered-fade-item"
+          v-for="(item, index) in buildingStructure"
+          :key="`${index}-${item.staticId}-${item.platformId}-${item.patrimoineId}`"
+          :item="item"
+          v-bind:data-index="index"
+          :maxDepth="maxDepth"
+          @onSelect="select(item, index)"
+          :selected="selectedZone"
+          :is-selected="indexSelected === index"
+          @onOpenClose="expandCollapse(item, index)"
+        ></SpaceSelectorItem>
       </transition-group>
     </v-card>
   </div>
@@ -56,7 +85,11 @@ import type { IZoneItem } from "./interfaces/IBuildingItem";
 import type { ISpaceSelectorItem } from "./interfaces/ISpaceSelectorItem";
 import SpaceSelectorItem from "./SpaceSelectorItem.vue";
 import { convertZonesToISpaceSelectorItems } from "./convertZonesToISpaceSelectorItems";
+<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-network/src/components/SpaceSelector/SpaceSelector.vue
+import { ActionTypes } from "../../interfaces/vuexStoreTypes";
+========
 import { computed } from "vue";
+>>>>>>>> origin/hassan-merge-viewer:micro-apps/spinal-twin-ticket-list/src/components/SpaceSelector/SpaceSelector.vue
 
 @Component({
   components: {
@@ -107,11 +140,6 @@ class SpaceSelector extends Vue {
 
   @Watch("selectedZone")
   async onSelectedChange() {
-    if (!this.selectedZone || !Array.isArray(this.selectedZone.parents)) {
-      console.warn("selectedZone.parents is not a valid array");
-      return;
-    }
-
     for (let idx = 0; idx < this.buildingStructure.length; idx++) {
       const item = this.buildingStructure[idx];
       let found = false;
@@ -125,18 +153,20 @@ class SpaceSelector extends Vue {
           await this.openItem(item, idx);
         }
       } else {
-        for (const parentId of this.selectedZone.parents) {
-          if (
-            parentId === item.staticId &&
-            (this.selectedZone.platformId === item.platformId ||
-              item.type === "patrimoine")
-          ) {
-            found = true;
-            if (!item.isOpen) {
-              await this.openItem(item, idx);
-              idx = 0;
+        if (Array.isArray(this.selectedZone.parents)) {
+          for (const parentId of this.selectedZone.parents) {
+            if (
+              parentId === item.staticId &&
+              (this.selectedZone.platformId === item.platformId ||
+                item.type === "patrimoine")
+            ) {
+              found = true;
+              if (!item.isOpen) {
+                await this.openItem(item, idx);
+                idx = 0;
+              }
+              break;
             }
-            break;
           }
         }
         if (found === false) {
@@ -146,7 +176,6 @@ class SpaceSelector extends Vue {
     }
     this.checkingOverflow();
   }
-
 
   select(item?: ISpaceSelectorItem, index?: number) {
     this.indexSelected = index || 0;
@@ -301,7 +330,6 @@ export default SpaceSelector;
   transition: height 0.2s ease-in;
   box-shadow: none !important;
 }
-
 .space-selector-container {
   position: absolute;
   max-height: calc(100vh - 10px);
@@ -309,7 +337,6 @@ export default SpaceSelector;
   right: 0;
   overflow: hidden;
 }
-
 .space-selector-container.isopen {
   width: 100%;
 }
@@ -339,7 +366,6 @@ export default SpaceSelector;
   padding: 0 10px;
   font-size: 20px;
 }
-
 .space-selector-open {
   /* padding-bottom: 10px; */
   overflow-y: auto;
@@ -368,13 +394,11 @@ export default SpaceSelector;
   width: 8px;
   height: 8px;
 }
-
 .spinal-scrollbar::-webkit-scrollbar-thumb {
   -webkit-border-radius: 5px;
   border-radius: 5px;
   background: rgba(169, 169, 169, 0.9);
 }
-
 .spinal-scrollbar::-webkit-scrollbar-track {
   /* -webkit-box-shadow: inset 0 0 3px rgba(0, 0, 0, 0.3);
   box-shadow: inset 0 0 3px rgba(0, 0, 0, 0.3); */

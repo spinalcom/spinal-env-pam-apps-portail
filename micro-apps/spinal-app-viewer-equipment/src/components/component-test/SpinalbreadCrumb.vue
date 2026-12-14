@@ -1,69 +1,41 @@
 <template>
   <div>
-    <nav
-      title="Modifier la séléction"
-      @click.stop="showSelection = !showSelection"
-      class="breadcrumbs"
-    >
-      <a href="#selected_ctx" class="breadcrumbs__item">{{ selected_ctx }}</a>
-      <a href="#selected_cat" class="breadcrumbs__item">{{ selected_cat }}</a>
-      <div v-if="selected_grp.length>0" href="#selected_grp" class="breadcrumbs__item">
-        <v-chip
-          color="#14202c"
-          style="
-            background-color: #14202c;
-            margin-top: 10px !important;
-            color: white;
-          "
-          density="comfortable"
-          size="small"
-          v-for="(item, i) in selected_grp"
-        >
-          {{ selected_grp[i] }}
-          <div
-            style="
-              top: -5px;
-              right: -5px;
-              position: absolute;
-              background-color: white;
-              border-radius: 20px;
-              height: 15px;
-              width: 15px;
-              display: flex;
-              justify-content: center;
-              align-items: center;
-              border: 1px solid #14202c;
-              color: #14202c;
-            "
-          >
-            <v-icon style="margin-top: 1px" size="13px" @click.stop="tarrr(i)"
-              >mdi-close</v-icon
-            >
-          </div>
-        </v-chip>
-      </div>
-      <div v-if="selected_item" href="#selected_item" class="breadcrumbs__item">
-        <div
-            style="
-              top: 2px;
-              position: absolute;
-              background-color: white;
-              border-radius: 20px;
-              height: 15px;
-              width: 15px;
-              display: flex;
-              justify-content: center;
-              align-items: center;
-              border: 1px solid #14202c;
-              color: #14202c;
-            "
-          >
-            <v-icon style="margin-top: 1px" size="13px" @click.stop="deselectItem()"
-              >mdi-close</v-icon
-            >
-          </div>
-          {{ selected_item }}
-      </div>
+    <nav class="breadcrumbs">
+      <a
+        title="Revenir à la selection de contextes"
+        href="#selected_ctx"
+        @click.stop="goBackToContextSelection"
+        class="breadcrumbs__item"
+        >=></a>
+      <a
+        title="Revenir à la selection de catégories"
+        href="#selected_ctx"
+        @click.stop="goBackToContext"
+        class="breadcrumbs__item"
+        >{{
+          $store.state.appDataStore.user_selected.ctx ||
+            'Selectionnez un contexte'
+        }}</a
+      >
+      <a
+        title="Revenir à la selection de groupes"
+        href="#selected_cat"
+        @click.stop="goBackToCategory"
+        class="breadcrumbs__item"
+        v-if="$store.state.appDataStore.user_selected.cat"
+        >{{ $store.state.appDataStore.user_selected.cat }}</a
+      >
+      <a
+        title="Revenir à la selection d'équipements"
+        href="#selected_grp"
+        @click.stop="goBackToGroup"
+        class="breadcrumbs__item"
+        v-if="$store.state.appDataStore.user_selected.grp"
+        >{{ $store.state.appDataStore.user_selected.grp }}</a
+      >
+      <a v-if="selected_item" href="#selected_item" class="breadcrumbs__item">
+        {{ selected_item }}
+      </a>
     </nav>
 
     <div
@@ -90,8 +62,7 @@
           background-color: white;
           border-radius: 8px;
           height: 500px;
-        "
-      >
+        ">
         <div
           style="
             border-right: 2px solid rgb(166, 166, 166);
@@ -194,12 +165,15 @@
               font-weight: bold;
             "
           >
-            Sélectionner un ou plusieurs groupe:</div
+            Sélectionner un groupe:</div
           >
           <ul>
             <div
-              @click="toggleSelection(grp.name)"
-              :class="{ selected: selected_grp.includes(grp.name) }"
+              @click="
+                emitValue('grp', grp);
+                selected_grp = grp.name;
+              "
+              :class="{ selected: selected_grp === grp.name }"
               class="choose_li"
               v-for="grp in grp_list"
               :key="grp.name"
@@ -279,39 +253,62 @@ export default {
   props: ['ctx_list', 'cat_list', 'grp_list', 'selected_item'],
   data: () => ({
     selected_ctx: '',
-    selected_grp: [],
+    selected_grp: '',
     selected_cat: '',
-    showSelection: true,
+    showSelection: false,
   }),
 
   mounted() {},
 
+  computed:{
+    selectedZone(){
+      return this.$store.state.appDataStore.zoneSelected;
+    }
+  },
+
+
   methods: {
-    tarrr(i) {
-      this.selected_grp.splice(i, 1);
-      this.validate();
-    },
-
-    deselectItem(){
-        this.emitValue('item', '');
-    },
-
-    toggleSelection(groupName) {
-      const index = this.selected_grp.indexOf(groupName);
-      if (index === -1) {
-        this.selected_grp.push(groupName);
-      } else {
-        this.selected_grp.splice(index, 1);
-      }
+    deselectItem() {
+      // this.emitValue('item', '');
+      this.$emit('deselectItem')
     },
     validate() {
-      this.emitValue('grp', this.selected_grp);
+      //this.emitValue('grp', this.selected_grp);
       this.showSelection = false;
     },
 
+    goBackToContextSelection(){
+      this.goBackToContext();
+      if(this.$store.state.appDataStore.user_selected.ctx){
+        this.$emit('goBack');
+      }
+    },
+
+    goBackToContext() {
+      this.goBackToCategory();
+      if(this.$store.state.appDataStore.user_selected.cat){
+        this.$emit('goBack');
+      }
+    },
+    goBackToCategory() {
+      console.log('goBackToCategory');
+      console.log('selected_grp', this.selected_grp);
+      if(this.selected_item){
+        this.deselectItem();
+      }
+      if(this.$store.state.appDataStore.user_selected.grp){
+        this.$emit('goBack');
+      }
+      
+    },
+    goBackToGroup() {
+      this.deselectItem();
+    },
+
+
     emitValue(listType, value) {
       if (listType == 'ctx' || listType == 'cat') {
-        this.selected_grp = [];
+        this.selected_grp = '';
       }
       if (listType == 'ctx') {
         this.selected_cat = '';
@@ -320,7 +317,11 @@ export default {
     },
   },
 
-  watch: {},
+  watch: {
+    selectedZone(newVal, oldVal) {
+      this.goBackToCategory();
+    }
+  },
 };
 </script>
 <style scoped>
@@ -361,12 +362,12 @@ export default {
   background: #edf1f5;
 }
 
-.breadcrumbs__item:focus:after,
+/* .breadcrumbs__item:focus:after,
 .breadcrumbs__item:focus,
 .breadcrumbs__item.is-active:focus {
   background: #323f4a;
   color: #fff;
-}
+} */
 
 .breadcrumbs__item:after,
 .breadcrumbs__item:before {
@@ -388,8 +389,18 @@ export default {
 }
 
 .breadcrumbs__item:last-child {
-  border-right: none;
 }
+
+.breadcrumbs__item:first-child {
+  max-width: 10px;
+  min-width: 10px;
+  padding: 0.75em 0.75em 0.75em 0.75em;
+  background-color: rgb(252, 114, 114);
+}
+.breadcrumbs__item:first-child:after {
+  background-color: rgb(252, 114, 114);
+}
+
 
 .breadcrumbs__item.is-active {
   background: #edf1f5;

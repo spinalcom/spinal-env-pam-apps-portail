@@ -26,7 +26,8 @@ import { getBuildings, getBuildingById } from "../../spinalAPI/GeographicContext
 import { IGetAllBuildingsRes } from "../../../interfaces/IGetAllBuildingsRes";
 import { SpinalAPI } from "../../spinalAPI/SpinalAPI";
 import { MutationTypes } from "./mutations";
-import { getEquipments, getBuilding, getFloors, getRooms, getStaticDetails, getStaticDetailsEquipement, getMultipleInventory, getFloorStaticDetails, postBIMObjectInfo, getBuildingInfo, getBuildingStaticDetails, getDocumentation, postDownloadFile, getParent, getAttributListMultiple, getTimeSeriesAsync, getNodeRead, getTicket, getpositionEquipement, getpositionRoom, getFile } from "../../spinalAPI/GeographicContext/geographicContext";
+import { postFloorInventory, postRoomInventory, getEquipments, getBuilding, getFloors, getRooms, getStaticDetails, getStaticDetailsEquipement, getMultipleInventory, getFloorStaticDetails, postBIMObjectInfo, getBuildingInfo, getBuildingStaticDetails, getDocumentation, postDownloadFile, getParent, getAttributListMultiple, getTimeSeriesAsync, getNodeRead, getTicket, getpositionEquipement, getpositionRoom, getFile } from "../../spinalAPI/GeographicContext/geographicContext";
+import { getContextList, getContextCategoryList, getContextCategoryGroupList, getroomList } from "../../spinalAPI/ContextGroup/groupContext";
 import type { IEquipmentItem, ISpaceSelectorItem, IZoneItem } from "../../../../../../global-components/SpaceSelector";
 import { INodeItem } from "../../../interfaces/INodeItem";
 import { getMultipleReferenceObjects } from "../../spinalAPI/GeographicContext/getObjectList";
@@ -38,18 +39,17 @@ import SpriteManager from "../../../../../../global-components/viewer/manager/sp
 import ViewerManager from "../../../../../../global-components/viewer/manager/viewerManager";
 import { IConfig } from "../../../interfaces/IConfig";
 import { classifyItemByBimFileId } from "./utils/openViewer";
-import { error, log } from "console";
+import { error, log, warn } from "console";
 import { addTicketDoc, createTicket, getProcess, getWorkFlowList, Ticket } from "../../spinalAPI/CreateTicket";
 // import { uploadDoc } from "../../spinalAPI/UploadDoc/Doc";
 import { createAttribut, createCategory, getCategoriesList } from "../../spinalAPI/NodeAttributs/nodeAttributs";
-import { deleteFile, uploadDoc } from "../../spinalAPI/UploadDoc/Doc";
+import { deleteFile, uploadDoc, deleteAttribut, deleteCategoryAttribut, updateCategoryAttribut, updateAttribut } from "../../spinalAPI/UploadDoc/Doc";
 
 const ApiIteratorStore: ApiIteratorStoreType & ApiIteratorStoreRecordStringType & ApiIteratorStoreRecordNumberType = {};
 
 
 
 export const actions = {
-
 
 
 	async [ActionTypes.GET_INVENTORY_MULTIPLE]({ commit }: AugmentedActionContextAppData, { buildingId, referenceIds }: { buildingId: string; referenceIds: number[] }): Promise<any> {
@@ -71,6 +71,43 @@ export const actions = {
 			throw error;
 		}
 	},
+
+	async [ActionTypes.GET_FLOOR_INVENTORY](
+		{ commit }: AugmentedActionContextAppData,
+		{ id, body, includePosition, includeArea, onlyDynamicId }: {
+			id: number;
+			body: { context: string; category: string };
+			includePosition?: boolean;
+			includeArea?: boolean;
+			onlyDynamicId?: boolean;
+		}
+	): Promise<any> {
+		try {
+			const result = await postFloorInventory(id, body, includePosition, includeArea, onlyDynamicId);
+			return result;
+		} catch (error) {
+			console.error('Erreur lors de la récupération de l’inventaire du floor:', error);
+			throw error;
+		}
+	},
+	async [ActionTypes.GET_ROOM_INVENTORY](
+		{ commit }: AugmentedActionContextAppData,
+		{ id, body, includePosition, onlyDynamicId }: {
+			id: number;
+			body: { context: string; category: string };
+			includePosition?: boolean;
+			onlyDynamicId?: boolean;
+		}
+	): Promise<any> {
+		try {
+			const result = await postRoomInventory(id, body, includePosition, onlyDynamicId);
+			return result;
+		} catch (error) {
+			console.error('Erreur lors de la récupération de l’inventaire du floor:', error);
+			throw error;
+		}
+	},
+
 	async [ActionTypes.POST_DOWNLOAD_FILE]({ commit }: AugmentedActionContextAppData, { buildingId, referenceIds }: { buildingId: string; referenceIds: any }): Promise<any> {
 
 		try {
@@ -84,6 +121,33 @@ export const actions = {
 	async [ActionTypes.GET_FILE]({ commit }: AugmentedActionContextAppData, { buildingId, referenceId }: { buildingId: string; referenceId: any }): Promise<any> {
 		try {
 			const result = await getFile(buildingId, referenceId);
+			return result;
+		} catch (error) {
+			console.log('Erreur lors de la récuperation du fichier', error);
+			throw error;
+		}
+	},
+	async [ActionTypes.GET_CONTEXT_LIST]({ commit }: AugmentedActionContextAppData, { buildingId }: { buildingId: string }): Promise<any> {
+		try {
+			const result = await getContextList(buildingId);
+			return result;
+		} catch (error) {
+			console.log('Erreur lors de la récuperation du fichier', error);
+			throw error;
+		}
+	},
+	async [ActionTypes.GET_CONTEXT_CATEGORY_LIST]({ commit }: AugmentedActionContextAppData, { buildingId, contextId }: { buildingId: string; contextId: any }): Promise<any> {
+		try {
+			const result = await getContextCategoryList(buildingId, contextId);
+			return result;
+		} catch (error) {
+			console.log('Erreur lors de la récuperation du fichier', error);
+			throw error;
+		}
+	},
+	async [ActionTypes.GET_CONTEXT_CATEGORY_GROUP_LIST]({ commit }: AugmentedActionContextAppData, { buildingId, contextId, categoryDynId }: { buildingId: string; contextId: any; categoryDynId: any }): Promise<any> {
+		try {
+			const result = await getContextCategoryGroupList(buildingId, contextId, categoryDynId);
 			return result;
 		} catch (error) {
 			console.log('Erreur lors de la récuperation du fichier', error);
@@ -282,7 +346,6 @@ export const actions = {
 
 		try {
 			const result = await deleteFile(buildingId, referenceId, fileId)
-			console.log('result in Action -> ', result);
 			return result;
 
 		} catch (error) {
@@ -290,6 +353,52 @@ export const actions = {
 			throw error;
 		}
 	},
+
+	async [ActionTypes.DELETE_ATTRIBUT]({ commit }: AugmentedActionContextAppData, { buildingId, referenceId, cateId, name }: { buildingId: string, referenceId: number, cateId: number, name: string }): Promise<any> {
+
+		try {
+			const result = await deleteAttribut(buildingId, referenceId, cateId, name)
+			return result;
+
+		} catch (error) {
+			console.error('Erreur lors de la suppression du fichier');
+			throw error;
+		}
+	},
+	async [ActionTypes.UPDATE_ATTRIBUT]({ commit }: AugmentedActionContextAppData, { buildingId, referenceId, cateId, name, item }: { buildingId: string, referenceId: number, cateId: number, name: string, item: object }): Promise<any> {
+
+		try {
+			const result = await updateAttribut(buildingId, referenceId, cateId, name, item)
+			return result;
+		} catch (error) {
+			console.error('Erreur lors de la suppression du fichier');
+			throw error;
+		}
+	},
+
+
+
+	async [ActionTypes.DELETE_CATE_ATTRIBUT]({ commit }: AugmentedActionContextAppData, { buildingId, referenceId, cateId }: { buildingId: string, referenceId: number, cateId: number, name: string }): Promise<any> {
+		try {
+			const result = await deleteCategoryAttribut(buildingId, referenceId, cateId)
+			return result;
+		} catch (error) {
+			console.error('Erreur lors de la suppression du fichier');
+			throw error;
+		}
+	},
+
+
+	async [ActionTypes.UPDATE_CATE_ATTRIBUT]({ commit }: AugmentedActionContextAppData, { buildingId, referenceId, cateId, item }: { buildingId: string, referenceId: number, cateId: number, name: string, item: object }): Promise<any> {
+		try {
+			const result = await updateCategoryAttribut(buildingId, referenceId, cateId, item)
+			return result;
+		} catch (error) {
+			console.error('Erreur lors de la suppression du fichier');
+			throw error;
+		}
+	},
+
 
 	async [ActionTypes.GET_CATEGORIES_LIST]({ commit }: AugmentedActionContextAppData, { buildingId, referenceId }: { buildingId: string; referenceId: number }): Promise<any> {
 		const spinalAPI = SpinalAPI.getInstance();
@@ -334,7 +443,7 @@ export const actions = {
 
 					for (let attempt = 1; attempt <= maxRetries; attempt++) {
 						const categoriesList = await dispatch(ActionTypes.GET_CATEGORIES_LIST, { buildingId, referenceId });
-						console.log(`Attempt ${attempt}: categoriesList: `, categoriesList);
+						// console.log(`Attempt ${attempt}: categoriesList: `, categoriesList);
 
 						const category = categoriesList.find((element) => element.name === categoryName);
 						if (category && category.dynamicId) {
@@ -350,7 +459,6 @@ export const actions = {
 
 				// Récupérer le dynamicId avec des tentatives répétées
 				const dynamicId = await getDynamicIdWithRetry();
-				console.log('dynamicId: ', dynamicId);
 
 				// Formater les données
 				const formattedData = new FormData();
@@ -364,17 +472,12 @@ export const actions = {
 
 				// Créer l'attribut
 				const result = await createAttribut(buildingId, referenceId, dynamicId, formattedData);
-				console.log('result: ', result);
 				return result;
 			} catch (error) {
 				console.error('Erreur lors de la création des attributs:', error);
 				throw error;
 			}
 
-
-			// console.log('categriesList: ', categriesList);
-			// console.log('categriesList: ', categriesList);
-			// const category = await createCategory(buildingId, referenceId, categoryName);
 
 		}
 		else {
@@ -386,7 +489,6 @@ export const actions = {
 				}
 			});
 			const result = await createAttribut(buildingId, referenceId, dynamicId, formattedData);
-			console.log('result: ', result);
 			return result;
 
 		}
@@ -406,6 +508,17 @@ export const actions = {
 		const spinalAPI = SpinalAPI.getInstance();
 		try {
 			const result = await getAttributListMultiple(buildingId, referenceIds);
+			return result;
+		} catch (error) {
+			console.error('Erreur lors de la récupération des objets de référence:', error);
+			throw error;
+		}
+	},
+	async [ActionTypes.GET_ROOM_LIST]({ commit }: AugmentedActionContextAppData, { patrimoineId, buildingId, contextDynId, categoryDynId, groupDynId }: { patrimoineId: string; buildingId: string; contextDynId: number; categoryDynId: number; groupDynId: number; }): Promise<any> {
+
+		const spinalAPI = SpinalAPI.getInstance();
+		try {
+			const result = await getroomList(patrimoineId, buildingId, contextDynId, categoryDynId, groupDynId);
 			return result;
 		} catch (error) {
 			console.error('Erreur lors de la récupération des objets de référence:', error);
@@ -580,26 +693,20 @@ export const actions = {
 		try {
 
 			if (playload.item.type === "building") {
-
 				const building = await dispatch(ActionTypes.GET_BOS_BUILDING, {
 					buildingId: playload.item.buildingId,
 					forceUpdate: false,
 				})
-
-			
-	// console.log("//////////////////////////////// building", building)
-				if (window.parent.router.query.spaceSelectedId != building)
-					window.parent.router.query.spaceSelectedId = building
-				// console.log('///////////////////////////////// le test ');
-
 				const body = {
-					//dynamicId: ids,
 					dynamicId: [building.dynamicId],
 					roomRef: false,
 					floorRef: true,
-					equipements: false,
+					equipements: true,
 					dbIdsToAdd: [],
 				}
+				// console.log('body to load -----> : ', body);
+				// console.log('playload item to load -----> : ', playload.item);
+				playload.item.dynamicId = building.dynamicId;
 				await ViewerManager.getInstance().loadInViewer(
 					playload.item,
 					playload.onlyThisModel,
@@ -623,18 +730,19 @@ export const actions = {
 			} else if (viewerInfo.equipments === "groupItem") {
 				body.equipements = false;
 				const map = await dispatch(ActionTypes.GET_GROUPS_ITEMS, { config: playload.config, buildingId: playload.item.buildingId });
+				console.log('Get group items : ', map);
 				body.dbIdsToAdd = classifyItemByBimFileId(map, playload.item.dynamicId, playload.item.type);
 			}
+			// console.log('body to load -----> : ', body);
+			// console.log('playload item to load -----> : ', playload.item);
+			//playload.item.dynamicId = -555;
 			await ViewerManager.getInstance().loadInViewer(playload.item, playload.onlyThisModel, body);
-
 			if (playload.onlyThisModel) state.viewerStartedList = {};
-
 			commit(MutationTypes.ADD_VIEWER_LOADED, { id: playload.item.dynamicId });
 		} catch (error) {
 			console.log("errror", error);
 		}
 	},
-
 	async [ActionTypes.GET_VIEWER_INFO]({ commit, state }: AugmentedActionContextAppData, playload): Promise<IViewInfoItemRes[]> {
 		return ViewerManager.getInstance().getViewerInfoMerged(playload);
 	},
@@ -643,13 +751,10 @@ export const actions = {
 	},
 
 	[ActionTypes.HIDE_ITEMS]({ commit, dispatch, state }, playload: any) {
-		console.error('aaaaa', playload);
-
 		ViewerManager.getInstance().hide(playload);
 	},
 
 	[ActionTypes.ISOLATE_ITEMS]({ commit, dispatch, state }, playload: any) {
-		console.log(ViewerManager.getInstance(), 'Linstance : le payload : ', playload);
 
 		let isKeyPresent = false;
 		for (let id of playload.item.parents) {
@@ -696,8 +801,14 @@ export const actions = {
 		return ViewerManager.getInstance().addSprites(items, buildingId);
 	},
 
-	[ActionTypes.ADD_COMPONENT_AS_SPRITES]({ commit, dispatch, state }, { items, buildingId, component }: any) {
-		return ViewerManager.getInstance().addComponentAsSprites(items, buildingId, component);
+	[ActionTypes.ADD_COMPONENT_AS_SPRITES]({ commit, dispatch, state }, { items, buildingId, component, group }: any) {
+		console.warn(group, ' aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
+
+		return ViewerManager.getInstance().addComponentAsSprites(items, buildingId, component, group);
+	},
+
+	[ActionTypes.REMOVE_SPRITES_BY_GROUP]({ commit, dispatch, state }, group: string) {
+		return SpriteManager.getInstance().removeSpritesByGroup(group);
 	},
 
 	[ActionTypes.REMOVE_ALL_SPRITES]({ commit, dispatch, state }) {

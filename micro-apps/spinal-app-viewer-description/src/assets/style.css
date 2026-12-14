@@ -25,6 +25,8 @@ opacity: 1;
 flex-direction: row !important;
 align-items:center !important;
 justify-content: space-between !important;
+margin-bottom: 8px;
+margin-left: 9px;
 }
 .button-add-ticket:hover {
     border: 1px solid #F7F8F8 !important;
@@ -62,7 +64,9 @@ color: #14202C;
 .animation-remove-file {
     animation: delete-file 0.5s linear;
    }
-  
+  .v-select__selection--comma {
+    font-size: 19px !important;
+  }
 /* KeyFrame */
 @keyframes delete-file {
     0% {

@@ -8,7 +8,7 @@
       box-shadow: rgba(60, 64, 67, 0.3) 0px 1px 2px 0px,
         rgba(60, 64, 67, 0.15) 0px 2px 6px 2px;
       overflow: auto;
-      max-height: 75vh;
+      max-height: 65vh;
       background: transparent !important;
       overflow: hidden;
     "
@@ -26,7 +26,7 @@
       v-slot:[`header.${header.value}`]="{ header }"
     >
       <div
-        @click="headershow(header)"
+        @click=""
         :class="{ 'selected-class': selected_header === header.text }"
         style="
           display: flex;
@@ -43,49 +43,9 @@
             transform: translate(-10px, -3px);
           "
         >
-          <v-select
-            v-model="selections[header.text]"
-            :menu-props="{ offsetY: true }"
-            :label="' '"
-            multiple
-            append-icon="mdi-chevron-down"
-            color="#14202C"
-            item-color="#14202C"
-            class="d-inline-block"
-            style="
-              width: 20px;
-              min-width: 20px;
-              font-size: 14px !important;
-              transform: translate(-5%, 10%);
-            "
-            v-if="header.filterable"
-            :items="getUniqueColumnValues(filteredContexts, header.text)"
-          >
-            >
-            <template v-slot:selection="{ item, index }">
-              <div
-                v-if="index == 0"
-                style="
-                  position: absolute;
-                  background-color: #14202c;
-                  color: white;
-                  border-radius: 10px;
-                  width: 14px;
-                  height: 14px;
-                  font-size: 11px;
-                  display: flex;
-                  justify-content: center;
-                  align-items: center;
-                  transform: translate(20px, -8px);
-                "
-              >
-                {{ selections[header.text].length }}
-              </div>
-            </template>
-          </v-select>
+          
         </div>
         <span
-          title="Cliquez pour afficher les éléments dans la 3D"
           id="headerName"
           >{{ header.text }}</span
         >
@@ -96,16 +56,15 @@
             display: flex;
             justify-content: center;
             align-items: center;
-          "
-        >
+          ">
           <v-icon
-            v-if="arrow == header.text"
+            v-if="header.sortable && arrow == header.text && hasSelectedGroup"
             @click="sort(header)"
             color="black"
             >mdi-arrow-up-thin</v-icon
           >
           <v-icon
-            v-if="arrow != header.text"
+            v-if="header.sortable && arrow != header.text && hasSelectedGroup"
             @click="sort(header)"
             color="black"
             >mdi-arrow-down-thin</v-icon
@@ -126,8 +85,8 @@
 
     <!-- Rows -->
     <template v-slot:item="{ item }">
-  <tr :key="selected_id === item.dynamicId ? `selected-${item.dynamicId}` : `row-${item.dynamicId}`"
-      :class="{ colortd: selected_id === item.dynamicId }" 
+    <tr :key="selected_id === item.dynamicId ? `selected-${item.dynamicId}` : `row-${item.dynamicId}`"
+      :class="{ colortd: selected_id === item.dynamicId }"
       @mouseenter="handleMouseEnter" 
       @mouseleave="handleMouseLeave" 
       :ref="`row-${item.dynamicId}`"
@@ -138,7 +97,10 @@
       
     <!-- First Column -->
     <td :class="{ colortd: selected_id === item.dynamicId, 'sticky-column': true }">
-      <span 
+      <v-icon :color="item.color" v-if="item.expanded" small :title="getExpandedEquipmentTitle(item)">
+          mdi-arrow-right-bottom-bold
+      </v-icon>
+      <span v-else
         :style="{ 
           backgroundColor: item.color, 
           display: 'inline-block', 
@@ -149,13 +111,59 @@
         }"
       ></span>
       {{ item.name }}
+
+    </td>
+
+    <!-- Second Column: Action Icons -->
+    <td v-if="hasActions" :class="{ colortd: selected_id === item.dynamicId }">
+      <div v-if="item.type==='BIMObject'" style="display:flex;  justify-content: center; gap:10px  ">
+        <v-icon  @click.stop="fitToView(item)" title="Cadrer sur l'objet">
+          mdi-fit-to-screen
+        </v-icon>
+        <v-icon  @click.stop="viewerSelectItems(item)" title="Sélectionner l'équipement dans le viewer 3D">
+          mdi-select-place
+        </v-icon>
+        <v-icon :color="getTargetColor(item)"  @click.stop="handleArrowSelectionClick(item)" title="Sélectionner l'équipement">
+          mdi-arrow-top-right-thick
+        </v-icon>
+      </div>
+      <div v-else style="display:flex;  justify-content: center; gap:10px  ">
+        <v-icon v-if="expandedGroups.includes(item.dynamicId)" :color="item.color"  @click.stop="unloadEquipments(item)" title="Décharger les équipements">
+          mdi-arrow-up-thick
+        </v-icon>
+        <v-icon  v-else  @click.stop="loadAndDisplayEquipments(item)" title="Charger et afficher les équipements">
+          mdi-arrow-down-thick
+        </v-icon>
+        <v-icon :color="getDisplayedSpriteColor(item)" @click.stop="addOrRemoveSpriteGroup(item)" title="Afficher les sprites">
+          mdi-map-marker-outline
+        </v-icon>
+        <v-icon v-if="isDisplayedColorIconColor(item)" :color="item.color" @click.stop="removeColor(item)" title="Colorier les équipements du groupe">
+          mdi-invert-colors
+        </v-icon>
+        <v-icon v-else @click.stop="addColor(item)" title="Colorier les équipements du groupe">
+          mdi-invert-colors
+        </v-icon>
+
+        <v-icon 
+          @click.stop="hideOrDisplayGroup(item)" 
+          :title="isHiddenGroup(item) ? 'Afficher les équipements du groupe' : 'Masquer les équipements du groupe'"
+        >
+          {{ isHiddenGroup(item) ? 'mdi-eye-off-outline' : 'mdi-eye-outline' }}
+        </v-icon>
+
+        <v-icon @click.stop="viewerSelectItems(item)" title="Sélectionner les équipements du groupe">
+          mdi-select-place
+        </v-icon>
+
+      </div>
     </td>
 
     <!-- Other Columns -->
-    <td v-for="(header, index) in headers" 
+    <td v-for="(header, index) in normalHeaders" 
         :key="`td-${index}-${item.id}`" 
+        style="text-align: center;"
         :class="{ colortd: selected_id === item.dynamicId }" 
-        v-if="header.value !== 'name'">
+      >
       <template v-if="isUrl(getAttributeValue(item, header.value))">
         <a :href="getAttributeValue(item, header.value)" target="_blank">
           {{ getAttributeValue(item, header.value) }}
@@ -165,6 +173,8 @@
         {{ getAttributeValue(item, header.value) }}
       </template>
     </td>
+
+    
   </tr>
 </template>
   </v-data-table>
@@ -172,6 +182,9 @@
 
 <script>
 
+import { ActionTypes } from "../../interfaces/vuexStoreTypes";
+import { MutationTypes } from "../../services/store/appDataStore/mutations";
+import SpriteComponent from "../data-side/SpriteComponent.vue";
 
 export default {
   props: [
@@ -192,6 +205,11 @@ export default {
       selected_id: null,
       selected_header: null,
       arrow: false,
+      displayedSprites: [],
+      displayedColors: [],
+      hiddenGroups: [],
+      expandedGroups: [],
+
     };
   },
   computed: {
@@ -200,18 +218,20 @@ export default {
         return this.contexts[0]?.data;
       }
     },
-    computedStyle() {
-      return {
-        boxShadow: this.shadow
-          ? 'rgba(60, 64, 67, 0.3) 0px 1px 2px 0px, rgba(60, 64, 67, 0.15) 0px 2px 6px 2px'
-          : '',
-        marginTop: '65px',
-        overflow: 'auto',
-        maxHeight: '75vh',
-        background: 'transparent',
-        overflowX: 'hidden',
-      };
+
+    hasActions() {
+      return this.headers.some((header) => header.text === 'Actions');
     },
+
+    normalHeaders() {
+      return this.headers.filter(header => header.text !== 'Actions' && header.text !== 'Nom');
+    },
+
+    hasSelectedGroup() {
+      return this.$store.state.appDataStore.user_selected.grp;
+    },
+
+    
   },
   methods: {
     isUrl(value) {
@@ -222,27 +242,73 @@ export default {
       );
     },
 
-    selectDataView(item) {
-      this.selected_id = item.dynamicId;
-      // console.log('item', item);
-      this.$emit('item-selected', item);
+    getTargetColor(item){
+      if(this.$store.state.appDataStore.itemSelected && this.$store.state.appDataStore.itemSelected?.dynamicId == item.dynamicId){
+        return this.$store.state.appDataStore.itemSelected.color;
+      } else {
+        return '';
+      }
+
     },
+
+    selectDataView(item) { // when clicking dataView row , progress in path, when equipment we just trigger sprite selection
+      console.log('TEST')
+      if(item.type === 'BIMObjectGroupContext'){
+        this.$emit('table-item-selected', { listType : 'ctx', value : item });
+        return
+      }
+      if(item.type === 'groupingCategory'){
+        this.$emit('table-item-selected', { listType : 'cat', value : item });
+        return
+      }
+      if(item.type === 'BIMObjectGroup'){
+        this.$emit('table-item-selected', { listType : 'grp', value : item });
+        return
+      }
+      this.selected_id = item.dynamicId;
+      console.log('selectDataView', item);
+      // this.$store.commit(MutationTypes.SET_ITEM_SELECTED, item);
+      this.$store.dispatch(ActionTypes.SELECT_SPRITES, [item.dynamicId]);
+      //this.$emit('item-selected', item);
+    },
+
+
     fitToView(item){
       this.$emit('fit-to-view', item);
+    },
+
+    clearSelectedItem(){
+      this.selected_id = null;
     },
     handleRightClick(item, event) {
       if(this.selected_id != item.dynamicId){
         return
       }
-      this.selected_id = null
-      this.$emit('unselect-data-view', this.items);
+      this.clearSelectedItem();
+      this.$emit('unselect-data-view');
     },
+
     handleTableClick() {
       this.$emit('table-click');
     },
-    selectItem(item) {
-      this.$emit('item-selected', item);
+
+    handleArrowSelectionClick(item){
+      if(this.$store.state.appDataStore.itemSelected && this.$store.state.appDataStore.itemSelected?.dynamicId == item.dynamicId){
+        this.clearSelectedItem();
+        this.$emit('unselect-data-view');
+      }
+      else {
+        this.selectItem(item);
+      }
     },
+
+    selectItem(item) { // when clicking on the arrow icon we select the equipment
+      console.log('selectItem', item);
+      this.$store.commit(MutationTypes.SET_ITEM_SELECTED, item);
+      this.$emit('item-selected', item);
+      
+    },
+
     headershow(header) {
       // this.selected_header = header.text;
     },
@@ -255,49 +321,9 @@ export default {
       }
       this.$emit('filter', header);
     },
-    filterColumn(header) {
-      // console.log('sort');
-      // this.$emit('filter-column', header);
-    },
-    getUniqueColumnValues(context, columnName) {
-      const [attributeName, categoryName] = columnName.split('/');
-      const uniqueValues = new Set();
-      let attributeNotFound = false;
-      context.forEach((item) => {
-        let foundInItem = false;
-        item.categoryAttributes.forEach((category) => {
-          if (category.name === categoryName) {
-            category.attributs.forEach((attribute) => {
-              if (attribute.label === attributeName) {
-                uniqueValues.add(attribute.value);
-                foundInItem = true;
-              }
-            });
-          }
-        });
-
-        if (!foundInItem) {
-          attributeNotFound = true;
-        }
-      });
-
-      if (attributeNotFound) {
-        uniqueValues.add('<empty>');
-      }
-      return uniqueValues.size >= 10 ? [] : [...uniqueValues];
-    },
     getAttributeValue(item, attrLabel) {
-      if (Array.isArray(item.categoryAttributes)) {
-        for (const category of item.categoryAttributes) {
-          const attribute = category.attributs.find(
-            (a) => a.label === attrLabel
-          );
-          if (attribute) {
-            return attribute.value;
-          }
-        }
-      } else {
-        return item[attrLabel];
+      if(typeof item[attrLabel] === 'object'){
+        return item[attrLabel]?.name ?? '';
       }
       return item[attrLabel] ?? '';
     },
@@ -313,6 +339,407 @@ export default {
         child.classList.remove('custom-hover-color');
       });
     },
+
+    getDisplayedSpriteColor(item) {
+      // The displayedSprites list contains strings in the format "groupName-groupColor"
+      const entry = this.displayedSprites.find(str => str.startsWith(`${item.name}-`));
+      if (entry) {
+        // Extract the color after the hyphen
+        return entry.split('-')[1];
+      }
+      // Default icon color if not found in the list
+      return '';
+    },
+
+    getDisplayedColorIconColor(item){
+
+      const found = this.displayedColors.find(it => it.dynamicId === item.dynamicId);
+      if (found) {
+        return found.color;
+      }
+      return 'white';
+    },
+
+    isDisplayedColorIconColor(item){
+      return this.displayedColors.some(it => it.dynamicId === item.dynamicId);
+    },
+
+    clearAllSprites(){
+      this.displayedSprites = [];
+      this.$store.dispatch(ActionTypes.REMOVE_ALL_SPRITES);
+    },
+
+    async clearAllGroupColors(){
+      if(this.$store.state.appDataStore.user_selected.grp){
+        // si on a selectionné un groupe tous les éléments dans this.items sont des équipements
+        const itemsToColor = this.items.map(it => {
+          return {
+            ...it,
+            color: null,
+            floorId: this.$store.state.appDataStore.lastLoadedZone.dynamicId || this.$store.state.appDataStore.buildingInfo.dynamicId
+          }
+        })
+        this.$store.dispatch(ActionTypes.COLOR_ITEMS, {
+        items: itemsToColor,
+        buildingId: localStorage.getItem("idBuilding")
+      });
+        return;
+      }
+
+      const groups = this.items.filter(it => it.type === 'BIMObjectGroup');
+      for(const group of groups){
+        this.removeColor(group)
+      }
+      return;
+    },
+
+    //used by global action color
+    async colorAllGroups(){
+
+      if(this.$store.state.appDataStore.user_selected.grp){
+        const itemsToColor = this.items.map(it => {
+          return {
+            ...it,
+            floorId: this.$store.state.appDataStore.lastLoadedZone.dynamicId || this.$store.state.appDataStore.buildingInfo.dynamicId
+          }
+        })
+        this.$store.dispatch(ActionTypes.COLOR_ITEMS, {
+        items: itemsToColor,
+        buildingId: localStorage.getItem("idBuilding")
+      });
+        return;
+      }
+
+      const groups = this.items.filter(it => it.type === 'BIMObjectGroup');
+      for(const group of groups){
+        this.addColor(group)
+      }
+      return;
+    },
+
+    // used by global action sprite
+    async addSpriteAllGroups(){
+      if(this.$store.state.appDataStore.user_selected.grp){
+        this.$store.dispatch(ActionTypes.ADD_COMPONENT_AS_SPRITES, {
+        items: this.items,
+        buildingId: localStorage.getItem("idBuilding"),
+        component: SpriteComponent,
+        });
+
+        return;
+      }
+      const groups = this.items.filter(it => it.type === 'BIMObjectGroup');
+      this.displayedSprites = [];
+      for(const group of groups){
+        this.addOrRemoveSpriteGroup(group);
+      }
+    },
+
+    async hideOrDisplayGroup(item){
+      const matchingContext = this.$store.state.appDataStore.user_selection_list.ctx.find(ctx => ctx.name === this.$store.state.appDataStore.user_selected.ctx);
+      const matchingCategory = this.$store.state.appDataStore.user_selection_list.cat.find(cat => cat.name === this.$store.state.appDataStore.user_selected.cat);
+      const matchingGroup = item;
+      let equipmentList = await this.$store.dispatch(ActionTypes.GET_EQUIPEMENT_LIST,{buildingId: localStorage.getItem("idBuilding"),patrimoineId: JSON.parse(localStorage.getItem("patrimoine")).id,contextDynId: matchingContext.dynamicId,categoryDynId: matchingCategory.dynamicId,groupDynId: matchingGroup.dynamicId,forceUpdate: true});
+      const itemsToHide = {};
+      for(const eq of equipmentList){
+        if (!itemsToHide[eq.bimFileId]){
+          itemsToHide[eq.bimFileId] = [];
+        }
+        itemsToHide[eq.bimFileId].push(eq.dbid);
+      }
+      this.$store.dispatch(ActionTypes.HIDE_ITEMS, {
+      items: {itemToHIde: itemsToHide},
+      buildingId: localStorage.getItem("idBuilding"),
+      });
+
+      if (this.hiddenGroups.includes(item.dynamicId)){
+        this.hiddenGroups = this.hiddenGroups.filter(it => it !== item.dynamicId);
+      }else {
+        this.hiddenGroups.push(item.dynamicId);
+      }
+
+    },
+
+    async hideAllGroups(){
+      const groups = this.items.filter(it => it.type === 'BIMObjectGroup');
+      for(const group of groups){
+        if(this.hiddenGroups.includes(group.dynamicId)){
+          continue;
+        }
+        this.hideOrDisplayGroup(group);
+      }
+    },
+
+    async unHideAllGroups(){
+      const groups = this.items.filter(it => it.type === 'BIMObjectGroup');
+      for(const group of groups){
+        if(!this.hiddenGroups.includes(group.dynamicId)){
+          continue;
+        }
+        this.hideOrDisplayGroup(group);
+      }
+    },
+
+    isHiddenGroup(item){      
+      return this.hiddenGroups.some(it => it === item.dynamicId);
+    },
+    
+
+    async removeColor(item){
+      this.displayedColors = this.displayedColors.filter(eq => eq.dynamicId !== item.dynamicId);
+      const matchingContext = this.$store.state.appDataStore.user_selection_list.ctx.find(ctx => ctx.name === this.$store.state.appDataStore.user_selected.ctx);
+      const matchingCategory = this.$store.state.appDataStore.user_selection_list.cat.find(cat => cat.name === this.$store.state.appDataStore.user_selected.cat);
+      const matchingGroup = item;
+      let equipmentList = [];
+      if(this.$store.state.appDataStore.zoneSelected.type === 'building'){
+        equipmentList = await this.$store.dispatch( ActionTypes.GET_EQUIPEMENT_LIST,{buildingId: localStorage.getItem("idBuilding"),patrimoineId: JSON.parse(localStorage.getItem("patrimoine")).id,contextDynId: matchingContext.dynamicId,categoryDynId: matchingCategory.dynamicId,groupDynId: matchingGroup.dynamicId,forceUpdate: true});
+      }
+
+      else {
+        equipmentList = this.$store.state.appDataStore.inventory.find(it => it.dynamicId === matchingGroup.dynamicId).groupItems;
+      }
+
+      equipmentList = equipmentList.map((eq) => {
+          return {
+            ...eq,
+            color: null,
+            floorId: this.$store.state.appDataStore.lastLoadedZone.dynamicId || this.$store.state.appDataStore.buildingInfo.dynamicId
+          };
+        });      
+      this.$store.dispatch(ActionTypes.COLOR_ITEMS, {
+        items: equipmentList,
+        buildingId: localStorage.getItem("idBuilding")
+      });
+    },
+
+    async addColor(item){
+      this.displayedColors.push(item);
+      const matchingContext = this.$store.state.appDataStore.user_selection_list.ctx.find(ctx => ctx.name === this.$store.state.appDataStore.user_selected.ctx);
+      const matchingCategory = this.$store.state.appDataStore.user_selection_list.cat.find(cat => cat.name === this.$store.state.appDataStore.user_selected.cat);
+      const matchingGroup = item;
+      let equipmentList = [];
+      if(this.$store.state.appDataStore.zoneSelected.type === 'building'){
+        equipmentList = await this.$store.dispatch( ActionTypes.GET_EQUIPEMENT_LIST,{buildingId: localStorage.getItem("idBuilding"),patrimoineId: JSON.parse(localStorage.getItem("patrimoine")).id,contextDynId: matchingContext.dynamicId,categoryDynId: matchingCategory.dynamicId,groupDynId: matchingGroup.dynamicId,forceUpdate: true});
+      }
+
+      else {
+        equipmentList = this.$store.state.appDataStore.inventory.find(it => it.dynamicId === matchingGroup.dynamicId).groupItems;
+      }
+
+      equipmentList = equipmentList.map((eq) => {
+          return {
+            ...eq,
+            color: matchingGroup.color,
+            floorId: this.$store.state.appDataStore.lastLoadedZone.dynamicId || this.$store.state.appDataStore.buildingInfo.dynamicId
+          };
+        });      
+      this.$store.dispatch(ActionTypes.COLOR_ITEMS, {
+        items: equipmentList,
+        buildingId: localStorage.getItem("idBuilding")
+      });
+      return;
+
+
+    },
+
+    
+    async addOrRemoveSpriteGroup(item){
+      // Remove the sprites if they are already displayed
+      const entry = this.displayedSprites.find(str => str.startsWith(`${item.name}-`));
+      if (entry) {
+        this.$store.dispatch(ActionTypes.REMOVE_SPRITES_BY_GROUP, item.name);
+        this.displayedSprites = this.displayedSprites.filter(str => !str.startsWith(`${item.name}-`));
+        return;
+      }
+
+      this.$store.commit(MutationTypes.INCREMENT_LOADING_COUNT);
+      this.$store.commit(MutationTypes.SET_LOADING_TEXT, `Chargement des sprites du groupe ${item.name} ...`);
+
+      const matchingContext = this.$store.state.appDataStore.user_selection_list.ctx.find(ctx => ctx.name === this.$store.state.appDataStore.user_selected.ctx);
+      const matchingCategory = this.$store.state.appDataStore.user_selection_list.cat.find(cat => cat.name === this.$store.state.appDataStore.user_selected.cat);
+      const matchingGroup = item;
+      
+      let equipmentList = [];
+      if(this.$store.state.appDataStore.zoneSelected.type === 'building'){
+        equipmentList = await this.$store.dispatch( ActionTypes.GET_EQUIPEMENT_LIST,{buildingId: localStorage.getItem("idBuilding"),patrimoineId: JSON.parse(localStorage.getItem("patrimoine")).id,contextDynId: matchingContext.dynamicId,categoryDynId: matchingCategory.dynamicId,groupDynId: matchingGroup.dynamicId,forceUpdate: true});
+      }
+
+      else {
+        equipmentList = this.$store.state.appDataStore.inventory.find(it => it.dynamicId === matchingGroup.dynamicId).groupItems;
+      }
+
+      equipmentList = equipmentList.map(eq => {
+        return {
+          ...eq,
+          color: matchingGroup.color,
+          group: matchingGroup.name
+
+        };
+      });
+
+      equipmentList = await this.enrichItemsWithChildrenReadings(equipmentList);
+      equipmentList = await this.enrichItemsWithPositions(equipmentList);
+      equipmentList = await this.enrichItemsWithCoordinates(equipmentList);
+  
+      this.$store.dispatch(ActionTypes.ADD_COMPONENT_AS_SPRITES, {
+        items: equipmentList,
+        buildingId: localStorage.getItem("idBuilding"),
+        component: SpriteComponent,
+      });
+
+      this.displayedSprites.push(`${item.name}-${item.color}`)
+      this.$store.commit(MutationTypes.DECREMENT_LOADING_COUNT);
+      return;
+      
+    },
+
+    getCoordinatesFromAttributes(attributes){
+      let spatial = attributes.find(cat => cat.name === "Spatial");
+      let position;
+      if (spatial) {
+        let xyz = spatial.attributs.find(attr => attr.label === "XYZ center");
+        if (xyz) {
+          let [x, y, z] = xyz.value.split(';').map(Number);
+          position = { x, y, z };
+        }
+      }
+      return position;
+    },
+
+    async loadAndDisplayEquipments(item){
+      this.$store.commit(MutationTypes.INCREMENT_LOADING_COUNT);
+      this.$store.commit(MutationTypes.SET_LOADING_TEXT, `Chargement des équipements du groupe ${item.name} ...`);
+      const matchingContext = this.$store.state.appDataStore.user_selection_list.ctx.find(ctx => ctx.name === this.$store.state.appDataStore.user_selected.ctx);
+      const matchingCategory = this.$store.state.appDataStore.user_selection_list.cat.find(cat => cat.name === this.$store.state.appDataStore.user_selected.cat);
+      const matchingGroup = item;
+
+      let equipmentList = [];
+      if(this.$store.state.appDataStore.zoneSelected.type === 'building'){
+        equipmentList = await this.$store.dispatch( ActionTypes.GET_EQUIPEMENT_LIST,{buildingId: localStorage.getItem("idBuilding"),patrimoineId: JSON.parse(localStorage.getItem("patrimoine")).id,contextDynId: matchingContext.dynamicId,categoryDynId: matchingCategory.dynamicId,groupDynId: matchingGroup.dynamicId,forceUpdate: true});
+      }
+
+      else {
+        equipmentList = this.$store.state.appDataStore.inventory.find(it => it.dynamicId === matchingGroup.dynamicId).groupItems;
+      }
+
+      equipmentList = equipmentList.map(eq => {
+        return {
+          ...eq,
+          group: matchingGroup.name,
+          color: matchingGroup.color,
+          buildingId: localStorage.getItem("idBuilding"), // without this , the fit to view and selection would not work
+          expanded: true
+        };
+      });
+      // equipmentList = await this.enrichItemsWithPositions(equipmentList);
+
+      const groupIndex = this.items.findIndex(it => it.dynamicId === item.dynamicId);
+      let tmp = [...this.items];
+      tmp.splice(groupIndex + 1, 0, ...equipmentList);
+      this.$store.commit(MutationTypes.SET_DATA, tmp);
+      this.expandedGroups.push(item.dynamicId);
+      this.$store.commit(MutationTypes.DECREMENT_LOADING_COUNT);
+      return;
+    },
+
+    async unloadEquipments(item){
+      const res =  [...this.$store.state.appDataStore.data].filter(it => it.group !== item.name);
+
+      this.$store.commit(MutationTypes.SET_DATA, res);
+      this.expandedGroups = this.expandedGroups.filter(it => it !== item.dynamicId);
+    },
+
+    getExpandedEquipmentTitle(item){
+      return `Membre du groupe : ${item.group}`;
+    },
+
+    async viewerSelectItems(item){
+      if(item.type === 'BIMObject'){
+        this.$store.dispatch(ActionTypes.SELECT_ITEMS, [item]);
+        return;
+      }
+      // Get the equipment list of the selected group
+      const matchingContext = this.$store.state.appDataStore.user_selection_list.ctx.find(ctx => ctx.name === this.$store.state.appDataStore.user_selected.ctx);
+      const matchingCategory = this.$store.state.appDataStore.user_selection_list.cat.find(cat => cat.name === this.$store.state.appDataStore.user_selected.cat);
+      const matchingGroup = item;
+      let equipmentList = await this.$store.dispatch( ActionTypes.GET_EQUIPEMENT_LIST,{buildingId: localStorage.getItem("idBuilding"),patrimoineId: JSON.parse(localStorage.getItem("patrimoine")).id,contextDynId: matchingContext.dynamicId,categoryDynId: matchingCategory.dynamicId,groupDynId: matchingGroup.dynamicId,forceUpdate: true});
+      console.log('viewerSelectItems TO select : ', equipmentList);
+      this.$store.dispatch(ActionTypes.SELECT_ITEMS, equipmentList);
+    },
+
+    async enrichItemsWithChildrenReadings(items){
+      const readings = await this.$store.dispatch(ActionTypes.READ_NODE_MULTIPLE, {
+      buildingId: localStorage.getItem("idBuilding"),
+      patrimoineId: JSON.parse(localStorage.getItem("patrimoine")).id,
+      nodeIds: items.map(eq => eq.dynamicId),
+      includeChildrenRelations : true,
+      includeParentRelations : false
+      });
+      
+
+      const enrichedItems = items.map(eq => {
+        const reading = readings.find(rd => rd.dynamicId === eq.dynamicId);
+        if(reading){
+          const response = reading.children_relation_list;
+          const relation_tickets = response.find(relation => relation.name === "SpinalSystemServiceTicketHasTicket")
+          const count_tickets = relation_tickets ? relation_tickets.children_number : 0;
+          const relation_ep = response.find(relation => relation.name === "hasEndPoint")
+          const count_ep = relation_ep ? relation_ep.children_number : 0;
+          const relation_cp = response.find(relation => relation.name === "hasControlPoints")
+          const count_cp = relation_cp ? relation_cp.children_number : 0;
+          const relation_notes = response.find(relation => relation.name === "hasNotes")
+          const count_notes = relation_notes ? relation_notes.children_number : 0;
+          const relation_category_attributes = response.find(relation => relation.name === "hasCategoryAttributes")
+          const count_category_attributes = relation_category_attributes ? relation_category_attributes.children_number : 0;
+          const relation_files = response.find(relation => relation.name === "hasFiles")
+          const count_files = relation_files ? relation_files.children_number : 0;
+          return {
+            ...eq,
+           nbr_tickets: count_tickets, nbr_ep: count_ep, nbr_cp: count_cp, nbr_notes: count_notes, nbr_category_attributes: count_category_attributes, nbr_files: count_files
+          }
+        }
+        return eq;
+      });
+      return enrichedItems;
+    },
+
+    async enrichItemsWithPositions(items){
+
+      const itemsPositions = await this.$store.dispatch(ActionTypes.GET_EQUIPMENT_POSITION_MULTIPLE, {
+        buildingId: localStorage.getItem("idBuilding"),
+        equipmentIds: items.map(eq => eq.dynamicId)
+      });
+
+      return items.map((eq) => {
+        const position = itemsPositions.find((pos) => pos.dynamicId == eq.dynamicId);
+        if(!position || position.error){
+          return eq
+        }
+        else{
+          return {
+            ...eq,
+            room: position.info.room,
+            floor: position.info.floor
+          };
+        }
+      });
+    },
+
+    async enrichItemsWithCoordinates(items){
+      const equipmentAttributes = await this.$store.dispatch(ActionTypes.GET_ATTRIBUT_LIST_MULTIPLE, {
+        buildingId: localStorage.getItem("idBuilding"),
+        referenceIds: items.map(eq => eq.dynamicId)
+      });
+      // enrich equipmentList with coordinates and color
+      return items.map(eq => {
+        const matchingResult = equipmentAttributes.find( res => res.dynamicId === eq.dynamicId)
+        const coordinates = this.getCoordinatesFromAttributes(matchingResult.categoryAttributes)
+        return {
+          ...eq,
+          position : coordinates
+        }
+        });
+    }
   },
   watch: {
     selectedItemTab(newVal, oldVal) {
@@ -324,6 +751,7 @@ export default {
         });
       }
     },
+
   },
 };
 </script>
@@ -435,12 +863,13 @@ tr .colortd.custom-hover-color {
   background-color: rgb(201, 232, 255);
 }
 
+
 td {
   min-width: 250px;
 }
 
 .fixed-first-column table {
-  position: relative;
+  /* position: relative; */
 }
 
 ::v-deep .v-data-footer {
@@ -553,6 +982,7 @@ td {
   left: 0;
   z-index: 2;
   background-color: white;
+  border: 1px solid #14202c !important;
 }
 
 .select-attr {
@@ -635,15 +1065,18 @@ td {
 ::v-deep th {
   height: 48px !important;
   font-size: 14px !important;
-  color: #214353 !important;
+  color: #14202c !important;
+  border: 1px solid #14202c !important;
 }
 
 ::v-deep td {
   font-size: 14px !important;
   color: #14202c !important;
   background-color: #f4f4f4;
-  border-bottom: 1px solid white !important;
-  border-right: 1px solid white !important;
+  border-bottom: 1px solid #14202c !important;
+  border-right: 1px solid #14202c !important;
+  border-left : 1px solid #14202c !important;
+  vertical-align: middle;
 }
 
 ::v-deep tr:hover td {
@@ -739,5 +1172,18 @@ td {
 }
 ::v-deep .v-data-table__wrapper::-webkit-scrollbar-thumb:hover {
   background: #dedede;
+}
+
+
+.icon-rounded-square {
+  background-color: #14202c;
+  color: #fff;               
+  border-radius: 4px;         
+  padding: 8px;               
+  width: 25px;                
+  height: 25px;               
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); 
 }
 </style>
