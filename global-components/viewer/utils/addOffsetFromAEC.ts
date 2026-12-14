@@ -23,6 +23,7 @@
  */
 
 import { getAecModelData } from './getAecModelData';
+import { getAPINormalisePath } from './getAPINormalisePath';
 import { getGlobalOffset } from './getGlobalOffset';
 import { getAPINormalisePath } from "./getAPINormalisePath";
 

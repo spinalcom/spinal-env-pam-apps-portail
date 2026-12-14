@@ -1,15 +1,16 @@
 {
   "name": "spinal-env-pam-apps-portail",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "browserslist": "> 0.5%, last 2 versions, not dead",
   "scripts": {
-    "watch": "rm -rf dist && parcel watch index.html micro-apps/*/index.html --dist-dir dist/",
-    "dev": "rm -rf dist && parcel serve index.html micro-apps/*/index.html --dist-dir dist/",
-    "dev2": "npm run watch && npx http-server -p 8080 --proxy http://localhost:8080\\? dist",
-    "build": "rm -rf dist && parcel build index.html micro-apps/*/index.html --no-optimize --dist-dir dist/ --no-scope-hoist",
     "resolve-sass": "rm -rf node_modules/@parcel/transformer-sass/node_modules/sass",
+    "watch": "rm -rf dist && parcel watch index.html micro-apps/*/index.html --dist-dir dist/",
+    "dev": "rm -rf dist .parcel-cache && parcel serve index.html micro-apps/*/index.html --dist-dir dist/",
     "devs": "rm -rf dist && parcel serve index.html micro-apps/*/index.html --dist-dir dist/",
+    "dev2": "npm run watch && npx http-server -p 8080 --proxy http://localhost:8080\\? dist",
     "copy": "cp -r global-components/offline/viewer dist/micro-apps/viewer",
+    "build": "rm -rf dist .parcel-cache && parcel build index.html micro-apps/*/index.html --no-optimize --dist-dir dist/ --no-scope-hoist && npm run copy",
+    "express": "node server.js",
     "ui-dev-select": "./scripts/dev-select.sh",
     "test": "npm run env:test:docker:down && npm run env:dev:docker:down && npm run env:test:docker:up && pnpm test:jest && pnpm test:cypress",
     "test:jest": "jest",
@@ -28,13 +29,20 @@
     "env:dev:docker:down": "docker compose -f ../Ops-DockerComposeV1/Ops/Docker/Docker-compose.user.yml --profile dev down",
     "env:dev:docker:up": "docker compose -f ../Ops-DockerComposeV1/Ops/Docker/Docker-compose.user.yml --profile dev up -d"
   },
+  "resolutions": {
+    "sass": "1.32.12"
+  },
   "dependencies": {
     "@mdi/font": "^7.0.96",
     "@mdi/js": "^7.4.47",
+    "body-parser": "^1.20.3",
     "chart.js": "^4.4.6",
     "chartjs-adapter-date-fns": "^3.0.0",
     "chartjs-plugin-datalabels": "^2.2.0",
     "chartjs-plugin-zoom": "^2.2.0",
+    "connect-history-api-fallback": "^2.0.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
     "d3": "^7.9.0",
     "date-fns": "^4.1.0",
     "dateformat": "^5.0.3",
@@ -183,8 +191,5 @@
   },
   "alias": {
     "global-components": "./global-components"
-  },
-  "resolutions": {
-    "sass": "1.32.12"
   }
 }

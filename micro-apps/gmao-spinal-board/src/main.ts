@@ -28,7 +28,7 @@ import { store } from './services/store';
 import storeconfig  from './services/store/StoreConfig';
 import vuetify from './plugins/vuetify'
 import 'vuetify/dist/vuetify.min.css'
-import '@mdi/font/css/materialdesignicons.css'
+import "@mdi/font/css/materialdesignicons.css";
 
 
 // import SpinalComponents from 'spinal-components'
