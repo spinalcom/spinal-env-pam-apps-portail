@@ -22,24 +22,6 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-viewer-app-network/src/polyfills.ts
-import { IZoneItem } from './IBuildingItem';
-export interface ISpaceSelectorItem extends IZoneItem {
-  level: number;
-  isOpen: boolean;
-  loading?: boolean;
-  platformId: string;
-  patrimoineId: string;
-  parents: string[];
-  isLastInGrp: boolean;
-  drawLink: number[];
-  haveChildren: boolean;
-  area: number;
-  cp: number;
-  source: any[];
-}
-========
 export interface IBimObject {
    
 }
->>>>>>>> origin/merge-viewer:micro-apps/spinal-pam-viewer-network/src/components/viewer/interfaces/IBimObject.ts

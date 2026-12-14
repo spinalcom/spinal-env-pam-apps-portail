@@ -22,18 +22,27 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-import type { SpinalAPI } from '../SpinalAPI';
-import { ISceneDefaultRes } from '../../../interfaces/ISceneDefaultRes';
-
-export async function sceneDefaut(spinalAPI: SpinalAPI, buildingId: string): Promise<ISceneDefaultRes> {
-  const url = spinalAPI.createUrlWithPlatformId(buildingId, 'api/v1/BIM/scene/default');
-  const res = await spinalAPI.get<ISceneDefaultRes>(url);
-  return res.data;
+export interface IGetAllBuildingsRes {
+  name: string;
+  aliasName: string;
+  urlBos: string;
+  apiUrl: string;
+  clientId: string;
+  clientSecret: string;
+  address: string;
+  description: string;
+  picture_base64: string;
+  location: ILocation;
+  type: string;
+  id: string;
+  directModificationDate: number;
+  details: IDetails;
+  [key: string]: any;
 }
-
-
-export async function getSceneList(spinalAPI: SpinalAPI, buildingId: string): Promise<ISceneDefaultRes> {
-  const url = spinalAPI.createUrlWithPlatformId(buildingId, 'api/v1/BIM/scene/list');
-  const res = await spinalAPI.get<ISceneDefaultRes>(url);
-  return res.data;
+interface ILocation {
+  lat: string;
+  lng: string;
+}
+interface IDetails {
+  area: number;
 }

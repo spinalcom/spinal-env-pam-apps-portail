@@ -22,6 +22,8 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-export * from "./manager";
-export * from "./viewer.vue";
-export * from "./interfaces";
+export  enum PAGE_STATES {
+   error = "error",
+   loading = "loading",
+   loaded = "loaded"
+}

@@ -1,5 +1,5 @@
 <!--
-Copyright 2025 SpinalCom - www.spinalcom.com
+Copyright 2023 SpinalCom - www.spinalcom.com
 
 This file is part of SpinalCore.
 
@@ -21,6 +21,7 @@ You should have received a copy of the license along
 with this file. If not, see
 <http://resources.spinalcom.com/licenses.pdf>.
 -->
+
 <template>
   <div class="space-selector-container" :class="{ isopen: open }">
     <!-- <div
@@ -32,28 +33,6 @@ with this file. If not, see
       color="#14202C"
       :class="{ 'space-selector-open': open }"
       class="space-selector"
-<<<<<<<< HEAD:micro-apps/gmao-spinal-board/src/components/SpaceSelector/SpaceSelector.vue
-      style="border: 1px solid #f5f5f5; border-left: 2px solid #f5f5f5; border-bottom: none !important; overflow: hidden;"
-      :style="[{height: open ? selectorHeight+'px !important' : '59px'},
-      {'overflow-y': !isFill},
-      { 'border-right': edge ? '' : 'none' },
-      { 'border-top-right-radius': edge ? '' : '0 !important' },
-      { 'border-bottom-right-radius': (edge || (!edge && open)) ? '' : '0 !important' }]"
-    >
-      <div
-        @click="$emit('update:open', !open);showSign()"
-        ref="SpaceSelectorTitleContainer"
-        class="space-selector-header"
-      >
-        <p class="space-selector-header-title"
-          >{{ selectedZoneName }}
-          <v-icon
-            :style="[{color: maxDepth !== -1 ? '#f5f5f5' : '#14202c'}]"
-            class="rotate-disabled space-selector-header-title-icon"
-            :class="{ 'rotate-enabled': open }"
-            >mdi-chevron-down</v-icon
-          >
-========
       style="
         border: 1px solid #f5f5f5;
         border-left: 2px solid #f5f5f5;
@@ -95,18 +74,13 @@ with this file. If not, see
           </v-icon>
 
           {{ selectedZoneName.toUpperCase() }}
->>>>>>>> origin/merge-viewer:micro-apps/spinal-pam-viewer-network/src/components/SpaceSelector/SpaceSelector.vue
         </p>
       </div>
       <transition-group
         id="myDiv"
         name="staggered-fade"
         class="card-list spinal-scrollbar"
-<<<<<<<< HEAD:micro-apps/gmao-spinal-board/src/components/SpaceSelector/SpaceSelector.vue
-        :style="[{'overflow-y': isFill + ' !important'},]"
-========
         :style="[{ 'overflow-y': 'auto' + ' !important' }]"
->>>>>>>> origin/merge-viewer:micro-apps/spinal-pam-viewer-network/src/components/SpaceSelector/SpaceSelector.vue
         tag="div"
         v-bind:css="false"
         v-on:before-enter="beforeEnter"
@@ -122,12 +96,9 @@ with this file. If not, see
           @onSelect="select(item)"
           :selected="selectedZone"
           @onOpenClose="expandCollapse(item, index)"
-<<<<<<<< HEAD:micro-apps/gmao-spinal-board/src/components/SpaceSelector/SpaceSelector.vue
-========
           :spaceSelectorItemButtons="spaceSelectorItemButtons"
           :viewButtonsType="viewButtonsType"
           @onActionClick="onActionClick"
->>>>>>>> origin/merge-viewer:micro-apps/spinal-pam-viewer-network/src/components/SpaceSelector/SpaceSelector.vue
         ></SpaceSelectorItem>
       </transition-group>
     </v-card>
@@ -135,15 +106,6 @@ with this file. If not, see
 </template>
 
 <script lang="ts">
-<<<<<<<< HEAD:micro-apps/gmao-spinal-board/src/components/SpaceSelector/SpaceSelector.vue
-import Velocity from 'velocity-animate';
-import { Vue, Component, Prop, VModel, Watch } from 'vue-property-decorator';
-import type { IZoneItem } from './interfaces/IBuildingItem';
-import type { ISpaceSelectorItem } from './interfaces/ISpaceSelectorItem';
-import SpaceSelectorItem from './SpaceSelectorItem.vue';
-import { convertZonesToISpaceSelectorItems } from './convertZonesToISpaceSelectorItems';
-import { computed } from 'vue';
-========
 import Velocity from "velocity-animate";
 import { Vue, Component, Prop, VModel, Watch } from "vue-property-decorator";
 import type { IZoneItem, IButton } from "./interfaces/IBuildingItem";
@@ -151,7 +113,6 @@ import type { ISpaceSelectorItem } from "./interfaces/ISpaceSelectorItem";
 import SpaceSelectorItem from "./SpaceSelectorItem.vue";
 import { convertZonesToISpaceSelectorItems } from "./convertZonesToISpaceSelectorItems";
 import { ActionTypes } from "../../interfaces/vuexStoreTypes";
->>>>>>>> origin/merge-viewer:micro-apps/spinal-pam-viewer-network/src/components/SpaceSelector/SpaceSelector.vue
 
 @Component({
   components: {
@@ -159,54 +120,40 @@ import { ActionTypes } from "../../interfaces/vuexStoreTypes";
   },
 })
 class SpaceSelector extends Vue {
-  @Prop({ type: Function, required: false })
-GetChildrenFct!: (
-item?: ISpaceSelectorItem
-) => Promise<IZoneItem[]>;
+  @Prop({ type: Array<IButton>, required: false, default: () => [] })
+  spaceSelectorItemButtons!: IButton[];
 
-  @Prop({
-    type: Number,
-    required: false,
-    default: -1,
-  })
+  @Prop({ type: String, required: false })
+  viewButtonsType!: string;
+
+  @Prop({ type: Function, required: false })
+  GetChildrenFct!: (item?: ISpaceSelectorItem) => Promise<IZoneItem[]>;
+
+  @Prop({ type: Number, required: false, default: -1 })
   maxDepth!: number;
 
   @VModel({ type: Object }) selectedZone!: ISpaceSelectorItem;
 
-  @Prop({
-    type: Boolean,
-    required: true,
-  })
+  @Prop({ type: Boolean, required: true })
   open!: boolean;
 
-  @Prop({
-    type: Boolean,
-    required: false,
-    default: true
-  })
+  @Prop({ type: Boolean, required: false, default: true })
   edge!: boolean;
-<<<<<<<< HEAD:micro-apps/gmao-spinal-board/src/components/SpaceSelector/SpaceSelector.vue
-========
 
   @Prop({ type: String, required: true })
   label: string;
 
->>>>>>>> origin/merge-viewer:micro-apps/spinal-pam-viewer-network/src/components/SpaceSelector/SpaceSelector.vue
   selectorHeight = 0;
 
   get selectedZoneName() {
-    return this.selectedZone?.name || 'Sélectionnez une zone';
+    return this.selectedZone?.name || "Sélectionnez une zone";
   }
-  
-  isFill = 'hidden';
+
+  isFill = "hidden";
 
   buildingStructure: ISpaceSelectorItem[] = [];
 
-<<<<<<<< HEAD:micro-apps/gmao-spinal-board/src/components/SpaceSelector/SpaceSelector.vue
-  @Watch('selectedZone')
-========
   @Watch("selectedZone")
->>>>>>>> origin/merge-viewer:micro-apps/spinal-pam-viewer-network/src/components/SpaceSelector/SpaceSelector.vue
   async onSelectedChange() {
     for (let idx = 0; idx < this.buildingStructure.length; idx++) {
       const item = this.buildingStructure[idx];
@@ -217,22 +164,10 @@ item?: ISpaceSelectorItem
         item.staticId === this.selectedZone.staticId
       ) {
         found = true;
-        if (!item.isOpen) {
-          await this.openItem(item, idx);
-        }
+        // if (!item.isOpen) {
+        //   await this.openItem(item, idx);
+        // }
       } else {
-<<<<<<<< HEAD:micro-apps/gmao-spinal-board/src/components/SpaceSelector/SpaceSelector.vue
-        for (const parentId of this.selectedZone.parents) {
-          if (
-            parentId === item.staticId &&
-            (this.selectedZone.platformId === item.platformId ||
-              item.type === 'patrimoine')
-          ) {
-            found = true;
-            if (!item.isOpen) {
-              await this.openItem(item, idx);
-              idx = 0;
-========
         if (Array.isArray(this.selectedZone.parents)) {
           for (const parentId of this.selectedZone.parents) {
             if (
@@ -246,7 +181,6 @@ item?: ISpaceSelectorItem
                 idx = 0;
               }
               break;
->>>>>>>> origin/merge-viewer:micro-apps/spinal-pam-viewer-network/src/components/SpaceSelector/SpaceSelector.vue
             }
           }
         }
@@ -259,26 +193,22 @@ item?: ISpaceSelectorItem
   }
 
   select(item?: ISpaceSelectorItem) {
-<<<<<<<< HEAD:micro-apps/gmao-spinal-board/src/components/SpaceSelector/SpaceSelector.vue
-    this.$emit('update:open', !this.open);
-    this.$emit('input', item);
-========
     this.$emit("update:open", !this.open);
     this.$emit("input", item);
->>>>>>>> origin/merge-viewer:micro-apps/spinal-pam-viewer-network/src/components/SpaceSelector/SpaceSelector.vue
   }
+
   private myDiv!: HTMLDivElement;
   checkingOverflow() {
-    const myDiv = document.getElementById('myDiv');
+    const myDiv = document.getElementById("myDiv");
     const windowHeight = window.innerHeight;
     const divHeight = myDiv!.offsetHeight;
-
     if (divHeight >= windowHeight - 421) {
-      this.isFill = 'auto';
+      this.isFill = "auto";
     } else {
-      this.isFill = 'hidden';
+      this.isFill = "hidden";
     }
   }
+
   async mounted() {
     const children = await this.GetChildrenFct();
     this.buildingStructure = convertZonesToISpaceSelectorItems(children);
@@ -291,7 +221,6 @@ item?: ISpaceSelectorItem
 
   // on click the righht button open / close
   async expandCollapse(
-    
     item: ISpaceSelectorItem,
     index: number,
     forceOpen = false
@@ -302,14 +231,10 @@ item?: ISpaceSelectorItem
       await this.openItem(item, index);
     }
 
-<<<<<<<< HEAD:micro-apps/gmao-spinal-board/src/components/SpaceSelector/SpaceSelector.vue
-    this.selectorHeight = (this.buildingStructure.length * 56) + 60 + 30;
-========
     this.selectorHeight = this.buildingStructure.length * 56 + 60 + 30;
->>>>>>>> origin/merge-viewer:micro-apps/spinal-pam-viewer-network/src/components/SpaceSelector/SpaceSelector.vue
     this.checkingOverflow();
   }
-  
+
   private async openItem(item: ISpaceSelectorItem, index: number) {
     item.isOpen = true;
     item.loading = true;
@@ -321,7 +246,7 @@ item?: ISpaceSelectorItem
         ...convertZonesToISpaceSelectorItems(children, item)
       );
     } catch (error) {
-      console.error('error fetch childrens.', error);
+      console.error("error fetch childrens.", error);
     }
     item.loading = false;
     this.checkingOverflow();
@@ -332,11 +257,7 @@ item?: ISpaceSelectorItem
     const toRm: typeof this.buildingStructure = [];
     for (const it of this.buildingStructure) {
       if (
-<<<<<<<< HEAD:micro-apps/gmao-spinal-board/src/components/SpaceSelector/SpaceSelector.vue
-        (it.platformId === item.platformId || item.type === 'patrimoine') &&
-========
         (it.platformId === item.platformId || item.type === "patrimoine") &&
->>>>>>>> origin/merge-viewer:micro-apps/spinal-pam-viewer-network/src/components/SpaceSelector/SpaceSelector.vue
         it.parents.includes(item.staticId)
       ) {
         toRm.push(it);
@@ -373,28 +294,26 @@ item?: ISpaceSelectorItem
     }
   }
 
-  showSign(): void{
-    this.selectorHeight = (this.buildingStructure.length * 56) + 60 + 30;
+  showSign(): void {
+    this.selectorHeight = this.buildingStructure.length * 56 + 60 + 30;
   }
 
   // animation methods
-  beforeEnter(el: { style: { opacity: number; height: number; }; }) {
+  beforeEnter(el: { style: { opacity: number; height: number } }) {
     el.style.opacity = 0;
     el.style.height = 0;
   }
-  enter(el: { dataset: { index: number; }; }, done: any) {
+
+  enter(el: { dataset: { index: number } }, done: any) {
     var delay = el.dataset.index * 5;
     setTimeout(function () {
-      Velocity(el, { opacity: 1, height: '50px' }, { complete: done });
+      Velocity(el, { opacity: 1, height: "50px" }, { complete: done });
     }, delay);
   }
 
-<<<<<<<< HEAD:micro-apps/gmao-spinal-board/src/components/SpaceSelector/SpaceSelector.vue
-========
   onActionClick(data) {
     this.$emit("onActionClick", data);
   }
->>>>>>>> origin/merge-viewer:micro-apps/spinal-pam-viewer-network/src/components/SpaceSelector/SpaceSelector.vue
 }
 export default SpaceSelector;
 </script>
@@ -421,14 +340,14 @@ export default SpaceSelector;
 }
 
 .space-selector {
-  z-index: 1000;
+  z-index: 10;
   width: calc(100% - 0px);
   /* max-width: 500px; */
   height: 59px;
   float: right;
   border-radius: 10px !important;
   overflow: hidden;
-  transition: height 0.3s ease-in;
+  transition: height 0.2s ease-in;
   box-shadow: none !important;
 }
 .space-selector-container {
@@ -443,24 +362,33 @@ export default SpaceSelector;
 }
 
 .space-selector-header {
+  display: flex;
+  align-items: center;
   border-radius: 0px;
-  height: 60px;
+  height: 59px;
   background-color: #14202c;
   cursor: pointer;
 }
 
 .space-selector-header-title {
+  width: calc(100% - 20px);
+  display: flex;
+  align-items: center;
   margin: 0;
   font-weight: 300;
   padding: 8px;
-  font-size: 26px;
+  font-size: 20px;
   color: #f5f5f5;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .space-selector-header-title-icon {
+  margin-top: 5px;
   float: left;
-  padding: 10px;
-  font-size: 30px;
+  padding: 0 10px;
+  font-size: 20px;
 }
 .space-selector-open {
   /* padding-bottom: 10px; */
@@ -487,8 +415,8 @@ export default SpaceSelector;
 }
 
 .spinal-scrollbar::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 0;
+  height: 1px;
 }
 .spinal-scrollbar::-webkit-scrollbar-thumb {
   -webkit-border-radius: 5px;
@@ -516,10 +444,20 @@ export default SpaceSelector;
   backdrop-filter: blur(1px);
   -webkit-backdrop-filter: blur(1px);
 } */
+
+.legend {
+  color: #fff;
+  font-size: 9px;
+  position: absolute;
+  top: 3px;
+  left: 11px;
+  letter-spacing: 1.1px;
+}
 </style>
 
 <style>
 html {
+  scroll-behavior: smooth;
   overflow: auto;
 }
 </style>

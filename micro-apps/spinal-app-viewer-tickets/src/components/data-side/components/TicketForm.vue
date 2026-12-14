@@ -106,7 +106,7 @@
         <div class="d-flex flex-row justify-space-between">
             <div class="half-input">
                 <div class="form-group" style="width: 100%;">
-                    <label class="form-input-title">Titre de ticket</label>
+                    <label class="form-input-title">Titre du ticket</label>
                     <input class="form-title-input" type="text" v-model="ticket.titre"
                         placeholder="Ex: Problème de câblage..." />
                     <div class="error-message" v-if="errors.titre">{{ errors.titre }}</div>
@@ -166,12 +166,12 @@
 
         <!-- <button @click="createTicket">Ajouter Ticket</button> -->
 
-        <div @click="" class="annuler-button d-non">Annuler</div>
-        <div @click="createTicket" class="add-button d-non">Ajouter Ticket</div>
+        <div @click="annuler" class="annuler-button d-non">Annuler</div>
+        <div @click="createTicket" class="add-button d-non">Ajouter un Ticket</div>
 
         <div class="buttons-phone">
-            <div @click="" class="annuler-button">Annuler</div>
-            <div @click="createTicket" class="add-button">Ajouter Ticket</div>
+            <div @click="annuler" class="annuler-button">Annuler</div>
+            <div @click="createTicket" class="add-button">Ajouter un Ticket</div>
 
         </div>
         <div v-if="showSuccess" class="success-banner">
@@ -250,7 +250,6 @@ class TicketForm extends Vue {
 
 
     mounted() {
-        console.log("mounted from ticket form", this.domainlist);
         this.prefillSelectedZone();
     }
     onPriorityChange(value: string) {
@@ -397,7 +396,6 @@ class TicketForm extends Vue {
     }
 
     async isolateElement(salleName: string) {
-        console.log("isolateElement", salleName);
         if (!salleName) return;
 
         const room = this.listofRooms.find((room: any) => room.name === salleName);
@@ -407,6 +405,10 @@ class TicketForm extends Vue {
     }
     deselectEquipement() {
         this.ticket.equipement = "";
+    }
+
+    annuler() {
+        this.$emit('annumerticket');
     }
 
     async createTicket() {
@@ -566,7 +568,7 @@ export default TicketForm;
     margin: auto;
     margin-top: 20px;
     height: 100%;
-    overflow: scroll;
+    overflow: auto;
     position: relative;
 }
 
@@ -680,7 +682,7 @@ label {
     background-size: 100%;
     background-repeat: no-repeat;
     background-position: center;
-    right: 55px;
+    right: 35px;
     width: 22px;
     height: 22px;
     transition: transform 0.3s ease;
@@ -688,7 +690,7 @@ label {
 }
 
 .zoom-in-icon:hover {
-    right: 54px;
+    right: 38px;
     width: 24px;
     height: 24px;
     cursor: pointer !important;
@@ -700,14 +702,14 @@ label {
     background-size: 100%;
     background-repeat: no-repeat;
     background-position: center;
-    right: 30px;
+    right: 10px;
     width: 22px;
     height: 22px;
     pointer-events: auto;
 }
 
 .info-icon:hover {
-    right: 29px;
+    right: 14px;
     width: 24px;
     height: 24px;
 }
@@ -786,7 +788,7 @@ button:hover {
 .add-button {
     position: absolute;
     bottom: 20px;
-    right: 20px;
+    right: 0px;
     width: 150px;
     height: 45px;
     display: flex;
@@ -823,7 +825,7 @@ button:hover {
 }
 
 .annuler-button {
-    right: 180px;
+    right: 160px;
     border-radius: 5px;
     position: absolute;
     bottom: 20px;

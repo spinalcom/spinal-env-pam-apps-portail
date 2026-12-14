@@ -22,12 +22,22 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-import {type IConfig, ITemporality} from './interfaces/IConfig';
+import { IConfig, ITemporality, ISource } from "./interfaces/IConfig";
 
 export const config: IConfig = {
-
-	viewButtons: 'base',
-	sprites: true,
-	viewerInfo: {roomRef: true, floorRef: true, equipments: 'none'},
-	temporality: [ITemporality.currentValue, ITemporality.day, ITemporality.week, ITemporality.month, ITemporality.year],
+  viewButtons: "base",
+  sprites: false,
+  statusClignote: true,
+  viewerInfo: { roomRef: true, floorRef: true, equipments: "all" },
+  typologiesSource: {
+    context: "Gestion des équipements",
+    category: "Typologie",
+  },
+  source: [
+    {
+      name: "Présence",
+      type: "controlPoint",
+      objectType: "equipments",
+    },
+  ],
 };

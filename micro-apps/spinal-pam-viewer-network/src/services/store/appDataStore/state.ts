@@ -1,5 +1,5 @@
 /*
- * Copyright 2025 SpinalCom - www.spinalcom.com
+ * Copyright 2022 SpinalCom - www.spinalcom.com
  *
  * This file is part of SpinalCore.
  *
@@ -22,20 +22,6 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-<<<<<<<< HEAD:micro-apps/gmao-spinal-board/src/services/store/appDataStore/state.ts
-import type { IEquipmentItem, IZoneItem } from 'src/components/SpaceSelector';
-import type { IViewInfoItemRes } from 'src/services/spinalAPI/GeographicContext/getViewInfo';
-import type { IGetAllBuildingsRes } from '../../../interfaces/IGetAllBuildingsRes';
-import { defaultZoneSelected } from './utils/defaultZoneSelected';
-
-export type StateAppData = typeof state;
-export const state = {
-  buildings: [] as IGetAllBuildingsRes[],
-  zoneSelected: defaultZoneSelected(),
-  floors: {} as Record<string, IZoneItem[]>,
-  rooms: {} as Record<number, IZoneItem[]>,
-  roomBimObj: {} as Record<number, IEquipmentItem[]>,
-========
 import type { IEquipmentItem, IZoneItem } from "../../../components/SpaceSelector";
 import type { IViewInfoItemRes } from "../../../services/spinalAPI/GeographicContext/getViewInfo";
 import type { IGetAllBuildingsRes } from "../../../interfaces/IGetAllBuildingsRes";
@@ -56,5 +42,4 @@ export const state = {
 	itemSelected: undefined,
 	dataVizExtn: undefined,
 	data: undefined as any,
->>>>>>>> origin/merge-viewer:micro-apps/spinal-pam-viewer-network/src/services/store/appDataStore/state.ts
 };

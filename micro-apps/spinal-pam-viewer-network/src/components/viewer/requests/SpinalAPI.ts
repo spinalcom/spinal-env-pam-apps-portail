@@ -1,5 +1,5 @@
 /*
- * Copyright 2025 SpinalCom - www.spinalcom.com
+ * Copyright 2022 SpinalCom - www.spinalcom.com
  *
  * This file is part of SpinalCore.
  *
@@ -62,7 +62,7 @@ export class SpinalAPI {
 
   public createUrlWithPlatformId(buildingId: string, ApiRoute: string): string {
     if (!ApiRoute.startsWith('/')) ApiRoute = '/' + ApiRoute;
-    return `${this.apiUrl}api/v1/building/${buildingId}${ApiRoute}`;
+    return `${this.apiUrl}api/v2/building/${buildingId}${ApiRoute}`;
   }
 
   get = this.axiosInstance.get;

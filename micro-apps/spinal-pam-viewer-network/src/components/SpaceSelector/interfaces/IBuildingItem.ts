@@ -1,5 +1,5 @@
 /*
- * Copyright 2025 SpinalCom - www.spinalcom.com
+ * Copyright 2022 SpinalCom - www.spinalcom.com
  *
  * This file is part of SpinalCore.
  *
@@ -62,8 +62,6 @@ export interface IRefItem extends INodeItem {
 }
 
 export type TGeoItem = IZoneItem | IEquipmentItem;
-<<<<<<<< HEAD:micro-apps/spinal-twin-standard-occupancyRate/src/components/SpaceSelector/interfaces/IBuildingItem.ts
-========
 
 export interface IButton {
   title: string;
@@ -71,4 +69,3 @@ export interface IButton {
   isShownTypes?: string[];
   onclickEvent?: string;
 }
->>>>>>>> origin/merge-viewer:micro-apps/spinal-pam-viewer-network/src/components/SpaceSelector/interfaces/IBuildingItem.ts

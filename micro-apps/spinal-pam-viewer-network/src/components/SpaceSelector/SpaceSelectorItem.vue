@@ -53,15 +53,9 @@ with this file. If not, see
     </v-list-item-content>
 
     <v-list-item-action class="actionsDiv">
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-insights2/src/components/SpaceSelector/SpaceSelectorItem.vue
-
-      <v-btn v-if="viewButtonsType === 'advanced'" 
-        v-for="(button,index) in spaceSelectorItemButtons" 
-========
       <v-btn
         v-if="viewButtonsType === 'advanced'"
         v-for="(button, index) in spaceSelectorItemButtons"
->>>>>>>> origin/merge-viewer:micro-apps/spinal-pam-viewer-network/src/components/SpaceSelector/SpaceSelectorItem.vue
         :key="index"
         x-small
         elevation="0"
@@ -159,13 +153,7 @@ class SpaceSelectorItem extends Vue {
   }
 
   onOpenClose() {
-<<<<<<<< HEAD:micro-apps/spinal-env-pam-insights2/src/components/SpaceSelector/SpaceSelectorItem.vue
-    console.log('OPEN C');
-    
-    this.$emit('onOpenClose');
-========
     this.$emit("onOpenClose");
->>>>>>>> origin/merge-viewer:micro-apps/spinal-pam-viewer-network/src/components/SpaceSelector/SpaceSelectorItem.vue
   }
 
   drawParentLink(depth: number) {

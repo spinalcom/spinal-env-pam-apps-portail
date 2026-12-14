@@ -1,19 +1,21 @@
 <template>
-  <div id="floor-sprite" class="sprite_container_ticket pa-1" :class="{ pentagon: type === 'geographicBuilding' }"
-    :style="computedGradient" @click.stop="onClick" @clickExteriorSprite="_isNotSelected()">
-    <div :class="{ pentagon: type === 'geographicBuilding' }"
-      class="sprite_color_ticket_ticket d-flex flex-grow-1 align-center justify-center" :style="{
-        background: '#14202C',
-        color: '#FFFFFF',
-        height: '24px',
-        'text-align': 'center',
+  <div :style="dynamicStyle">
+    <div id="floor-sprite" class="sprite_container_ticket pa-1" :class="{ pentagon: type === 'geographicBuilding' }"
+      :style="computedGradient" @click.stop="onClick" @clickExteriorSprite="_isNotSelected()">
 
-        ...dynamicStyle,
-      }">
-      {{ buildingTicketNumber }}
+      <div :class="{ pentagon: type === 'geographicBuilding' }"
+        class="sprite_color_ticket_ticket d-flex flex-grow-1 align-center justify-center" :style="{
+          background: '#14202C',
+          color: '#fff',
+          height: '24px',
+          'text-align': 'center',
+        }">
+        {{ buildingTicketNumber }}
+      </div>
     </div>
   </div>
 </template>
+
 
 <script>
 import {
@@ -65,6 +67,7 @@ export default {
     dynamicStyle: {
       boxShadow: "none",
     },
+    Selected: false,
   }),
 
   computed: {
@@ -79,30 +82,45 @@ export default {
 
   },
   mounted() {
-    console.log("mounted from floor sprite", this.isPriority);
+    EventBus.$on("clear-sprite-selection", () => {
+      this._isNotSelected();
+    });
   },
 
 
   methods: {
     onClick() {
-      const emitterHandler = EmitterViewerHandler.getInstance();
-      emitterHandler.emit(VIEWER_SPRITE_CLICK, { node: this.tickets });
-      this._isSelected();
-      store.dispatch(ActionTypes.SELECT_SPRITES, []);
-      store.commit(
-        MutationTypes.SET_SELECTED_TICKETS,
-        this.tickets.map((d) => d.dynamicId)
-      );
-      EventBus.$emit("move-tickets-top", [...this.tickets]);
+      if (this.type === 'geographicBuilding') {
+        const filteredBuildingTickets = this.tickets.filter(ticket => ticket.elementSelected?.type === 'geographicBuilding');
+        EventBus.$emit("move-tickets-top", filteredBuildingTickets);
+        this._isSelected();
+        store.dispatch(ActionTypes.SELECT_SPRITES, []);
+        return;
+      } else if (this.type === 'geographicFloor') {
+        const filteredRoomTickets = this.tickets.filter(ticket => ticket.elementSelected?.type === 'geographicFloor');
+        EventBus.$emit("move-tickets-top", filteredRoomTickets);
+        this._isSelected();
+        store.dispatch(ActionTypes.SELECT_SPRITES, []);
+        return;
+      }
     },
     _isSelected() {
+      this.selected = true;
+      // this.dynamicStyle = {
+      //   boxShadow: "0px 0px 10px 2px #00A2FF",
+      // };
       this.dynamicStyle = {
-        boxShadow: "0px 0px 10px 2px #00A2FF",
+        filter: "drop-shadow(0px 0px 10px #00A2FF)"
       };
     },
+
     _isNotSelected() {
+      this.selected = false;
+      // this.dynamicStyle = {
+      //   boxShadow: "none",
+      // };
       this.dynamicStyle = {
-        boxShadow: "none",
+        filter: "none"
       };
     },
     getPriorityGradient() {
@@ -180,7 +198,6 @@ export default {
   },
   watch: {
     handler(newVal, oldVal) {
-      console.log(`Type changed from ${oldVal} to ${newVal}`);
       // Add any additional logic you want to execute when type changes
     },
     immediate: true,

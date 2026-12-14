@@ -22,29 +22,35 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-export async function load1stThenAll<T, K>(tasks: T[], callback: (itm: T) => Promise<K>, isFirstCall: boolean ): Promise<K[]> {
-  const results: K[] = [];
-  let idx = 0;
-  if (tasks.length > 0 && isFirstCall) {
-    idx = 1;
-    await callback(tasks[0]).then((res: K): void => {
-      if (res) {
-        res.bimFileId = tasks[0].bimFileId;
-        results.push(res);
-      }
-    });
-  }
-
-  const proms: Promise<void>[] = [];
-
-  for (; idx < tasks.length; idx++) {
-    const el = tasks[idx];
-    proms.push(callback(el).then(function (res: K): void {
-      if (res) {
-        res.bimFileId = el.bimFileId;
-        results.push(res);
-      }
-    }));
-  }
-  return Promise.all(proms).then(() => results);
+export interface ISceneDefaultRes {
+  dynamicId: number;
+  staticId: string;
+  name: string;
+  description: string;
+  type: string;
+  autoLoad?: boolean;
+  useAllDT?: boolean;
+  sceneAlignMethod?: number;
+  options?: IOptionsItem[];
+  scenesItems: IScenesItemsItem[];
+}
+export interface IScenesItemsItem {
+  name: string;
+  dynamicId: number;
+  staticId: string;
+  item: string;
+  aecPath?: string;
+}
+export interface IOptionsItem {
+  urn: string;
+  dbIds?: number[];
+  loadOption?: ILoadOption;
+}
+export interface ILoadOption {
+  globalOffset: IGlobalOffset;
+}
+export interface IGlobalOffset {
+  x: number;
+  y: number;
+  z: number;
 }
