@@ -31,8 +31,19 @@ const host = (SERVER_BASE_URL || "").replace(`/\/$/`, el => "");
 const baseURL = host.match(new RegExp(endpoint)) ? host : host + endpoint;
 
 
+/** admin login: the API opens the session cookie and returns the user data (never the token) */
 export function loginRequest(userData: any) {
-  return axios.post(`${baseURL}/auth`, userData).then((result) => {
-    return result.data;
+  return axios.post(`${baseURL}/session/login`, userData, { withCredentials: true }).then((result) => {
+    return result.data.data;
   });
+}
+
+/** the user data of the session (session cookie), or undefined without a valid session */
+export function getSessionRequest() {
+  return axios.get(`${baseURL}/session`, { withCredentials: true }).then((result) => result.data.data).catch(() => undefined);
+}
+
+/** closes the session: the API removes the httpOnly cookie, which the browser cannot do */
+export function logoutRequest() {
+  return axios.post(`${baseURL}/session/logout`, {}, { withCredentials: true }).catch(() => undefined);
 }

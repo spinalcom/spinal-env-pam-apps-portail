@@ -49,9 +49,7 @@
     }
     private constructor(public readonly _apiUrl: string = '') {
       this.axiosInstance.interceptors.request.use((request) => {
-        const t = localStorage.getItem('token');
-        // @ts-ignore
-        if (t) request.headers.common.Authorization = `Bearer ${t}`;
+        request.withCredentials = true; // the httpOnly session cookie carries the token (Auth secure-cookie)
         return request;
       });
     }

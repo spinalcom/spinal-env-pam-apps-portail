@@ -18,10 +18,7 @@ class HttpService {
     });
 
     this.http.interceptors.request.use((request) => {
-      const token = localStorage.getItem("token");
-      if (token) {
-        request.headers.common.Authorization = `Bearer ${token}`;
-      }
+      request.withCredentials = true; // the httpOnly session cookie carries the token (Auth secure-cookie)
       return request;
     });
 

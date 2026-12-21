@@ -40,7 +40,8 @@ export function redirectToLogin() {
     location.assign('/admin');
     return;
   }
-  location.assign(`${apiUrl}/login`);
+  // Auth sends the browser back to this portal (clientUrl) with the session cookie
+  location.assign(`${apiUrl}/login?clientUrl=${encodeURIComponent(location.origin)}`);
 }
 
 

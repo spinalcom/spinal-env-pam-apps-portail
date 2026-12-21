@@ -22,52 +22,20 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
-import { getTokenData } from "../requests/userData";
-import { clearLocalStorage, getCookieValue, saveToLocalStorage } from "../utils";
+import { getSessionRequest } from "../requests/login";
+import { clearLocalStorage, saveToLocalStorage } from "../utils";
 
-
-
-
-const getTokenInLocalStorage = async () => {
-    const token = localStorage.getItem("token");
-    if (token) {
-        const { code, data } = await getTokenData(token);
-        if (code == 200) {
-            saveToLocalStorage(data);
-            return token;
-        }
-    }
-};
-
-
-const getTokenInCookie = async () => {
-    const token = getCookieValue("token");
-    if (token) {
-        const { code, data } = await getTokenData(token);
-        if (code == 200) {
-            saveToLocalStorage(data);
-            return token;
-        }
-    }
-}
-
-const compareLocalTokenAndCookies = async () => {
-    let localStorageToken = localStorage.getItem("token");
-    const cookieToken = getCookieValue("token");
-
-    if (cookieToken && cookieToken !== localStorageToken) {
-        clearLocalStorage();
-        localStorageToken = cookieToken;
-    }
-
-}
-
+/**
+ * The session is the httpOnly cookie (Auth secure-cookie), which the browser's JavaScript cannot
+ * read: the API says whether it is valid, and returns the user data (never the token).
+ */
 export async function isAuthenticate(): Promise<boolean> {
-    await compareLocalTokenAndCookies();
-    const token = await getTokenInLocalStorage() || await getTokenInCookie();
-    if (token) return true;
+    const data = await getSessionRequest();
+    if (data?.profile && data?.userInfo) {
+        saveToLocalStorage(data);
+        return true;
+    }
 
     clearLocalStorage();
     return false;
 }
-

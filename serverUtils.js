@@ -4,7 +4,6 @@ const fs = require("fs");
 const path = require("path");
 
 const ENV_FILE = path.resolve(__dirname, ".env");
-const TOKEN_COOKIE = "token";
 
 /**
  * The .env, read again on every call: a change of .env takes effect on the next
@@ -53,48 +52,43 @@ function checkTokenValidity(apiUrl, token) {
     });
 }
 
-function getTokenByRef(apiUrl, ref) {
-    return axios.get(`${apiUrl}/getTokenByRef/${encodeURIComponent(ref)}`).then((result) => {
-        if (result.status != 200) return null;
-        return result.data.token;
-    }).catch(() => null);
-}
-
-function readCookie(req, name) {
+function readCookies(req, name) {
+    const values = [];
     for (const part of String(req.headers.cookie || "").split(";")) {
         const index = part.indexOf("=");
         if (index === -1 || part.slice(0, index).trim() !== name) continue;
         try {
-            return decodeURIComponent(part.slice(index + 1).trim());
+            values.push(decodeURIComponent(part.slice(index + 1).trim()));
         } catch (_error) {
-            return null;
+            // a malformed value is ignored
         }
     }
-    return null;
+    return values;
 }
 
-function getToken(req, query) {
-    const cookieToken = readCookie(req, TOKEN_COOKIE);
-    if (cookieToken) return cookieToken;
+/** name of the session cookie: the same as the API's AUTH_COOKIE_NAME */
+function getAuthCookieName(env) {
+    const name = (env.AUTH_COOKIE_NAME || "token").trim();
+    if (!/^[A-Za-z0-9_-]+$/.test(name)) throw new Error("INVALID_AUTH_COOKIE_NAME");
+    return name;
+}
 
-    const header = req.headers.authorization;
-    if (header) {
-        const [, t] = header.split(" ");
-        if (t) return t;
-    }
+function forwardedProtocol(req) {
+    const value = req.headers["x-forwarded-proto"];
+    return (Array.isArray(value) ? value[0] : value || "").split(",")[0].trim() || (req.socket && req.socket.encrypted ? "https" : "http");
+}
 
-    const token = (req.body && req.body.token) || query.get("token") || req.headers["x-access-token"];
-    if (token) return token;
+/** origin of the portal as the browser sees it (behind a proxy too) */
+function getRequestOrigin(req) {
+    const forwardedHost = String(req.headers["x-forwarded-host"] || "").split(",")[0].trim();
+    return `${forwardedProtocol(req)}://${forwardedHost || req.headers.host}`;
+}
 
-    const refUrl = req.headers.referer;
-    if (refUrl) {
-        try {
-            return new URL(refUrl).searchParams.get("token");
-        } catch (_error) {
-            return null;
-        }
-    }
-    return null;
+function sessionCookie(name, token, req, env) {
+    const parts = [`${name}=${encodeURIComponent(token)}`, "Path=/", `Max-Age=${24 * 60 * 60}`, "HttpOnly", "SameSite=Lax"];
+    if (forwardedProtocol(req) === "https") parts.push("Secure");
+    if (env.AUTH_COOKIE_DOMAIN) parts.push(`Domain=${env.AUTH_COOKIE_DOMAIN}`);
+    return parts.join("; ");
 }
 
 function redirect(res, location) {
@@ -104,29 +98,30 @@ function redirect(res, location) {
 }
 
 /**
- * GET /login: keeps the token given by the API after a login (?ref=) or already in the
- * cookie, then serves the application; without a valid token, sends the browser to the
- * API's login page. The application is only served with a token valid for the API.
- * Plain Node req/res, so the Express server (server.js) and Parcel's dev server
- * (.proxyrc.js) share it. serveApp(req, res) answers with the application's index.html.
+ * GET /login (Auth secure-cookie): the session token is in the httpOnly cookie set by Auth after
+ * the login. The newest valid value opens the application; without one, the browser goes to the
+ * Auth login page through the API, which brings it back here (clientUrl) with the cookie.
+ * Plain Node req/res, so the Express server (server.js) and Parcel's dev server (.proxyrc.js)
+ * share it. serveApp(req, res) answers with the application's index.html.
  */
 async function handleLogin(req, res, serveApp) {
+    const env = readEnv();
     const apiUrl = getApiUrl();
-    const query = new URL(req.originalUrl || req.url, "http://portal").searchParams;
+    const cookieName = getAuthCookieName(env);
 
+    // a former cookie (other AUTH_COOKIE_DOMAIN) may be sent with the current one: newest first
     let token = null;
-    const ref = query.get("ref");
-    if (ref) token = await getTokenByRef(apiUrl, ref);
-    if (!token) token = getToken(req, query);
-
-    if (token) {
-        const { error } = await checkTokenValidity(apiUrl, token);
-        if (error) token = null;
+    for (const candidate of readCookies(req, cookieName).reverse()) {
+        const { error } = await checkTokenValidity(apiUrl, candidate);
+        if (!error) {
+            token = candidate;
+            break;
+        }
     }
 
-    if (!token) return redirect(res, `${apiUrl}/login`);
+    if (!token) return redirect(res, `${apiUrl}/login?clientUrl=${encodeURIComponent(getRequestOrigin(req))}`);
 
-    res.setHeader("Set-Cookie", `${TOKEN_COOKIE}=${encodeURIComponent(token)}; Path=/; Max-Age=${24 * 60 * 60}; SameSite=Lax`);
+    res.setHeader("Set-Cookie", [sessionCookie(cookieName, token, req, env), "profileId=; Path=/; Max-Age=0"]);
     return serveApp(req, res);
 }
 

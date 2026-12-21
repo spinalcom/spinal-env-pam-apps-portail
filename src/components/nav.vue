@@ -125,6 +125,7 @@ with this file. If not, see
 import { mapActions, mapState } from "vuex";
 import logoSvg from "../../assets/img/logo.jpg";
 import NavMobile from "./mobile/nav.vue";
+import { logoutRequest } from "../requests/login";
 
 export default {
   props: {
@@ -172,7 +173,8 @@ export default {
       this.navBarAppMenuShow = !this.navBarAppMenuShow;
     },
 
-    logOut() {
+    async logOut() {
+      await logoutRequest();
       this.clearLocalStorage();
       this.clearAllCookies();
       this.$router.push({ name: 'Login' });

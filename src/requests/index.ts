@@ -30,12 +30,11 @@ export const SERVER_BASE_URL = getRuntimeConfig().SPINAL_API_URL;
 
 
 export function initAxios() {
+  axios.defaults.withCredentials = true; // the httpOnly session cookie carries the token (Auth secure-cookie)
   // const host = "http://localhost:8065";
   // axios.create({ baseURL: `${serverHost}` });
   axios.interceptors.request.use((request: any) => {
-    const t = localStorage.getItem('token');
-    // request.url = path.normalize(serverHost + "/" + request.url);
-    if (t) request.headers.common.Authorization = `Bearer ${t}`;
+    request.withCredentials = true; // the httpOnly session cookie carries the token (Auth secure-cookie)
     return request;
   });
 }

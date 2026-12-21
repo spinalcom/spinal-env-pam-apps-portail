@@ -24,12 +24,12 @@
 
 export function saveToLocalStorage(data: any) {
 
+    // the token stays in the httpOnly session cookie: only the profile and the user are kept here
     const profileId = data.profile.userProfileBosConfigId || data.profile.profileId;
-    const token = data.token;
-    const user = btoa(JSON.stringify(data.userInfo));
+    const user = btoa(unescape(encodeURIComponent(JSON.stringify(data.userInfo))));
 
+    localStorage.removeItem("token");
     localStorage.setItem("profileId", profileId)
-    localStorage.setItem("token", token)
     localStorage.setItem("user", user)
 }
 

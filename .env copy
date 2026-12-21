@@ -11,3 +11,7 @@ MAPBOX_ACCESSTOKEN=""
 
 FORCE_SHOW_VIEWER=false
 NODE_TLS_REJECT_UNAUTHORIZED=0
+# SESSION COOKIE (Auth secure-cookie): the same values as the API's AUTH_COOKIE_NAME / AUTH_COOKIE_DOMAIN
+AUTH_COOKIE_NAME="token"
+# shared parent domain of Auth, the API and the portal in production (e.g. .example.com); empty on localhost
+AUTH_COOKIE_DOMAIN=""
