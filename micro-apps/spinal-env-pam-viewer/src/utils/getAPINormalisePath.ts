@@ -22,12 +22,14 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
+import { getRuntimeConfig } from "../../../../global-components/runtimeConfig";
+
 export function getAPINormalisePath(
   path: string,
   buildingId: string = ''
 ): string {
   let res = path;
-  const orig = process.env.SPINAL_API_URL;
+  const orig = getRuntimeConfig().SPINAL_API_URL;
   if (!/https?:\/\//.test(path)) {
     res = `${orig}${
       orig.endsWith('/') ? '' : '/'

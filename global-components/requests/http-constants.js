@@ -1,3 +1,4 @@
+import { getRuntimeConfig } from "../runtimeConfig";
 import axios from "axios";
 
 export const DASHBOARD_MODE = {
@@ -8,7 +9,7 @@ export const DASHBOARD_MODE = {
 class HttpService {
   constructor() {
     this.mode = DASHBOARD_MODE.PAM_APP;
-    this.host = (process.env.SPINAL_API_URL || "").replace(/\/$/, "");
+    this.host = (getRuntimeConfig().SPINAL_API_URL || "").replace(/\/$/, "");
     // this.host = 'http://localhost:3000'
     this.setEndpoint();
 

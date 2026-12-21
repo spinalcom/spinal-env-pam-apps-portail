@@ -22,9 +22,10 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
+import { getRuntimeConfig } from "../../../../global-components/runtimeConfig";
 import axios from "axios";
 const endpoint = "/api/v1/pam";
-const host = (process.env.SPINAL_API_URL || "").replace(`/\/$/`, el => "");
+const host = (getRuntimeConfig().SPINAL_API_URL || "").replace(`/\/$/`, el => "");
 const baseURL = host.match(new RegExp(endpoint)) ? host : host + endpoint;
 
 export const HTTP = axios.create({ baseURL });

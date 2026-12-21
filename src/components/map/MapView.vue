@@ -53,6 +53,7 @@ with this file. If not, see
 </template>
 
 <script>
+import { getRuntimeConfig } from "../../../global-components/runtimeConfig";
 import Vue from "vue";
 import Mapbox from "mapbox-gl";
 
@@ -87,9 +88,9 @@ export default Vue.extend({
   },
   data() {
     return {
-      username: process.env.MAPBOX_USERNAME,
-      styleId: process.env.MAPBOX_STYLEID,
-      accessToken: process.env.MAPBOX_ACCESSTOKEN,
+      username: getRuntimeConfig().MAPBOX_USERNAME,
+      styleId: getRuntimeConfig().MAPBOX_STYLEID,
+      accessToken: getRuntimeConfig().MAPBOX_ACCESSTOKEN,
       mapStyle: mapStyle,
     };
   },

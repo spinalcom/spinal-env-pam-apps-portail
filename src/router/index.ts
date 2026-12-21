@@ -27,17 +27,20 @@ import VueRouter, { RouteConfig } from 'vue-router';
 // import HomeView from '../views/HomeView.vue'
 import LoginView from '../views/LoginView.vue';
 import HomeLayout from '../layout/HomeLayout.vue';
+import { getRuntimeConfig } from '../../global-components/runtimeConfig';
 
 export function routerInit(vue: any) {
   vue.use(VueRouter);
 }
 
-const getLoginRedirect = () => {
-  // let url = process.env.SPINAL_API_URL;
-  // url = url?.endsWith('/') ? url.substring(0, url.length - 1) : url;
-  // return url + '/login';
-  const url = location.hostname;
-  return url + "/login";
+/** Sends the browser to the API's login page, never to the portal's own /login. */
+export function redirectToLogin() {
+  const apiUrl = getRuntimeConfig().SPINAL_API_URL.replace(/\/$/, '');
+  if (!apiUrl) {
+    location.assign('/admin');
+    return;
+  }
+  location.assign(`${apiUrl}/login`);
 }
 
 
@@ -85,13 +88,21 @@ router.beforeEach(async (to, from, next) => {
   const auth = await isAuthenticate();
   const isConnectionPage = ['Login', 'AdminLogin'].includes(to.name);
 
-  if (!auth && !isConnectionPage) return next({ name: 'Login' });
   if (isConnectionPage && auth) return next({ name: "Home" });
 
-  if (to.name === 'Login' && !auth) {
-    // location.href = getLoginRedirect();
-    location.href = location.origin + '/login';
-    return;
+  if (to.name === 'Login') {
+    // The portal server answers /login with the application only once it holds a token
+    // valid for the API. Opened on /login without being authenticated, the application
+    // cannot use that token: going back to the login page would loop, so the admin login
+    // page is shown instead.
+    if (from === VueRouter.START_LOCATION) return next({ name: 'AdminLogin' });
+    redirectToLogin();
+    return next(false);
+  }
+
+  if (!auth && !isConnectionPage) {
+    redirectToLogin();
+    return next(false);
   }
 
   return next();

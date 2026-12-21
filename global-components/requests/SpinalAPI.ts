@@ -23,6 +23,7 @@
   */
 
   import axios from 'axios';
+  import { getRuntimeConfig } from '../runtimeConfig';
   interface SpinalWindow extends Window {
     spinalApi?: SpinalAPI;
   }
@@ -65,7 +66,7 @@
       if (SpinalAPI.#instanceParent.spinalApi)
         return SpinalAPI.#instanceParent.spinalApi;
       SpinalAPI.#instanceParent.spinalApi = new SpinalAPI(
-        apiUrl || process.env.SPINAL_API_URL
+        apiUrl || getRuntimeConfig().SPINAL_API_URL
       );
 
       return SpinalAPI.#instanceParent.spinalApi;

@@ -22,9 +22,10 @@
  * <http://resources.spinalcom.com/licenses.pdf>.
  */
 
+import { getRuntimeConfig } from "../../global-components/runtimeConfig";
 import axios from 'axios';
 
-export const SERVER_BASE_URL = process.env.SPINAL_API_URL;
+export const SERVER_BASE_URL = getRuntimeConfig().SPINAL_API_URL;
 
 
 
