@@ -94,3 +94,16 @@ export function uploadPortofolioApisFile(fileData: any) {
         }
     })
 }
+
+//////////////////////////////////////////
+//        SWAGGER FROM AN URL           //
+//////////////////////////////////////////
+
+// the API fetches the swagger file itself: the API giving it needs no CORS rule for the portal
+export function importBosApisFromUrlRequest(url: string) {
+    return HTTP.post(`/import_bos_apis_routes_from_url`, { url });
+}
+
+export function importPortofolioApisFromUrlRequest(url: string) {
+    return HTTP.post(`/import_portofolio_apis_routes_from_url`, { url });
+}

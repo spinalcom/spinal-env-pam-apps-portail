@@ -43,7 +43,7 @@ export default App;
   width: 100vw;
   height: 100vh;
   background: linear-gradient(121deg, #f8fafa, #d6e2e6) !important;
-  overflow-y: auto;
+  overflow-y: hidden;
 }
 </style>
 

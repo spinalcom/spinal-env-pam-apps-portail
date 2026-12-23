@@ -23,329 +23,359 @@ with this file. If not, see
 -->
 
 <template>
-  <v-data-table v-if="(categories && categories.length > 0)"
-                fixed-header
-                class="dataTable"
-                dense
-                disable-pagination
-                hide-default-footer
-                :headers="headers"
-                :items="categories"
-                height="100%"
-                :style="getWidth">
+  <div class="grid-component-container" :class="{ 'grid-component-mobile': isMobile }">
+    <div class="grid-component-top">
+      <div class="header-topBar">
+        <h3>Liste des applications</h3>
+        <button v-if="appsManager" class="add-app-btn" type="button" title="Ajouter une application"
+          @click="openAppsManager">
+          <v-icon color="#14202C" small>mdi-plus</v-icon>
+        </button>
+      </div>
+      <div class="search-container">
+        <div class="search-box">
+          <v-icon class="search-icon">mdi-magnify</v-icon>
+          <input v-model="searchQuery" type="text" placeholder="Rechercher une application..."
+            class="search-input" />
+          <v-icon v-if="searchQuery" class="search-clear" small @click="searchQuery = ''">mdi-close</v-icon>
+        </div>
+      </div>
+    </div>
 
-    <template v-slot:body="{ items }">
-      <tr v-show="!isMobile && displayRow(item)"
-          v-for="(item, index) in items"
-          class="categoriesRows"
-          :key="item.id + '_' + index">
-        <td v-for="(header, index2) in headers"
-            :key="header.value + '_' + index2">
-          <div class="categoryName"
-               v-if="header.value === 'name'">
-            {{ item[header.value] }}
+    <div class="categories-app">
+      <div v-for="category in filteredCategories" :key="category.id" class="grid-component-item-container">
+        <div class="grid-component-item-header" @click="toggleCategory(category.id)">
+          <div class="category-icon">
+            <v-icon :color="isOpened(category.id) ? '#14202C' : '#14202c98'">
+              {{ categoryIcon(category) }}
+            </v-icon>
           </div>
-
-          <div class="card"
-               v-else
-               v-for="(applicationData, index3) in item[header.value]"
-               :key="applicationData.id"
-               :style="cardStyle">
-            <ApplicationCard :data="applicationData"
-                             :isFavorite="isFavorite(applicationData)"
-                             @goToApp="goToApp"
-                             @exploreApp="exploreApp"
-                             @addAppToFavoris="addAppToFavoris" />
+          <span class="category-name">{{ categoryLabel(category) }}</span>
+          <v-icon class="grid-component-item-header-chevron" :class="{ collapsed: isOpened(category.id) }">
+            mdi-chevron-right
+          </v-icon>
+        </div>
+        <div v-show="isOpened(category.id)" class="grid-component-item">
+          <div v-for="app in category.apps" :key="category.id + '_' + app.id" class="grid-component-item-card">
+            <ApplicationCard :data="app" :isSelected="!!selectedApp && selectedApp.id === app.id"
+              :isFavorite="isFavorite(app)" @select="$emit('select-app', app)"
+              @addAppToFavoris="$emit('addAppToFavoris', $event)" />
           </div>
-        </td>
-      </tr>
-
-      <!-- 
-      //////////////////////////////////////////////////
-      //                 Mobile                       // 
-      //////////////////////////////////////////////////
-      -->
-
-      <tr v-show="isMobile && displayRow(item)"
-          v-for="(item, index) in items"
-          class="categoriesRows"
-          :key="index + '_' + item.id">
-        <td>
-          <div class="categoryName">
-            {{ item.name }}
-          </div>
-        </td>
-
-        <td class="mobile-td">
-          <div class="card"
-               v-for="(group, index2) in mobileHeaders"
-               :key="index2 + '_' + group"
-               v-if="item[group]">
-            <div class="group_name">{{ group }}</div>
-            <div v-for="(applicationData, index3) in item[group]"
-                 :key="index3"
-                 :style="cardStyle"
-                 class="">
-
-              <ApplicationCard :data="applicationData"
-                               :isFavorite="isFavorite(applicationData)"
-                               @goToApp="goToApp"
-                               @exploreApp="exploreApp"
-                               @addAppToFavoris="addAppToFavoris" />
-
-            </div>
-          </div>
-        </td>
-        <!-- <td v-for="(header, index2) in headers"
-            :key="index2">
-
-          <div class="card"
-               v-else
-               v-for="(applicationData, index3) in item[header.value]"
-               :key="index3"
-               :style="cardStyle">
-            <ApplicationCard :data="applicationData"
-                             @goToApp="goToApp"
-                             @exploreApp="exploreApp"
-                             @addAppToFavoris="addAppToFavoris" />
-          </div>
-        </td> -->
-      </tr>
-
-    </template>
-  </v-data-table>
-
-  <div class="emptyApplication"
-       v-else-if="(!categories || categories.length === 0)">
-    <!-- <v-alert outlined
-             type="warning"
-             prominent
-             border="left">
-      Aucune application à afficher
-    </v-alert> -->
-
-    <v-alert border="bottom"
-             colored-border
-             type="warning"
-             elevation="2">
-      Aucune application à afficher
-    </v-alert>
+          <div v-if="category.apps.length === 0" class="empty-category">Aucune application</div>
+        </div>
+      </div>
+      <div v-if="filteredCategories.length === 0" class="empty-category">Aucune application</div>
+    </div>
   </div>
 </template>
 
 <script>
 import ApplicationCard from "./applicationCard.vue";
+import { FAVORITE_CATEGORY_ID, isFavoriteApp, openApp, splitName } from "../utils/appNavigation";
 
 export default {
   name: "GridComponent",
-  components: {
-    ApplicationCard,
-  },
+  components: { ApplicationCard },
   props: {
-    groups: { default: () => [] },
-    categories: { default: () => [] },
+    /** [{ id, name, apps }] */
+    categories: { type: Array, default: () => [] },
+    favoriteApps: { type: Array, default: () => [] },
+    selectedApp: { type: Object, default: null },
     isMobile: { type: Boolean, default: false },
-    favoriteApps: { default: () => [] },
   },
   data() {
-    return {
-      headers: [],
-      mobileHeaders: [],
-      favoriteObj: {},
-    };
-  },
-  mounted() {
-    this.headers = this.formatHeaders(this.groups);
-  },
-  methods: {
-    displayRow(item) {
-      if (
-        (item.value === "favoris" || item.id === "favoris") &&
-        (!item.Applications || item.Applications.length === 0)
-      )
-        return false;
-
-      return true;
-    },
-
-    formatHeaders(headers) {
-      if (this.isMobile) {
-        this.mobileHeaders = headers.map((el) => el.id || el.value || el.name);
-        return [
-          {
-            text: "",
-            value: "name",
-            sortable: false,
-          },
-          {
-            text: "",
-            value: "apps",
-            sortable: false,
-          },
-        ];
-      }
-      return [{ text: "", value: "name" }, ...headers].map((el, index) => ({
-        text: el.text || el.name,
-        value: el.id || el.value || el.name,
-        sortable: false,
-      }));
-    },
-
-    exploreApp(item) {
-      this.$emit("exploreApp", item);
-    },
-
-    addAppToFavoris(data) {
-      this.$emit("addAppToFavoris", data);
-    },
-
-    goToApp(data) {
-      this.$emit("goToApp", data);
-    },
-
-    isFavorite(applicationData) {
-      return this.favoriteObj[applicationData.id] ? true : false;
-    },
+    return { searchQuery: "", openedCategories: [] };
   },
   computed: {
-    getWidth() {
-      const headerLength = this.groups.length + 1;
-
-      return {
-        width: "100%",
-        // width: headerLength <= 4 ? 20 * headerLength + "vw" : "100%",
-      };
+    normalizedQuery() {
+      return this.searchQuery.trim().toLowerCase();
     },
-
-    cardStyle() {
-      const headerLength = this.groups.length;
-      const width = headerLength < 2 && !this.isMobile ? 32 : 100;
-
-      return {
-        width: `${width}%`,
-        "margin-right": "10px",
-      };
+    filteredCategories() {
+      const query = this.normalizedQuery;
+      const categories = this.categories.filter(
+        (category) => category.id !== FAVORITE_CATEGORY_ID || category.apps.length > 0
+      );
+      if (!query) return categories;
+      return categories
+        .map((category) => ({
+          ...category,
+          apps: category.apps.filter((app) =>
+            `${category.name} ${app.name} ${(app.tags || []).join(" ")}`.toLowerCase().includes(query)
+          ),
+        }))
+        .filter((category) => category.apps.length > 0);
     },
-    // firstColumnStyle() {
-    //   return {
-    //     width: "150px",
-    //     background: "yellow",
-    //   };
-    // },
-    // cardStyle() {
-    //   return {
-    //     width: `calc(${100 / this.groups.length}% - 100px)`,
-    //     background: "yellow !important",
-    //   };
-    // },
+    appsManager() {
+      for (const category of this.categories) {
+        const app = category.apps.find((item) => /apps-manager$/.test(item.packageName || ""));
+        if (app) return app;
+      }
+      return null;
+    },
   },
-  watch: {
-    favoriteApps() {
-      const obj = {};
-      this.favoriteApps.forEach((el) => {
-        obj[el.id] = el;
-      });
-      this.favoriteObj = obj;
+  methods: {
+    isOpened(categoryId) {
+      return !!this.normalizedQuery || this.openedCategories.includes(categoryId);
     },
-    isMobile() {
-      this.headers = this.formatHeaders(this.groups);
+    toggleCategory(categoryId) {
+      if (this.openedCategories.includes(categoryId)) {
+        this.openedCategories = this.openedCategories.filter((id) => id !== categoryId);
+      } else {
+        this.openedCategories = [...this.openedCategories, categoryId];
+      }
     },
-    groups() {
-      this.headers = this.formatHeaders(this.groups);
+    isFavorite(app) {
+      return isFavoriteApp(app, this.favoriteApps);
+    },
+    categoryLabel(category) {
+      return splitName(category.name).label;
+    },
+    categoryIcon(category) {
+      const { icon } = splitName(category.name);
+      if (icon) return `mdi-${icon}`;
+      return category.id === FAVORITE_CATEGORY_ID ? "mdi-star-outline" : "mdi-folder-outline";
+    },
+    openAppsManager() {
+      openApp(this.$router, this.appsManager);
     },
   },
 };
 </script>
 
-
-<style lang="scss">
-.emptyApplication {
-  width: 100%;
-  // height: 50%;
+<style scoped>
+.grid-component-container {
   display: flex;
-  justify-content: center;
-  // align-items: center;
+  flex-direction: column;
+  background: linear-gradient(to bottom, #ffffff, #e9eff1);
+  border-radius: 7px;
+  width: 30%;
+  min-width: 300px;
+  height: 100%;
+  overflow: hidden;
+  box-shadow: 0px 1px 3px rgba(20, 32, 44, 0.1), 0px 1px 2px rgba(20, 32, 44, 0.06);
 }
-.dataTable {
+
+.grid-component-container.grid-component-mobile {
   width: 100%;
-  height: 98%;
-  background-color: transparent !important;
-  table {
-    margin-top: 10px;
-    table-layout: fixed;
-    border-collapse: separate !important;
-    border-spacing: 15px 0 !important;
+  min-width: 0;
+}
 
-    thead {
-      tr {
-        th {
-          background: transparent !important;
-          text-transform: uppercase;
-          font-size: 0.8em !important;
-          vertical-align: bottom;
-          padding: 0px !important;
-          font-weight: bolder;
-          color: #6aa0ad !important;
-          box-shadow: unset !important;
-        }
+.grid-component-top {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding-bottom: 10px;
+  gap: 10px;
+}
 
-        th:first-child {
-          width: 20vw;
-          max-width: 20vw;
-        }
-      }
-    }
+.header-topBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 10px;
+  background-color: #ffffff;
+  border-bottom: 1px solid #14202c1a;
+}
 
-    tr.categoriesRows {
-      td {
-        height: 100px !important;
-        border-top: 1px solid #adc8ce;
+.header-topBar h3 {
+  font-size: 1.2em;
+  font-weight: bold;
+  color: #14202c;
+}
 
-        > * {
-          // width: 100%;
-          display: inline-block;
-          vertical-align: top;
-        }
-      }
+.add-app-btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #14202c;
+  border-radius: 5px;
+  background-color: #ffffff;
+}
 
-      td:first-child {
-        max-width: 20vw !important;
-      }
+.add-app-btn:hover {
+  background-color: #f6f9f9;
+}
 
-      @media (max-width: 960px) {
-        td:not(:first-child) {
-          border-top: unset;
-        }
-      }
+.search-container {
+  padding-inline: 10px;
+  width: 100%;
+}
 
-      td.mobile-td {
-        width: 100%;
-        .card {
-          width: 100%;
-          .group_name {
-            border-top: 1px solid #adc8ce;
-            text-transform: uppercase;
-            font-size: 0.8em;
-            font-weight: bolder;
-            color: #6aa0ad;
-            margin-bottom: 10px;
-            // background: red;
-          }
-        }
-      }
+.search-box {
+  width: 100%;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+  background-color: #ffffff;
+  border: 1.5px solid #f6f9f9;
+  padding: 0 12px;
+  gap: 8px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
 
-      .categoryName {
-        text-transform: uppercase;
-        font-size: 0.6em;
-        font-weight: bolder;
-        color: #6aa0ad;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-        /* width: 100px; */
-      }
-    }
+.search-box:focus-within {
+  border-color: #6aa0ad;
+  box-shadow: 0 0 0 3px rgba(106, 160, 173, 0.15);
+}
+
+.search-box .search-icon {
+  color: #9eadb4;
+  font-size: 20px;
+}
+
+.search-box .search-input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  color: #14202c;
+  outline: none;
+}
+
+.search-box .search-input::placeholder {
+  color: #9eadb4;
+}
+
+.search-box .search-clear {
+  color: #9eadb4;
+  cursor: pointer;
+}
+
+.categories-app {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px;
+  background-color: #ffffff;
+}
+
+.grid-component-item-container {
+  border-radius: 7px;
+}
+
+.grid-component-item-header {
+  width: 100%;
+  min-height: 58px;
+  text-transform: uppercase;
+  font-size: 0.8em;
+  font-weight: bolder;
+  color: #14202c;
+  padding: 5px 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  user-select: none;
+  background-color: #ffffff;
+  border-bottom: 1px solid #e3e3e3;
+  transition: background-color 0.2s ease;
+}
+
+.grid-component-item-header:hover {
+  background-color: rgba(106, 160, 173, 0.08);
+}
+
+.category-icon {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  padding: 5px;
+  background-color: #e4fefebb;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.category-name {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grid-component-item-header-chevron {
+  margin-left: auto;
+  transition: transform 0.3s ease;
+}
+
+.grid-component-item-header-chevron.collapsed {
+  transform: rotate(180deg);
+}
+
+.grid-component-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 8px 6px 18px;
+  gap: 15px;
+  margin-left: 20px;
+  margin-bottom: 8px;
+  background-color: #ffffff;
+}
+
+.grid-component-item::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: #14202c25;
+}
+
+.grid-component-item-card {
+  width: 100%;
+  margin: 0;
+  padding: 2px 0;
+  position: relative;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.grid-component-item-card::before {
+  content: "";
+  position: absolute;
+  left: -11px;
+  top: 40%;
+  width: 14px;
+  height: 2px;
+  background-color: #14202c25;
+  pointer-events: none;
+}
+
+.grid-component-item-card:hover {
+  transform: translateY(-2px);
+}
+
+.grid-component-item-card:hover ::v-deep .app-card-main {
+  box-shadow: 0 8px 18px rgba(20, 32, 44, 0.08), 0 2px 6px rgba(20, 32, 44, 0.06);
+}
+
+.grid-component-item-card:hover ::v-deep .app-card-main:not(.app-card-selected) {
+  border-color: #d0dee2;
+}
+
+.empty-category {
+  padding: 10px;
+  font-size: 13px;
+  color: #9e9e9e;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid-component-item-card {
+    transition: none;
   }
 }
 </style>
-

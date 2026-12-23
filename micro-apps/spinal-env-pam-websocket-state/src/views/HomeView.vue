@@ -152,6 +152,11 @@ with this file. If not, see
       </div> -->
     </div>
 
+    <div class="empty-state" v-else-if="page === pages.normal">
+      <v-icon large>mdi-office-building-outline</v-icon>
+      Sélectionnez un bâtiment pour suivre l'état de son websocket.
+    </div>
+
     <div class="loading" v-else-if="page === pages.loading || page === pages.error">
       <v-progress-circular v-if="page === pages.loading" :size="70" color="primary" indeterminate></v-progress-circular>
 
@@ -434,6 +439,19 @@ export default Vue.extend({
     width: 100%;
     height: 70px;
     margin-bottom: 10px;
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+  }
+
+  .empty-state {
+    height: calc(100% - 90px);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    color: #5e6b78;
   }
 
   .normalState {

@@ -48,7 +48,7 @@ with this file. If not, see
                       hide-default-footer
                       :headers="headers"
                       id="table"
-                      :items="profiles"
+                      :items="visibleProfiles"
                       item-key="name">
 
           <template v-slot:header="{ props : { headers } }">
@@ -63,11 +63,30 @@ with this file. If not, see
             </thead>
           </template>
 
+          <template v-slot:no-data>
+            <div class="empty-profiles">
+              <v-icon large>mdi-account-lock-outline</v-icon>
+              <div class="empty-title">Aucun profil d'application pour l'instant.</div>
+              <div>Créez-en un avec le bouton « Ajouter un profil ».</div>
+            </div>
+          </template>
+
           <template v-slot:item="{ item }">
             <tr class="itemRow">
               <td>{{item.name}}</td>
               <td>{{item.authorized | length}}</td>
-              <td>{{item.authorizedBos | length}}</td>
+              <td class="accesses">
+                <div v-for="portofolio in withAccess(item, 'buildings')" :key="portofolio.id">
+                  <span class="portofolio">{{ portofolio.name }} :</span> {{ portofolio.buildings | concat }}
+                </div>
+                <span v-if="withAccess(item, 'buildings').length === 0">-</span>
+              </td>
+              <td class="accesses">
+                <div v-for="portofolio in withAccess(item, 'apis')" :key="portofolio.id">
+                  <span class="portofolio">{{ portofolio.name }} :</span> {{ portofolio.apis.length }}
+                </div>
+                <span v-if="withAccess(item, 'apis').length === 0">-</span>
+              </td>
               <!--  <td>{{item.authorizedRoutes | length}}</td> -->
 
               <td class="actions"
@@ -104,6 +123,7 @@ import Vue from "vue";
 import { State } from "vuex-class";
 import { Component } from "vue-property-decorator";
 import { __values } from "tslib";
+import { offeredRoutes } from "../utils/authorization";
 
 @Component({
   filters: {
@@ -111,15 +131,6 @@ import { __values } from "tslib";
       if (!liste || liste.length === 0) return 0;
       return liste.filter((el) => el.name.toLowerCase() !== "administration")
         .length;
-    },
-    bosLength: function (liste: any) {
-      let count = 0;
-      if (!liste || liste.length === 0) return count;
-      for (const item of liste) {
-        count += item.buildings.length;
-      }
-
-      return count;
     },
     concat: function (value: any[]) {
       if (!value || value.length === 0) return "-";
@@ -132,11 +143,23 @@ class ProfileListComponent extends Vue {
     { text: "Intitulé", value: "name" },
     { text: "Portefolio(s) autorisé(s)", value: "portofolios" },
     { text: "Bâtiment(s) autorisé(s)", value: "buildings" },
+    { text: "Route(s) d'API autorisée(s)", value: "apis" },
     // { text: "Route(s) autorisée(s)", value: "routes" },
     { text: "Actions", value: "actions" },
   ];
 
   @State profiles!: any;
+
+  // the admin profile is PAM's own: it is neither shown nor edited here
+  get visibleProfiles(): any[] {
+    return (this.profiles || []).filter((profile: any) => profile.type !== "AdminProfile" && profile.name !== "AdminProfile");
+  }
+
+  withAccess(profile: any, kind: "buildings" | "apis"): any[] {
+    return (profile.authorized || [])
+      .map((portofolio: any) => ({ ...portofolio, apis: offeredRoutes(portofolio.apis) }))
+      .filter((portofolio: any) => portofolio[kind]?.length > 0);
+  }
 
   seeProfile(item: any) {
     this.$emit("see", item);
@@ -159,6 +182,20 @@ export default ProfileListComponent;
 </script>
 
 <style lang="scss" scoped>
+.empty-profiles {
+  padding: 48px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: #5e6b78;
+
+  .empty-title {
+    font-weight: bold;
+    color: #14202c;
+  }
+}
+
 $header-height: 60px;
 $page-background: #f5f3f3;
 $header-margin-bottom: 10px;
@@ -234,6 +271,15 @@ $toolbar-height: 30px;
             vertical-align: middle;
             background: #fff;
             margin-bottom: 5px;
+          }
+
+          .accesses {
+            padding: 10px 16px !important;
+            text-align: left;
+
+            .portofolio {
+              font-weight: bold;
+            }
           }
 
           .actions {

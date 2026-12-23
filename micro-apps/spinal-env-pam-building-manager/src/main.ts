@@ -38,6 +38,7 @@ Vue.use(VueSweetalert2, {
 });
 
 import vuetify from './plugins/vuetify';
+import "../../../global-components/styles/bos-micro-app.css"; // look of the bos_config portal, last: it overrides the styles above
 Vue.config.productionTip = false;
 
 new Vue({

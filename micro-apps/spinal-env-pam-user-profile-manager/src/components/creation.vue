@@ -1,335 +1,150 @@
-<!--
-Copyright 2022 SpinalCom - www.spinalcom.com
-
-This file is part of SpinalCore.
-
-Please read all of the following terms and conditions
-of the Free Software license Agreement ("Agreement")
-carefully.
-
-This Agreement is a legally binding contract between
-the Licensee (as defined below) and SpinalCom that
-sets forth the terms and conditions that govern your
-use of the Program. By installing and/or using the
-Program, you agree to abide by all the terms and
-conditions stated or referenced herein.
-
-If you do not agree to abide by these terms and
-conditions, do not demonstrate your acceptance and do
-not install or use the Program.
-You should have received a copy of the license along
-with this file. If not, see
-<http://resources.spinalcom.com/licenses.pdf>.
--->
-
+<!-- Form of a user profile: the buildings (and applications) it gives access to, chosen in each portfolio. -->
 <template>
-  <v-card class="creationContainer">
-    <div class="header">
-      <div class="leftDiv">
-        <div class="back">
-          <v-btn rounded outlined color="#14202c" dark @click="goBack">
-            <v-icon left>
-              mdi-arrow-left-thin
-            </v-icon>
-            Retour
-          </v-btn>
-        </div>
-        <div class="_title">ajouter un profil d'utilisateur</div>
-        <div class="description">
-          <p>Entrez un nom de profil d'utilisateur</p>
-          <p>Sélectionnez son périmètre ci-dessous :</p>
-        </div>
-        <div class="searchDiv">
-          <v-text-field solo outlined flat label="nom du profil" hide-details="auto"
-            v-model.trim="profileName"></v-text-field>
-        </div>
-      </div>
-
-      <div class="rightDiv">
-        <v-btn class="button" color="#14202c" @click="saveProfile" :disabled="disableSaveButton">
-          <v-icon class="btnIcon">
-            mdi-content-save-outline
-          </v-icon>
-
-          Enregister le profil
-        </v-btn>
-      </div>
+  <v-card class="profile-card" elevation="4">
+    <div class="card-header">
+      <v-btn rounded outlined color="#14202c" :disabled="saving" @click="$emit('goBack')">
+        <v-icon left>mdi-arrow-left-thin</v-icon>
+        Retour
+      </v-btn>
+      <div class="card-title">{{ edit ? "Modifier le profil d'utilisateur" : "Ajouter un profil d'utilisateur" }}</div>
     </div>
 
-    <div class="profileContent">
-      <TabsComponent :portofolios="portofoliosCopy" @selectPortofolio="selectPortofolio"
-        :portofolioSelected="portofolioSelected" :profileSelected="profileSelected" :edit="edit" />
+    <div class="filters">
+      <v-text-field dense outlined hide-details label="Nom du profil *" :autofocus="!edit" v-model.trim="profileName" :disabled="saving" />
+      <v-text-field dense outlined clearable hide-details label="Rechercher un bâtiment" prepend-inner-icon="mdi-magnify"
+                    v-model="search" />
     </div>
 
+    <div class="card-content">
+      <div class="empty" v-if="allPortofolios.length === 0">Aucun portefeuille : créez-en un dans la gestion des bâtiments.</div>
+      <div class="empty" v-else-if="visiblePortofolios.length === 0">Aucun bâtiment ne correspond à votre recherche.</div>
+
+      <section v-for="portofolio in visiblePortofolios" :key="portofolio.id" class="portofolio">
+        <div class="portofolio-header">
+          <v-checkbox hide-details class="check" color="#14202c" :input-value="isWhole(portofolio)" :indeterminate="isPartial(portofolio)"
+                      :disabled="saving || portofolio.all.length === 0"
+                      :aria-label="`Tous les bâtiments de ${portofolio.name}`" @change="toggleAll(portofolio)" />
+          <v-icon small color="#14202c">mdi-briefcase-outline</v-icon>
+          <span class="portofolio-name">{{ portofolio.name }}</span>
+          <span class="count" :class="{ some: selection[portofolio.id].buildings.length > 0 }">{{ countText(portofolio) }}</span>
+        </div>
+
+        <v-checkbox v-for="building in portofolio.buildings" :key="building.id" hide-details class="choice" color="#14202c"
+                    :value="building.id" v-model="selection[portofolio.id].buildings" :disabled="saving">
+          <template #label>
+            <span class="choice-text">
+              <span>{{ building.name }}</span>
+              <span class="choice-address" v-if="building.address">{{ building.address }}</span>
+            </span>
+          </template>
+        </v-checkbox>
+        <div class="no-building" v-if="portofolio.all.length === 0">Ce portefeuille n'a pas de bâtiment.</div>
+
+        <template v-if="portofolio.apps.length > 0">
+          <div class="apps-title">Applications du portefeuille</div>
+          <div class="apps">
+            <v-checkbox v-for="app in portofolio.apps" :key="app.id" hide-details class="choice" color="#14202c" :label="app.name"
+                        :value="app.id" v-model="selection[portofolio.id].apps" :disabled="saving" />
+          </div>
+        </template>
+      </section>
+    </div>
+
+    <div class="card-footer">
+      <div class="summary" :class="{ failed: error }" role="status" aria-live="polite">{{ error || summary }}</div>
+      <v-btn outlined color="#14202c" :disabled="saving" @click="$emit('goBack')">Annuler</v-btn>
+      <v-btn class="button" color="#14202c" :dark="canSave" :disabled="!canSave" :loading="saving" @click="save">
+        <v-icon left>mdi-content-save-outline</v-icon>
+        Enregistrer
+      </v-btn>
+    </div>
   </v-card>
 </template>
 
 <script lang="ts">
 import Vue from "vue";
-import { Component, Prop, Watch } from "vue-property-decorator";
-
+import { Component, Prop } from "vue-property-decorator";
 import { State } from "vuex-class";
-import TreeViewComponent from "./treeView.vue";
-import PortofolioList from "./portofolioList.vue";
-import TabsComponent from "./tabsComponent.vue";
+import { initialSelection, ISelection, toAuthorize } from "../utils/authorization";
 
-@Component({
-  components: {
-    TreeViewComponent,
-    PortofolioList,
-    TabsComponent,
-  },
-})
+const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? "s" : ""}`;
+const searchable = (text: string) => (text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+@Component({})
 class CreationComponent extends Vue {
   @Prop() edit!: boolean;
   @Prop() profileSelected!: any;
+  @Prop() saving!: boolean;
+  @Prop() error!: string;
 
-  tabsObject = Object.freeze({
-    Applications: "Applications de Portefolios",
-    Batiments: "Applications de Batiments",
-  });
+  @State portofolios!: any[];
 
-  profileName = "";
+  profileName: string = "";
+  search: string = "";
+  selection: ISelection = {};
 
-  headers: any = [
-    {
-      text: "Nom de l'application",
-      sortable: false,
-      value: "name",
-    },
-  ];
-
-  @State portofolios!: any;
-
-  portofolioSelected: any = null;
-  portofoliosCopy: any = null;
-
-  tabItems: string[] = Object.values(this.tabsObject);
-
-  tab = this.tabsObject.Applications;
-  buildingTab = null;
-
-  mounted() {
-    this._initProfile();
+  created() {
+    this.profileName = this.edit ? this.profileSelected.name : "";
+    this.selection = initialSelection(this.allPortofolios, this.edit ? this.profileSelected : undefined);
   }
 
-  selectPortofolio(portofolio: any) {
-    this.portofolioSelected = portofolio;
+  get allPortofolios(): any[] {
+    return this.portofolios || [];
   }
 
-  goBack() {
-    this.$emit("goBack");
+  // all: every building of the portfolio; buildings: those that match the search
+  get visiblePortofolios(): any[] {
+    const search = searchable(this.search).trim();
+    return this.allPortofolios
+      .map((portofolio) => {
+        const all = portofolio.buildings || [];
+        const buildings = all.filter(({ name, address }: any) => searchable(`${name} ${address}`).includes(search));
+        return { id: portofolio.id, name: portofolio.name, all, buildings, apps: search ? [] : portofolio.apps || [] };
+      })
+      .filter(({ buildings }) => !search || buildings.length > 0);
   }
 
-  saveProfile() {
-    if (!this.edit) {
-      const data = this._getProfileCreationData();
-      return this.$emit("create", data);
-    }
-
-    const data = this._getDiffBetweenProfile();
-
-    this.$emit("edit", { profileId: this.profileSelected.id, data });
+  isWhole({ id, all }: any): boolean {
+    return all.length > 0 && all.every((building: any) => this.selection[id].buildings.includes(building.id));
   }
 
-  _initProfile() {
-    this.profileName = !this.edit ? "" : this.profileSelected.name;
-    this.portofoliosCopy = this.createCopy(this.portofolios);
+  isPartial(portofolio: any): boolean {
+    return this.selection[portofolio.id].buildings.length > 0 && !this.isWhole(portofolio);
   }
 
-  createCopy(liste: any) {
-    if (!liste) return [];
-
-    return liste.map((el: any) => {
-      const copy = this._addSelectedAttr(el);
-      copy.apps = copy.apps.map((app: any) => this._addSelectedAttr(app));
-      // if (copy.buildings) copy.buildings = this.createCopy(copy.buildings);
-      if (copy.buildings) copy.buildings = copy.buildings.map((building: any) => {
-        const buildingCopy = this._addSelectedAttr(building);
-        return buildingCopy;
-      });
-      return copy;
-    });
+  toggleAll(portofolio: any) {
+    this.selection[portofolio.id].buildings = this.isWhole(portofolio) ? [] : portofolio.all.map(({ id }: any) => id);
   }
 
-  getItemToSelect(parentId: string, isBuilding = false) {
-    if (!this.edit) return [];
-
-    if (!isBuilding) {
-      const found = this.profileSelected.authorized.find((el: any) => el.id === parentId);
-
-      return found ? found.apps : [];
-    }
+  countText({ id, all }: any): string {
+    return `${this.selection[id].buildings.length} / ${plural(all.length, "bâtiment")}`;
   }
 
-  get getPortofolioBuilding() {
-    return this.portofolioSelected.buildings.map((el: any) => el.name);
+  get hasSelection(): boolean {
+    return Object.values(this.selection).some(({ buildings, apps }) => buildings.length + apps.length > 0);
   }
 
-  get disableSaveButton() {
-    if (this.profileName.length === 0) return true;
-
-    return false;
+  // an existing profile may lose all its accesses, a new one needs at least one
+  get canSave(): boolean {
+    return this.profileName.length > 0 && (this.edit || this.hasSelection);
   }
 
-  @Watch("portofolios")
-  watchPortofolios() {
-    this._initProfile();
+  get summary(): string {
+    if (!this.profileName) return "Donnez un nom au profil.";
+    if (!this.hasSelection) return this.edit ? "Ce profil n'aura plus accès à aucun bâtiment." : "Choisissez au moins un bâtiment.";
+
+    const chosen = Object.values(this.selection).filter(({ buildings }) => buildings.length > 0);
+    const count = chosen.reduce((total, { buildings }) => total + buildings.length, 0);
+    return `${plural(count, "bâtiment")} autorisé${count > 1 ? "s" : ""} dans ${plural(chosen.length, "portefeuille")}`;
   }
 
-  // @Watch("bos")
-  // watchBos(newValue: any) {
-  //   this._initBos(newValue);
-  // }
+  save() {
+    if (this.saving || !this.canSave) return;
 
-  @Watch("edit")
-  watchEditMode(newValue: boolean) {
-    this._initProfile();
-  }
-
-  _getDiffBetweenProfile() {
-    const toCreate = this._getProfileCreationData();
-
-    if (toCreate.authorize.length === 0) {
-      toCreate.authorize = this._unauthorizeAll(this.portofoliosCopy);
-      return toCreate;
-    }
-
-    const obj = this._convertProfileToObj(this.profileSelected);
-
-    for (const portofolio of toCreate.authorize) {
-      const appsIds = portofolio.appsIds;
-      const objData = obj[portofolio.portofolioId]?.apps || {};
-
-      portofolio.unauthorizeAppsIds = this._getAppsToUnauthorize(appsIds, objData);
-
-      const buildingsObj = obj[portofolio.portofolioId]?.buildings || {};
-      const buildingsIds = portofolio.building?.map((building: any) => building.buildingId) || [];
-
-      portofolio.unauthorizeBuildingIds = this._getBuildingsToUnauthorize(buildingsIds, buildingsObj);
-    }
-
-
-
-    return toCreate;
-  }
-
-  _unauthorizeAll(portofolios: any) {
-
-    return portofolios.map((portofolioSelected: any) => {
-      const copy = JSON.parse(JSON.stringify(portofolioSelected));
-
-      return {
-        portofolioId: copy.id,
-        unauthorizeAppsIds: copy.apps.map((app: any) => app.id),
-        unauthorizeBuildingIds: copy.buildings?.map((building: any) => building.id) || [],
-        appsIds: [],
-        building: [],
-        apisIds: [],
-        unauthorizeApisIds: []
-      }
-
-      // copy.portofolioId = copy.id;
-      // copy.unauthorizeAppsIds = copy.appsIds;
-      // copy.unauthorizeBuildingIds = copy.buildings?.map((building: any) => building.id) || [];
-      // copy.appsIds = [];
-      // copy.buildings = [];
-      // return copy;
-    })
-
-  }
-
-  _getBuildingsToUnauthorize(buildings: any, obj: any) {
-    if (Object.keys(obj).length === 0) return [];
-
-    for (const building of buildings) {
-      delete obj[building];
-    }
-
-    return Object.keys(obj);
-  }
-
-  _getAppsToUnauthorize(apps: any, obj: any) {
-    if (Object.keys(obj).length === 0) return [];
-    for (const app of apps) {
-      delete obj[app];
-    }
-
-    return Object.keys(obj);
-  }
-
-  _addSelectedAttr(element: any) {
-    const copy = JSON.parse(JSON.stringify(element));
-    copy.selected = false;
-    return copy;
-  }
-
-  _getProfileCreationData() {
-    return this.portofoliosCopy.reduce((liste: any, item: any) => {
-      const obj = this._formatData(item);
-      if (obj.appsIds.length > 0 || (obj.building && obj.building.length > 0)) {
-        liste.authorize.push(obj);
-      }
-
-      return liste;
-    }, { name: this.profileName, authorize: [] });
-  }
-
-  _formatData(item: any, idAttr = "portofolioId") {
-    const obj: any = {
-      [idAttr]: item.id,
-      appsIds: this._getSelected(item.apps),
-    };
-
-    if (item.buildings) {
-      obj.building = item.buildings.reduce((liste: any, el: any) => {
-        if (el.selected) {
-          const formatted = this._formatData(el, "buildingId")
-          liste.push(formatted);
-        }
-
-        return liste;
-      }, []);
-    }
-
-    return obj;
-  }
-
-  _getSelected(arr: any) {
-    return arr.reduce((liste: any[], item: any) => {
-      if (item.selected) liste.push(item.id);
-      return liste;
-    }, []);
-  }
-
-  _convertProfileToObj(profile: any) {
-    const obj: any = {};
-    for (const { id, apps, buildings } of profile.authorized) {
-      obj[id] = {};
-      obj[id]["apps"] = this._convertAppsToObj(apps);
-      obj[id]["buildings"] = this._convertBuildings(buildings);
-    }
-
-    return obj;
-  }
-
-  _convertBuildings(buildings: any) {
-    const obj: { [key: string]: any } = {};
-    for (const { id, apps } of buildings) {
-      obj[id] = this._convertAppsToObj(apps);
-    }
-
-    return obj;
-  }
-
-  _convertAppsToObj(apps: any = []) {
-    const obj: { [key: string]: any } = {};
-
-    for (const item of apps) {
-      obj[item.id] = item;
-    }
-
-    return obj;
+    const profile = this.edit ? this.profileSelected : undefined;
+    const data = { name: this.profileName, authorize: toAuthorize(this.allPortofolios, this.selection, profile) };
+    if (this.edit) this.$emit("edit", { profileId: profile.id, data });
+    else this.$emit("create", data);
   }
 }
 
@@ -337,138 +152,168 @@ export default CreationComponent;
 </script>
 
 <style lang="scss" scoped>
-$header-margin-top: 70px;
-$header-height: 190px;
-$header-margin-bottom: 10px;
-
-.creationContainer {
+.profile-card {
   width: 100%;
-  height: calc(100% - #{$header-margin-top});
-  margin-top: $header-margin-top !important;
-  background: #f9f9f9;
-  padding: 15px;
+  height: calc(100vh - 24px); // the page without its margins: the list scrolls, the buttons stay in view
+  padding: 16px;
+  border-radius: 10px !important;
+  display: flex;
+  flex-direction: column;
+  color: #14202c;
+}
 
-  .header {
-    height: $header-height !important;
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: $header-margin-bottom;
+.card-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding-bottom: 16px;
+}
 
-    .leftDiv {
-      width: 35%;
+.card-title {
+  font-weight: bold;
+  font-size: 1.2em;
+  text-transform: uppercase;
+}
 
-      .back {
-        height: 40px;
-        margin-bottom: 5px;
-      }
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px 16px;
+  padding: 4px 0 16px;
+}
 
-      ._title {
-        text-transform: uppercase;
-        font-size: 0.9em;
-        margin-bottom: 15px;
-      }
+.card-content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
 
-      .description {
-        font-size: 0.8em;
-        line-height: 5px;
-      }
-    }
+.empty {
+  padding: 40px 0;
+  text-align: center;
+  color: #5e6b78;
+}
 
-    .rightDiv {
-      width: 40%;
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
+.portofolio {
+  margin-bottom: 16px;
+  border: 1px solid #e4ecef;
+  border-radius: 8px;
+  overflow: hidden;
+}
 
-      .button {
-        color: #fff;
+.portofolio-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #f3f6f7;
+}
 
-        .btnIcon {
-          margin-right: 5px;
-        }
-      }
-    }
-  }
+.portofolio-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: bold;
+}
 
-  .profileContent {
-    width: 100%;
-    height: calc(100% - #{$header-height + $header-margin-bottom});
-    // display: flex;
-    // justify-content: space-between;
+.count {
+  padding: 2px 10px;
+  border-radius: 20px;
+  background: #e4ecef;
+  color: #5e6b78;
+  font-size: 0.85em;
+  white-space: nowrap;
 
-    // .portofolioList {
-    //   width: 20%;
-    //   height: 100%;
-    //   border-right: 1px solid grey;
-    // }
-
-    // .content {
-    //   width: 79%;
-    //   height: 100%;
-    //   .empty {
-    //     width: 100%;
-    //     height: 100%;
-    //     display: flex;
-    //     align-items: center;
-    //     justify-content: center;
-    //     font-size: 1.6em;
-    //   }
-
-    //   .tabs {
-    //     width: 100%;
-    //     height: 100%;
-
-    //     .tabsHeader {
-    //       width: 100%;
-    //       height: 50px;
-    //     }
-
-    //     .tabsItems {
-    //       width: 100%;
-    //       height: calc(100% - 50px);
-    //       overflow: auto;
-
-    //       // .v-window__container {
-    //       //   height: 100% !important;
-    //       //   background: yellow;
-    //       // }
-
-    //       .buildingTabsDiv {
-    //         width: 100%;
-    //         height: 100%;
-    //         .empty {
-    //           width: 100%;
-    //           height: 100%;
-    //         }
-    //         .buildingTabItems {
-    //           width: 100%;
-    //           height: 100%;
-    //         }
-    //         .buildingTabs {
-    //           width: 100%;
-    //           height: 50px;
-    //         }
-    //       }
-    //     }
-    //   }
-    // }
-
-    // display: flex;
-    // justify-content: space-between;
+  &.some {
+    background: #d9f2f5;
+    color: #14202c;
+    font-weight: bold;
   }
 }
-</style>
 
-<style>
-.v-window__container {
-  height: 100%;
+.choice {
+  margin: 0;
+  padding: 8px 12px;
+  border-top: 1px solid #e4ecef;
+
+  &:hover {
+    background: #f8fbfb;
+  }
+
+  // the whole line can be clicked
+  ::v-deep .v-input__slot,
+  ::v-deep .v-label {
+    margin: 0;
+    color: #14202c;
+  }
+
+  ::v-deep .v-label {
+    flex: 1;
+  }
 }
 
-.v-window-item {
-  height: calc(100% - 50px);
+.choice-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
-.buildingTabItems .v-window-item {
-  height: 100%;
+.choice-address,
+.no-building {
+  color: #5e6b78;
+  font-size: 0.85em;
+}
+
+.no-building {
+  padding: 10px 12px;
+}
+
+.apps-title {
+  padding: 10px 12px 4px;
+  border-top: 1px solid #e4ecef;
+  color: #5e6b78;
+  font-size: 0.85em;
+  font-weight: bold;
+}
+
+.apps {
+  display: flex;
+  flex-wrap: wrap;
+  padding-bottom: 6px;
+
+  .choice {
+    border-top: none;
+    padding: 4px 12px;
+  }
+}
+
+.check {
+  margin: 0;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid #e4ecef;
+}
+
+.summary {
+  flex: 1;
+  min-width: 200px;
+  color: #5e6b78;
+
+  &.failed {
+    color: #b3261e;
+  }
+}
+
+.button.v-btn--disabled {
+  opacity: 0.4;
 }
 </style>

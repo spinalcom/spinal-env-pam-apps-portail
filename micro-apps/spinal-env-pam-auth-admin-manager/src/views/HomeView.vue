@@ -27,7 +27,7 @@ with this file. If not, see
     <RegisterForm v-if="page === pages.creation" :showError="showError" @submit="registerAuthPlateform" />
 
     <PlateformeInfo v-else-if="page === pages.info" @delete="deletePlatform" @update="updatePlatform"
-      @updateToken="updatePlatformToken" :data="authPlatformInfo" />
+      @updateToken="updatePlatformToken" @changeSecret="changeClientSecret" :data="authPlatformInfo" />
 
     <div class="loading" v-else-if="page === pages.loading">
       <v-progress-circular :size="70" color="primary" indeterminate></v-progress-circular>
@@ -49,13 +49,13 @@ export default Vue.extend({
   },
   data() {
     this.pages = Object.freeze({
-      create: 1,
-      loading: 1,
+      creation: 1,
+      loading: 2,
       info: 3,
     });
     return {
       showError: false,
-      page: this.pages.create,
+      page: this.pages.creation,
     };
   },
   async mounted() {
@@ -71,8 +71,28 @@ export default Vue.extend({
       "_registerAuthPlatform",
       "updateAuthPlatform",
       "deleteAuthPlatform",
-      "updateAuthPlatformToken"
+      "updateAuthPlatformToken",
+      "changeAuthPlatformClientSecret"
     ]),
+    async changeClientSecret(clientSecret: string, done: (error?: string) => void) {
+      try {
+        await this.changeAuthPlatformClientSecret(clientSecret);
+        done();
+        this.$swal({
+          toast: true,
+          position: "bottom-end",
+          showConfirmButton: false,
+          timer: 3000,
+          icon: "success",
+          text: "Client secret mis à jour, nouveau token obtenu",
+        });
+      } catch (error) {
+        const status = error?.response?.status;
+        done(status === 400 || status === 401
+          ? "La plateforme d'authentification refuse ce client secret."
+          : "La plateforme d'authentification ne répond pas, réessayez.");
+      }
+    },
     async registerAuthPlateform(data: any) {
       let isSuccess;
       try {
@@ -171,7 +191,7 @@ export default Vue.extend({
         timer: 3000,
         icon: isSuccess ? "success" : "error",
         text: isSuccess
-          ? "Le token a été mis à jour !"
+          ? "Le token a été réinitialisé !"
           : "oups, une erreur s'est produite !",
       });
 

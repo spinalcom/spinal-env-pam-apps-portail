@@ -23,270 +23,197 @@ with this file. If not, see
 -->
 
 <template>
-  <v-card class="appCardContainer"
-          @click="goToApplication">
-    <div class="cardContent">
-      <div class="left">
-        <v-card class="iconDiv">
-          <v-icon color="#000000">{{ data.icon }}</v-icon>
-        </v-card>
+  <div class="app-card-main" :class="{ 'app-card-selected': isSelected }" @click="$emit('select', data)">
+    <div class="app-card-content">
+      <div class="app-card-left">
+        <div class="app-card-icon">
+          <v-icon :color="data.iconColor || '#000000'">{{ data.icon || "mdi-application" }}</v-icon>
+        </div>
       </div>
-
-      <div class="right">
-        <div class="name"
-             :title="data.name">
-          {{ data.name }}
-        </div>
-
-        <div class="description"
-             :title="data.description">
-          {{ data.description }}
-        </div>
-
-        <div class="tags"
-             :title="getTagsTitle">
-          <v-chip class="chip"
-                  label
-                  color="#6699cc"
-                  v-for="(tag, index) in data.tags"
-                  :key="index"
-                  small>
-            <v-icon left
-                    color="#ffffff"> mdi-circle-small </v-icon>
-            {{ tag.toUpperCase() }}
-          </v-chip>
-        </div>
-
-        <div class="actions">
-          <div>
-            <v-btn icon
-                   class="favorisBtn"
-                   outlined
-                   title="ajouter aux favoris"
-                   :class="{'isFavorite' : isFavorite}"
-                   @click.stop="addAppToFavoris">
-              <v-icon>mdi-star</v-icon>
-              <!-- <v-icon>mdi-cards-diamond</v-icon> -->
-            </v-btn>
-
-            <v-btn class="favorisBtn"
-                   icon
-                   outlined
-                   title="Aller à la documentation"
-                   v-if="data.documentationLink"
-                   @click.stop="goToDocumentation">
-              <!-- <v-icon>mdi-notebook-outline</v-icon> -->
-              <v-icon>mdi-information-variant</v-icon>
-            </v-btn>
-
-            <v-btn icon
-                   @click.stop="show = !show">
-              <v-icon>{{ show ? 'mdi-chevron-up' : 'mdi-chevron-down' }}
-              </v-icon>
-            </v-btn>
+      <div class="app-card-right">
+        <div class="app-card-name-actions">
+          <div class="box-icon" title="Ouvrir l'application" @click.stop="open">
+            <v-icon color="#8AA7B4" size="18">mdi-open-in-app</v-icon>
+          </div>
+          <div class="box-icon" :title="isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'"
+            @click.stop.prevent="toggleFavorite">
+            <svg width="20" height="20" viewBox="0 0 8 8" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M5.54 5.54L8 4L5.54 2.46L4 0L2.46 2.46L0 4L2.46 5.54L4 8L5.54 5.54Z"
+                :fill="isFavorite ? '#ffa83d' : '#8AA7B4'" />
+            </svg>
           </div>
         </div>
-
-        <!-- <div class="favoris">
-          <v-btn color="primary lighten-2"
-                 text>
-            Explore
-          </v-btn>
-
-          <v-btn class="favorisBtn"
-                 title="add to favorite"
-                 outlined
-                 small
-                 color="#bdbdbd">
-            <v-icon>mdi-cards-diamond</v-icon>
-          </v-btn>
-        </div> -->
+        <div class="app-card-name" :title="data.name">
+          <span class="app-card-name-text">{{ data.name }}</span>
+        </div>
+        <div class="app-card-tags" :title="tagsTitle">
+          <span v-for="(tag, index) in tags" :key="index" class="app-card-tag-chip"
+            :style="tag.color ? { backgroundColor: tag.color, borderColor: tag.color, color: '#fff' } : {}">
+            {{ tag.name }}
+          </span>
+        </div>
       </div>
     </div>
-    <v-expand-transition>
-      <div v-show="show">
-        <v-divider></v-divider>
-
-        <v-card-text>
-          {{data.description}}
-        </v-card-text>
-      </div>
-    </v-expand-transition>
-
-    <!-- <v-card-actions>
-      <v-btn color="primary lighten-2"
-             text
-             @click="exploreApp">
-        Explore
-      </v-btn>
-      <v-spacer></v-spacer>
-      <div>
-        <v-btn class="favorisBtn"
-               title="add to favorite"
-               outlined
-               small
-               color="#bdbdbd"
-               @click="addAppToFavoris">
-          <v-icon>mdi-cards-diamond</v-icon>
-        </v-btn>
-        <v-btn icon
-               @click="show = !show">
-          <v-icon>{{ show ? 'mdi-chevron-up' : 'mdi-chevron-down' }}</v-icon>
-        </v-btn>
-      </div>
-
-    </v-card-actions> -->
-  </v-card>
+  </div>
 </template>
 
 <script>
-export default {
-  name: "applicationCard",
-  props: {
-    data: {},
-    isFavorite: { type: Boolean, default: () => false },
-  },
-  data() {
-    return {
-      show: false,
-    };
-  },
-  methods: {
-    goToApplication(event) {
-      this.$emit("goToApp", { event, item: this.data });
-    },
+import { formatTag, openApp } from "../utils/appNavigation";
 
-    exploreApp() {
-      this.$emit("exploreApp", this.data);
-    },
-    addAppToFavoris() {
-      this.$emit("addAppToFavoris", {
-        item: this.data,
-        isFavorite: this.isFavorite,
-      });
-    },
-    goToDocumentation() {
-      if (this.data.documentationLink)
-        return window.open(this.data.documentationLink, "_blank");
-    },
+export default {
+  name: "ApplicationCard",
+  props: {
+    data: { type: Object, required: true },
+    isSelected: { type: Boolean, default: false },
+    isFavorite: { type: Boolean, default: false },
+    /** the open button opens a new tab (in the menu) instead of the portal's page */
+    openActionInNewTab: { type: Boolean, default: false },
   },
   computed: {
-    getTagsTitle() {
-      return this.data.tags.join(", ");
+    tags() {
+      return (this.data.tags || []).map((tag) => {
+        const { name, color } = formatTag(tag);
+        return { name: (name || "").toUpperCase(), color };
+      });
+    },
+    tagsTitle() {
+      return this.tags.map((tag) => tag.name).join(", ");
+    },
+  },
+  methods: {
+    open() {
+      openApp(this.$router, this.data, this.openActionInNewTab);
+    },
+    toggleFavorite() {
+      this.$emit("addAppToFavoris", { item: this.data, isFavorite: this.isFavorite });
     },
   },
 };
 </script>
 
-<style lang="scss">
-.appCardContainer {
+<style scoped>
+.app-card-main {
   width: 100%;
-  min-height: 113px;
-  background: #ffffff;
-  margin: 10px 0;
-  border-radius: 7px;
+  min-height: max-content;
   display: flex;
   flex-direction: column;
-  .cardContent {
-    width: 100%;
-    height: 100%;
-    display: flex;
-
-    .left {
-      width: 40px;
-      background: #f7f8f8;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      .iconDiv {
-        height: 30px;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        /* background: #ffffff; */
-        padding: 5px;
-        margin-top: 5px;
-      }
-    }
-
-    .right {
-      width: calc(100% - 40px);
-      height: 100%;
-      padding: 5px;
-      .name,
-      .description,
-      .tags,
-      .actions {
-        width: 100%;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        vertical-align: middle;
-        /* margin-bottom: 5px; */
-      }
-
-      .name {
-        height: 30px;
-        font-size: 0.9em;
-        color: #000000;
-        text-transform: uppercase;
-        font-weight: 900;
-        display: flex;
-        align-items: center;
-      }
-
-      .description {
-        height: 20px;
-        font-size: 0.7em;
-        display: flex;
-        align-items: center;
-      }
-
-      .tags {
-        height: 25px;
-        .chip {
-          height: 16px;
-          color: #ffffff;
-          font-size: 0.7em;
-          margin-right: 4px;
-
-          i {
-            min-width: none !important;
-            width: 5px;
-          }
-        }
-      }
-
-      .actions {
-        height: 30px;
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-
-        .favorisBtn {
-          min-width: unset !important;
-          width: 25px;
-          height: 25px !important;
-          border-radius: 5px;
-          color: #bdbdbd;
-
-          i {
-            font-size: 23px;
-          }
-        }
-
-        .favorisBtn.isFavorite {
-          i {
-            color: #ffd700 !important;
-          }
-        }
-      }
-    }
-  }
+  cursor: pointer;
+  background-color: #ffffff;
+  border-radius: 7px;
+  border: 1px solid rgb(242, 242, 242);
+  border-left-color: #f9f9f9;
+  transition: background-color 0.2s ease, box-shadow 0.22s ease, border-color 0.22s ease;
 }
 
-.appCardContainer:hover {
+.app-card-main.app-card-selected {
+  background-color: #ccd1d527;
+  border-color: #14202c;
+}
+
+.app-card-content {
+  width: 100%;
+  height: 100%;
+  display: flex;
+}
+
+.app-card-left {
+  width: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.app-card-icon {
+  height: 30px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 5px;
+  margin-top: 5px;
+  border-radius: 4px;
+  background-color: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.app-card-right {
+  position: relative;
+  width: calc(100% - 40px);
+  height: 100%;
+  padding: 5px;
+}
+
+.app-card-name {
+  width: 100%;
+  height: 30px;
+  color: #000000;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+}
+
+.app-card-name-text {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  width: 100%;
+  padding-right: 66px;
+  box-sizing: border-box;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: normal;
+}
+
+.app-card-name-actions {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  z-index: 1;
+}
+
+.app-card-tags {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding-right: 66px;
+  box-sizing: border-box;
+  line-height: normal;
+}
+
+.app-card-tag-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  font-size: 10px;
+  font-weight: 500;
+  color: #3a7a87;
+  background-color: #e8f4f6;
+  border: 1px solid #c5e0e4;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.box-icon {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: #ffffff;
+  border: 1px solid #d9e1e5;
+  padding: 4px;
+  border-radius: 5px;
   cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.box-icon:hover {
+  background-color: #f6f9fa;
+  border-color: #c6d4da;
 }
 </style>

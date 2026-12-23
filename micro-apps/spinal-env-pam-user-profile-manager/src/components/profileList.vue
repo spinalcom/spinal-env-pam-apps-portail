@@ -48,7 +48,7 @@ with this file. If not, see
                       hide-default-footer
                       :headers="headers"
                       id="table"
-                      :items="profiles"
+                      :items="visibleProfiles"
                       item-key="name">
 
           <template v-slot:header="{ props : { headers } }">
@@ -63,11 +63,24 @@ with this file. If not, see
             </thead>
           </template>
 
+          <template v-slot:no-data>
+            <div class="empty-profiles">
+              <v-icon large>mdi-account-lock-outline</v-icon>
+              <div class="empty-title">Aucun profil d'utilisateur pour l'instant.</div>
+              <div>Créez-en un avec le bouton « Ajouter un profil ».</div>
+            </div>
+          </template>
+
           <template v-slot:item="{ item }">
             <tr class="itemRow">
               <td>{{item.name}}</td>
               <td>{{item.authorized | length}}</td>
-              <td>{{item.authorized | bosLength}}</td>
+              <td class="buildings">
+                <div v-for="portofolio in withBuildings(item)" :key="portofolio.id">
+                  <span class="portofolio">{{ portofolio.name }} :</span> {{ portofolio.buildings | concat }}
+                </div>
+                <span v-if="withBuildings(item).length === 0">-</span>
+              </td>
               <!--  <td>{{item.authorizedRoutes | length}}</td> -->
 
               <td class="actions"
@@ -112,14 +125,9 @@ import { __values } from "tslib";
       return liste.filter((el) => el.name.toLowerCase() !== "administration")
         .length;
     },
-    bosLength: function (liste: any) {
-      let count = 0;
-      if (!liste || liste.length === 0) return count;
-      for (const item of liste) {
-        count += item.buildings.length;
-      }
-
-      return count;
+    apiLength: function (liste: any) {
+      if (!liste || liste.length === 0) return 0;
+      return liste.reduce((count: number, portofolio: any) => count + (portofolio.apis || []).length, 0);
     },
     concat: function (value: any[]) {
       if (!value || value.length === 0) return "-";
@@ -137,6 +145,15 @@ class ProfileListComponent extends Vue {
   ];
 
   @State profiles!: any;
+
+  // the admin profile is PAM's own: it is neither shown nor edited here
+  get visibleProfiles(): any[] {
+    return (this.profiles || []).filter((profile: any) => profile.type !== "AdminProfile" && profile.name !== "AdminProfile");
+  }
+
+  withBuildings(profile: any): any[] {
+    return (profile.authorized || []).filter(({ buildings }: any) => buildings?.length > 0);
+  }
 
   seeProfile(item: any) {
     this.$emit("see", item);
@@ -159,6 +176,20 @@ export default ProfileListComponent;
 </script>
 
 <style lang="scss" scoped>
+.empty-profiles {
+  padding: 48px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: #5e6b78;
+
+  .empty-title {
+    font-weight: bold;
+    color: #14202c;
+  }
+}
+
 $header-height: 60px;
 $page-background: #f5f3f3;
 $header-margin-bottom: 10px;
@@ -234,6 +265,15 @@ $toolbar-height: 30px;
             vertical-align: middle;
             background: #fff;
             margin-bottom: 5px;
+          }
+
+          .buildings {
+            padding: 10px 16px !important;
+            text-align: left;
+
+            .portofolio {
+              font-weight: bold;
+            }
           }
 
           .actions {

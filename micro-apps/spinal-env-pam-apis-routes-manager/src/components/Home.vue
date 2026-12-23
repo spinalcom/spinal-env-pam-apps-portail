@@ -54,7 +54,17 @@ with this file. If not, see
               mdi-file-upload
             </v-icon>
 
-            Upload Swagger File
+            Importer un fichier swagger
+          </v-btn>
+
+          <v-btn class="button url-button"
+                 @click="openUrlDialog"
+                 color="#14202c">
+            <v-icon class="btnIcon">
+              mdi-link-variant
+            </v-icon>
+
+            Importer depuis une URL
           </v-btn>
         </div>
 
@@ -68,6 +78,34 @@ with this file. If not, see
       </div>
 
     </div>
+
+    <v-dialog v-model="urlDialog" max-width="560" persistent>
+      <v-card>
+        <v-card-title class="url-dialog-title">Importer les routes depuis une URL</v-card-title>
+        <v-card-text>
+          <p class="url-dialog-help">
+            Adresse du fichier swagger (OpenAPI, JSON) de l'API, par exemple
+            <code>https://mon-api.example.com/swagger.json</code>. L'API PAM le récupère et crée ses routes.
+          </p>
+          <v-form @submit.prevent="submitUrl">
+            <v-text-field v-model.trim="swaggerUrl"
+                          label="URL du fichier swagger"
+                          placeholder="https://…/swagger.json"
+                          outlined
+                          autofocus
+                          :error-messages="urlError"
+                          @input="urlError = ''" />
+          </v-form>
+        </v-card-text>
+        <v-card-actions class="url-dialog-actions">
+          <v-btn text :disabled="importingUrl" @click="urlDialog = false">Annuler</v-btn>
+          <!-- dark only when enabled: a dark disabled button is invisible on the white card -->
+          <v-btn color="#14202c" :dark="isUrlValid" :loading="importingUrl" :disabled="!isUrlValid" @click="submitUrl">
+            Importer
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </v-container>
 </template>
 
@@ -91,6 +129,34 @@ class HomeComponent extends Vue {
   searchedData: any[] = [];
   fuseSearch: any;
   searchQuery: string = "";
+  urlDialog: boolean = false;
+  swaggerUrl: string = "";
+  urlError: string = "";
+  importingUrl: boolean = false;
+
+  get isUrlValid(): boolean {
+    return /^https?:\/\/\S+$/i.test(this.swaggerUrl || "");
+  }
+
+  openUrlDialog() {
+    this.swaggerUrl = "";
+    this.urlError = "";
+    this.urlDialog = true;
+  }
+
+  // the parent imports it and answers through the callback: the dialog stays open on an error
+  submitUrl() {
+    if (!this.isUrlValid || this.importingUrl) return;
+    this.importingUrl = true;
+    this.$emit("importUrl", this.swaggerUrl, (error?: string) => {
+      this.importingUrl = false;
+      if (error) {
+        this.urlError = error;
+        return;
+      }
+      this.urlDialog = false;
+    });
+  }
   debounce: any = undefined;
 
   async mounted() {
@@ -183,6 +249,25 @@ export default HomeComponent;
 </script>
 
 <style lang="scss">
+.url-button {
+  margin-left: 8px;
+}
+
+.url-dialog-title {
+  font-weight: bold;
+  text-transform: uppercase;
+  font-size: 1.05em !important;
+}
+
+.url-dialog-help {
+  color: #5e6b78;
+}
+
+.url-dialog-actions {
+  justify-content: flex-end;
+  padding: 0 24px 16px !important;
+}
+
 $toolbar-height: 120px;
 
 .container {

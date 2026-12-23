@@ -40,6 +40,8 @@ import {
   getAllPortofolioApiRouteRequest,
   deletePortofolioApiRouteRequest,
   uploadPortofolioApisFile,
+  importBosApisFromUrlRequest,
+  importPortofolioApisFromUrlRequest,
 } from "../requests/apisListRequest";
 
 import {
@@ -192,6 +194,18 @@ export default new Vuex.Store({
     async uploadPortofolioSwaggerFile({ dispatch }: ActionContext<IState, IState>, fileData: any) {
       const response = await uploadPortofolioApisFile(fileData);
       dispatch("getAllPortofolioApiRoute");
+    },
+
+    async importBosSwaggerFromUrl({ dispatch }: ActionContext<IState, IState>, url: string) {
+      const { data } = await importBosApisFromUrlRequest(url);
+      await dispatch("getAllBosApiRoute");
+      return data;
+    },
+
+    async importPortofolioSwaggerFromUrl({ dispatch }: ActionContext<IState, IState>, url: string) {
+      const { data } = await importPortofolioApisFromUrlRequest(url);
+      await dispatch("getAllPortofolioApiRoute");
+      return data;
     }
   },
 

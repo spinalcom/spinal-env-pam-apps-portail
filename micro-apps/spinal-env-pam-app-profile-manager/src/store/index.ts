@@ -68,7 +68,7 @@ export default new Vuex.Store({
 
     [UPDATE_PROFILE](state: any, { data, profileId }: any) {
       const index = state.profiles.findIndex((el: any) => el.id === profileId);
-      if (index != -1) state.profiles[index] = data;
+      if (index != -1) state.profiles.splice(index, 1, data); // splice: reactive in Vue 2
     },
 
     [ADD_PROFILE](state: any, playload: any) {

@@ -21,159 +21,30 @@ with this file. If not, see
 <http://resources.spinalcom.com/licenses.pdf>.
 -->
 
+
 <template>
-  <ApplicationPage :isMobile="isMobile" v-if="isAdministration" />
-
-  <div v-else-if="isPortofolio" class="appContainer">
-
-    <v-tabs v-model="tabs" grow>
-      <v-tab>
-        <v-icon left>mdi-map-marker-radius</v-icon>
-        Maps
-      </v-tab>
-
-      <v-tab>
-        <v-icon left>mdi-apps</v-icon>
-        Applications
-      </v-tab>
-    </v-tabs>
-
-    <v-tabs-items v-model="tabs">
-
-      <v-tab-item>
-        <!-- <MapComponent :markers="markers" /> -->
-        <PortofolioView :portofolioSelected="spaceSelected" @openBosConfig="goToBosConfig" />
-      </v-tab-item>
-
-      <v-tab-item>
-        <ApplicationPage :isMobile="isMobile" />
-      </v-tab-item>
-
-    </v-tabs-items>
-
-  </div>
-
-  <!-- 
-    <div v-else class="appContainer">
-    <v-card class="detail pa-5 mb-6" rounded="xl" elevation="1">
-
-      <ValueCard icon="mdi-plus" title="hello" value="10000" />
-
-    </v-card>
-
-    <div class="map">
-      <MapComponent :markers="markers" />
-    </div>
-
-  </div> -->
-
+  <ApplicationPage v-if="tab === tabs.applications" :isMobile="isMobile" />
+  <BuildingsView v-else :isMobile="isMobile" />
 </template>
 
 <script>
-import Vue from "vue";
 import ApplicationPage from "./AppsPage.vue";
-import { mapState, mapActions } from "vuex";
-// import MapComponent from "../components/map.vue";
-import ValueCard from '../components/value_card.vue'
-import PortofolioView from "../components/PortofolioView.vue";
-import { goToBosConfigPortail } from "../requests/building";
+import BuildingsView from "./BuildingsView.vue";
+import { HOME_TABS, homeTab } from "../utils/appNavigation";
 
-export default Vue.extend({
+export default {
   name: "Home",
-  components: {
-    ApplicationPage,
-    // MapComponent,
-    PortofolioView,
-    ValueCard
-  },
+  components: { ApplicationPage, BuildingsView },
   props: {
-    isMobile: {},
+    isMobile: { type: Boolean, default: false },
   },
-
   data() {
-
-    return {
-      tabs: null,
-    };
-  },
-
-  methods: {
-
-    goToBosConfig({ buildingId }) {
-      goToBosConfigPortail(buildingId);
-    }
+    return { tabs: HOME_TABS };
   },
   computed: {
-    ...mapState("appDataStore", ["spaceSelected"]),
-    isAdministration() {
-      return this.spaceSelected && this.spaceSelected.type.toLowerCase() === "administration";
+    tab() {
+      return homeTab(this.$route);
     },
-
-    isPortofolio() {
-      return this.spaceSelected && this.spaceSelected.type.toLowerCase() === "portofolio";
-    },
-
-    markers() {
-      const buildings = this.isPortofolio ? this.spaceSelected.buildings : [this.spaceSelected];
-
-      return buildings.map((building) => ({
-        lat: building?.location?.lat,
-        lng: building?.location?.lng,
-      }));
-    },
-
   },
-  watch: {
-    spaceSelected() {
-      const type = this.spaceSelected.type;
-      console.log("type", this.spaceSelected);
-      // switch (type.toLowerCase()) {
-      //   case "administration":
-      //     this.items = [this.tabsItems.Application];
-      //     break;
-      //   case "portofolio":
-      //     console.log("portofolio", this.spaceSelected);
-      //     break;
-      //   default:
-      //     this.items = [this.tabsItems.Maps];
-      //     break;
-      // }
-    }
-  },
-});
+};
 </script>
-
-<style scoped>
-.appContainer {
-  width: 100%;
-  height: 100%;
-}
-
-.appContainer .detail {
-  width: 100%;
-  height: 100px;
-}
-
-.appContainer .map {
-  width: 100%;
-  height: calc(100% - 100px);
-}
-</style>
-
-<style lang="scss">
-.theme--light.v-tabs-items {
-  width: 100%;
-  height: calc(100% - 70px);
-  background-color: transparent;
-}
-
-.v-window-item.v-window-item--active {
-  width: 100%;
-  height: 100%;
-}
-
-.v-window__container {
-  width: 100%;
-  height: 100%;
-}
-</style>

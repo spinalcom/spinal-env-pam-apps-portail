@@ -1,5 +1,5 @@
 <!--
-Copyright 2022 SpinalCom - www.spinalcom.com
+Copyright 2026 SpinalCom - www.spinalcom.com
 
 This file is part of SpinalCore.
 
@@ -25,58 +25,109 @@ with this file. If not, see
 <template>
   <div class="card-container">
     <v-card class="card" elevation="4">
-      <div class="icon">
-        <v-icon size="100px" color="success">mdi-checkbox-marked-circle-outline</v-icon>
-
-        <div class="message">
-          Une plateforme d'authentification a dejà été enregistée
-        </div>
+      <div class="card-header">
+        <div class="card-title">Plateforme d'authentification</div>
+        <v-chip small color="success" text-color="white">
+          <v-icon x-small left>mdi-check-circle</v-icon>
+          Enregistrée
+        </v-chip>
       </div>
 
       <div class="item-list">
-        <!-- <ListItem :title="'Nom de la plateforme d\'authentification'"
-                  :subTitle="data.bosName" /> -->
+        <div class="item">
+          <div class="item-label">URL de la plateforme</div>
+          <div class="item-value" :title="data.urlAdmin">{{ data.urlAdmin || "—" }}</div>
+        </div>
 
-        <ListItem :title="'URL de la plateforme d\'authentification'" :subTitle="data.urlAdmin" />
+        <div class="item">
+          <div class="item-label">Client ID</div>
+          <div class="item-value mono" :title="data.clientId">{{ data.clientId || "—" }}</div>
+          <v-btn icon small title="Copier le client ID" :disabled="!data.clientId" @click="copyClientId">
+            <v-icon small>{{ copied ? "mdi-check" : "mdi-content-copy" }}</v-icon>
+          </v-btn>
+        </div>
 
-        <!-- <ListItem :title="'Clé d\'enregistrement'"
-                  :subTitle="data.registerKey" /> -->
+        <div class="item">
+          <div class="item-label">Client secret</div>
+          <div class="item-value muted">
+            {{ data.hasClientSecret === false ? "Non enregistré dans PAM" : "••••••••••••" }}
+          </div>
+          <v-btn small outlined color="#14202c" @click="openSecretDialog">
+            <v-icon small left>mdi-key-change</v-icon>
+            Changer
+          </v-btn>
+        </div>
 
-        <ListItem :title="'Token de la plateforme d\'authentification'" :subTitle="data.tokenPamToAdmin">
-          <template v-slot:action>
-            <v-btn outlined x-small fab color="green" @click="updateToken" title="update token">
-              <v-icon>mdi-cached</v-icon>
-            </v-btn>
-          </template>
-        </ListItem>
+        <div class="item">
+          <div class="item-label">Token de la plateforme</div>
+          <div class="item-value muted">Conservé par l'API, jamais affiché</div>
+          <v-btn small outlined color="#14202c" @click="updateToken">
+            <v-icon small left>mdi-refresh</v-icon>
+            Réinitialiser
+          </v-btn>
+        </div>
       </div>
 
-      <v-card-actions>
-        <v-row>
-          <v-col cols="6">
-            <v-btn block color="error" @click="deletePlatform" text>
-              <span style="white-space: normal">Supprimer La plateforme</span>
-            </v-btn>
-          </v-col>
+      <div class="actions">
+        <v-btn outlined color="error" @click="deletePlatform">
+          <v-icon left>mdi-delete-outline</v-icon>
+          Supprimer la plateforme
+        </v-btn>
 
-          <v-col cols="6">
-            <v-btn block color="success" @click="updatePlatform" text>
-              <span style="white-space: normal">Mettre à jour les données</span>
-            </v-btn>
-          </v-col>
-        </v-row>
-      </v-card-actions>
+        <v-btn class="button" color="#14202c" dark @click="updatePlatform">
+          <v-icon left>mdi-cloud-sync-outline</v-icon>
+          Mettre à jour les données
+        </v-btn>
+      </div>
     </v-card>
+
+    <v-dialog v-model="secretDialog" max-width="480" persistent>
+      <v-card class="secret-dialog">
+        <v-card-title class="dialog-title">Changer le client secret</v-card-title>
+        <v-card-text>
+          <p class="dialog-help">
+            Entrez le nouveau client secret donné par la plateforme d'authentification pour le client ID
+            <span class="mono">{{ data.clientId }}</span>. Elle le vérifie et délivre un nouveau token à PAM.
+          </p>
+          <v-form ref="secretForm" @submit.prevent="submitSecret">
+            <v-text-field v-model="clientSecret"
+                          label="Nouveau client secret"
+                          outlined
+                          autofocus
+                          autocomplete="off"
+                          :type="showSecret ? 'text' : 'password'"
+                          :append-icon="showSecret ? 'mdi-eye' : 'mdi-eye-off'"
+                          :error-messages="secretError"
+                          @click:append="showSecret = !showSecret"
+                          @input="secretError = ''" />
+          </v-form>
+        </v-card-text>
+        <v-card-actions class="dialog-actions">
+          <v-btn text :disabled="savingSecret" @click="closeSecretDialog">Annuler</v-btn>
+          <!-- dark only when enabled: a dark disabled button is invisible on the white card -->
+          <v-btn color="#14202c" :dark="!!clientSecret" :loading="savingSecret" :disabled="!clientSecret" @click="submitSecret">
+            Enregistrer
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </div>
 </template>
 
 <script lang="ts">
-import ListItem from "./listItem.vue";
-
 export default {
   name: "PlateformeInfo",
-  components: { ListItem },
   props: ["data"],
+  data() {
+    return {
+      copied: false,
+      secretDialog: false,
+      clientSecret: "",
+      showSecret: false,
+      savingSecret: false,
+      secretError: "",
+    };
+  },
   methods: {
     deletePlatform() {
       this.$emit("delete");
@@ -84,9 +135,40 @@ export default {
     updatePlatform() {
       this.$emit("update");
     },
-
     updateToken() {
       this.$emit("updateToken");
+    },
+    async copyClientId() {
+      try {
+        await navigator.clipboard.writeText(this.data.clientId);
+        this.copied = true;
+        setTimeout(() => (this.copied = false), 1500);
+      } catch (error) {
+        this.copied = false;
+      }
+    },
+    openSecretDialog() {
+      this.clientSecret = "";
+      this.secretError = "";
+      this.showSecret = false;
+      this.secretDialog = true;
+    },
+    closeSecretDialog() {
+      this.secretDialog = false;
+      this.clientSecret = "";
+    },
+    // the parent saves it and answers through the callback: the dialog stays open on an error
+    submitSecret() {
+      if (!this.clientSecret || this.savingSecret) return;
+      this.savingSecret = true;
+      this.$emit("changeSecret", this.clientSecret, (error?: string) => {
+        this.savingSecret = false;
+        if (error) {
+          this.secretError = error;
+          return;
+        }
+        this.closeSecretDialog();
+      });
     },
   },
 };
@@ -101,37 +183,89 @@ export default {
   justify-content: center;
 }
 
-.card-container .card {
+.card {
   width: 100%;
-  max-width: 700px;
-  padding: 15px;
+  max-width: 760px;
+  padding: 20px 24px;
+  border-radius: 10px !important;
 
-  @media (max-width: 960px) {
-    max-width: 600px;
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
   }
 
-  .icon {
-    width: 100%;
-    height: 150px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    margin-bottom: 10px;
-
-    .message {
-      width: 100%;
-      font-size: 1em !important;
-      text-align: center;
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-      color: #2e7d32;
-    }
+  .card-title {
+    font-weight: bold;
+    font-size: 1.2em;
+    text-transform: uppercase;
+    color: #14202c;
   }
 
   .item-list {
-    margin-bottom: 30px;
+    border: 1px solid #e4ecef;
+    border-radius: 8px;
+    margin-bottom: 24px;
   }
+
+  .item {
+    min-height: 56px;
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    & + .item {
+      border-top: 1px solid #e4ecef;
+    }
+  }
+
+  .item-label {
+    width: 190px;
+    flex-shrink: 0;
+    font-weight: bold;
+    font-size: 0.9em;
+    color: #14202c;
+  }
+
+  .item-value {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: #2c3e50;
+  }
+
+  .muted {
+    color: #7c8389;
+  }
+
+  .actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+}
+
+.mono {
+  font-family: monospace;
+}
+
+.dialog-title {
+  font-weight: bold;
+  text-transform: uppercase;
+  font-size: 1.05em !important;
+}
+
+.dialog-help {
+  color: #5e6b78;
+}
+
+.dialog-actions {
+  justify-content: flex-end;
+  padding: 0 24px 16px !important;
 }
 </style>

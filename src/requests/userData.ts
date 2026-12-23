@@ -63,7 +63,6 @@ export function getPortofolios(profileId: string | null) {
     if (!profileId) throw new Error("no profileId found");
 
     return axios.get(`${baseURL}/user_profile/get_authorized_portofolio/${profileId}`).then((result) => {
-        console.log('getPortofolios', result.data);
         return result.data;
     })
 }

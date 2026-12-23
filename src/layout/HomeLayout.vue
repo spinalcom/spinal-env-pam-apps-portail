@@ -1,6 +1,5 @@
 <!--
 Copyright 2022 SpinalCom - www.spinalcom.com
-
 This file is part of SpinalCore.
 
 Please read all of the following terms and conditions
@@ -22,17 +21,15 @@ with this file. If not, see
 <http://resources.spinalcom.com/licenses.pdf>.
 -->
 
+
 <template>
-  <v-container class="homeContainer" fluid @click.stop="closeSelect">
+  <v-container class="homeContainer" fluid>
     <div class="header">
       <div class="nav">
         <NavBar :isMobile="isMobile" />
       </div>
 
-      <div class="select">
-        <select-component ref="select-component" :isMobile="isMobile" @selected="changeApps"
-          @openInNew="goToBuildingDetail" :portofolios="portofolios"></select-component>
-      </div>
+      <CategoryTabs class="home-tabs" :class="{ compact: isMobile }" :items="tabs" :value="currentTab" @input="goToTab" />
     </div>
 
     <router-view class="content" :isMobile="isMobile"></router-view>
@@ -42,61 +39,59 @@ with this file. If not, see
 <script lang="ts">
 import { mapActions, mapState } from "vuex";
 import NavBar from "../components/nav.vue";
-import SelectComponent from "../components/select.vue";
-import { goToBosConfigPortail } from "../requests/building";
+import { CategoryTabs } from "../../global-components/CategoryTabs";
+import { SET_SELECTED_APP } from "../store/appDataStore";
+import { HOME_TABS, homeLocation, homeTab } from "../utils/appNavigation";
 
 export default {
   components: {
     NavBar,
-    SelectComponent,
+    CategoryTabs,
   },
 
-  async mounted() {
-    await this.init();
+  created() {
+    this.$store.commit(`appDataStore/${SET_SELECTED_APP}`, undefined);
   },
 
   methods: {
-    ...mapActions("appDataStore", [
-      "getPortofolios",
-      "getApps",
-      "getBos",
-      "getUserInfo",
-      "selectSpace",
-      "getFavoriteApps",
-    ]),
+    ...mapActions("appDataStore", ["selectPortofolio"]),
 
-    init() {
-      return Promise.all([
-        this.getPortofolios(),
-        this.getUserInfo(),
-        // this.getFavoriteApps(),
-      ]);
-    },
-
-    closeSelect() {
-      const ref = this.$refs["select-component"];
-      if (ref) ref.close();
-    },
-
-    changeApps(data) {
-      if (!data.buildingId) {
-        this.selectSpace(data);
-        return;
-      }
-
-      this.goToBuildingDetail(data); // generate building url;
-    },
-
-    async goToBuildingDetail(item) {
-      goToBosConfigPortail(item.buildingId);
+    goToTab(tab) {
+      this.$router.push(homeLocation(tab)).catch(() => undefined);
     },
   },
   computed: {
-    ...mapState("appDataStore", ["appsDisplayed", "userInfo", "portofolios"]),
+    ...mapState("appDataStore", ["portofolios", "selectedPortofolio"]),
+    tabs() {
+      const tabs = [
+        { id: HOME_TABS.buildings, name: "Bâtiments", icon: "mdi-office-building-outline" },
+        { id: HOME_TABS.applications, name: "Applications", icon: "mdi-apps" },
+      ];
+      // no room for the icons beside the navigation of a phone
+      return this.isMobile ? tabs.map(({ id, name }) => ({ id, name })) : tabs;
+    },
+    currentTab() {
+      return homeTab(this.$route);
+    },
     isMobile() {
       const breakpoint = this.$vuetify.breakpoint.name;
       if (["xs", "sm"].indexOf(breakpoint) !== -1) return true;
       return false;
+    },
+  },
+  watch: {
+    // the menu lists the applications of the current portfolio: the last one used, or the first that has some
+    portofolios: {
+      immediate: true,
+      handler(portofolios) {
+        if (!portofolios || portofolios.length === 0) return;
+        const currentId = this.selectedPortofolio?.staticId || localStorage.getItem("idPortofolio");
+        const current =
+          portofolios.find((el) => el.id === currentId) ||
+          portofolios.find((el) => el.apps?.length > 0) ||
+          portofolios[0];
+        this.selectPortofolio(current.id);
+      },
     },
   },
 };
@@ -114,6 +109,7 @@ export default {
     margin-bottom: 10px;
     display: flex;
     justify-content: space-between;
+    align-items: center;
 
     .nav {
       width: 40%;
@@ -122,19 +118,20 @@ export default {
       align-items: center;
     }
 
-    .select {
-      width: 500px;
-      height: 100%;
-      display: flex;
-      margin: 5px;
-      justify-content: flex-end;
-      align-items: center;
+    .home-tabs {
+      margin-right: 10px;
+      flex-wrap: nowrap;
+    }
+
+    .home-tabs.compact .category-tab {
+      padding: 0 8px;
+      white-space: nowrap;
     }
   }
 
   .content {
     width: 100%;
-    padding: 0 10px;
+    padding: 0;
     height: calc(100vh - 80px);
     max-height: calc(100vh - 80px);
   }

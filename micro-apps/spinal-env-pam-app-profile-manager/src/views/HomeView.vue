@@ -35,6 +35,8 @@ with this file. If not, see
     <CreationComponent v-else-if="[STATES.creation, STATES.edit].indexOf(actualState) !== -1"
                        :profileSelected="selectedProfile"
                        :edit="actualState === STATES.edit"
+                       :saving="saving"
+                       :error="saveError"
                        @create="createProfile"
                        @goBack="goToHomePage"
                        @edit="editProfile" />
@@ -71,6 +73,8 @@ import { Action } from "vuex-class";
 })
 class HomeComponent extends Vue {
   selectedProfile: any = null;
+  saving: boolean = false;
+  saveError: string = "";
 
   @Action getAllAppProfiles!: any;
   @Action getAllPortofolios!: any;
@@ -101,50 +105,32 @@ class HomeComponent extends Vue {
     this.goToHomePage();
   }
 
-  async createProfile(profileInfo: any) {
-    let isSuccess;
-    try {
-      this.goToLoadingPage();
-      await this.createAppProfile(profileInfo);
-      isSuccess = true;
-    } catch (error) {
-      isSuccess = false;
-    }
-
-    this.goToHomePage();
-
-    this.$swal({
-      toast: true,
-      position: "bottom-end",
-      showConfirmButton: false,
-      timer: 3000,
-      icon: isSuccess ? "success" : "error",
-      text: isSuccess ? "profil ajouté" : "oups, une erreur s'est produite !",
-    });
+  createProfile(data: any) {
+    return this.saveProfile(() => this.createAppProfile(data), "Profil ajouté");
   }
 
-  async editProfile({ data, profileId }: any) {
-    let isSuccess;
+  editProfile(data: any) {
+    return this.saveProfile(() => this.editAppProfile(data), "Profil modifié");
+  }
+
+  // the form stays open, with its choices, when the profile could not be saved
+  async saveProfile(request: () => Promise<any>, done: string) {
+    this.saving = true;
+    this.saveError = "";
     try {
-      this.goToLoadingPage();
-      await this.editAppProfile({ profileId, data });
-      isSuccess = true;
+      await request();
+      this.goToHomePage();
+      this.$swal({ toast: true, position: "bottom-end", showConfirmButton: false, timer: 3000, icon: "success", text: done });
     } catch (error) {
-      isSuccess = false;
+      this.saveError = error?.response?.data?.message || `Le profil n'a pas pu être enregistré : ${error?.response ? "PAM a refusé la demande" : "PAM ne répond pas"}.`;
+    } finally {
+      this.saving = false;
     }
-    this.goToHomePage();
-    this.$swal({
-      toast: true,
-      position: "bottom-end",
-      showConfirmButton: false,
-      timer: 3000,
-      icon: isSuccess ? "success" : "error",
-      text: isSuccess ? "profil modifié" : "oups, une erreur s'est produite !",
-    });
   }
 
   goToCreationPage() {
     this.selectedProfile = undefined;
+    this.saveError = "";
     this.actualState = this.STATES.creation;
   }
 
@@ -155,6 +141,7 @@ class HomeComponent extends Vue {
 
   gotToEditPage(item: any) {
     this.selectedProfile = item;
+    this.saveError = "";
     this.actualState = this.STATES.edit;
   }
 

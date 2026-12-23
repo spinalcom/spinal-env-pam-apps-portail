@@ -23,7 +23,7 @@
  */
 
 import { HTTP } from "./http-constants";
-import { IBuilding } from "../interfaces/IBuilding";
+import { IBuilding, IBuildingConnection, IFoundAddress, IFoundBuilding } from "../interfaces/IBuilding";
 import { IPortofolioCreation } from "../interfaces/IPortofolioCreation";
 
 
@@ -65,6 +65,22 @@ export function deleteBuildingRequest(buildingId: string) {
     return HTTP.delete(`/delete_building/${buildingId}`)
 }
 
+// checks that the building exists in the auth platform and reads its information, before it is added
+export function findBuildingRequest(apiUrl: string) {
+    return HTTP.post<IFoundBuilding>("/find_building", { apiUrl });
+}
+
+// worldwide: only when asked for, the service behind it does not accept a search while typing
+export function searchAddressRequest(address: string, worldwide: boolean) {
+    return HTTP.post<IFoundAddress[]>("/search_address", { address, worldwide });
+}
+
+// the API reads the bos_config itself, with the token, or through auth without token;
+// buildingId: with the token it stores for this building
+export function testBuildingConnectionRequest(data: { apiUrl: string; tokenToUse?: string; buildingId?: string }) {
+    return HTTP.post<IBuildingConnection>("/test_building_connection", data);
+}
+
 
 ///////////////////////////////////////////////////
 //                  APPS                         //
@@ -86,4 +102,17 @@ export function getPortofolioApisRequest() {
 
 export function getBuildingApisRequest() {
     return HTTP.get("/get_all_bos_api_route");
+}
+
+///////////////////////////////////////////////////
+//          PORTFOLIO API ROUTES (SWAGGER)       //
+///////////////////////////////////////////////////
+
+export function uploadPortofolioApisFileRequest(formData: FormData) {
+    return HTTP.post("/upload_portofolio_apis_routes", formData, { headers: { "Content-Type": "multipart/form-data" } });
+}
+
+// the API fetches the swagger file itself: the API giving it needs no CORS rule for the portal
+export function importPortofolioApisFromUrlRequest(url: string) {
+    return HTTP.post("/import_portofolio_apis_routes_from_url", { url });
 }

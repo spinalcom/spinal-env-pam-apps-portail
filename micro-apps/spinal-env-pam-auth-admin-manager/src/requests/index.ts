@@ -54,3 +54,7 @@ export function deleteAuthPlatformRequest() {
 export function updateAuthPlatformTokenRequest() {
     return http.post("/update_platform_token");
 }
+
+export function changeAuthPlatformClientSecretRequest(clientSecret: string) {
+    return http.put("/auth_platform_client_secret", { clientSecret });
+}

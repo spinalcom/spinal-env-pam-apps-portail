@@ -140,21 +140,21 @@ export const portofolioStore = {
             const response = await addBuildingToPortofolioRequest(data.portofolioId, data.data);
             if (response.data) {
                 commit(ADD_BUILDING, { portofolioId: data.portofolioId, data: response.data })
+                return response.data;
             }
         },
 
         async editBuilding({ commit }: ActionContext<IState, IState>, data: { portofolioId: string; buildingId: string; data: any }) {
             const response = await editBuildingRequest(data.buildingId, data.data);
             if (response.data) {
-                console.log(response.data);
                 commit(UPDATE_BUILDING, { portofolioId: data.portofolioId, buildingId: data.buildingId, data: response.data })
+                return response.data;
             }
         },
 
         async deleteBuilding({ commit }: ActionContext<IState, IState>, data: { portofolioId: string; buildingId: string }) {
             const response = await deleteBuildingRequest(data.buildingId)
             if (response.data) {
-                console.log(response.data);
                 commit(DELETE_BUILDING, data)
             }
         },

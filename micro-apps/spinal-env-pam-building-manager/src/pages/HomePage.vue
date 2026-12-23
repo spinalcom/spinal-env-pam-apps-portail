@@ -28,6 +28,7 @@ with this file. If not, see
     <HomeView v-if="page === pages.list"
               @createPortofolio="goToCreationPage"
               @editPortofolio="goToEditPage"
+              @editRoutes="goToRoutesPage"
               @deletePortofolio="deletePortofolio"
               @addBuilding="goToAddBuildingPage"
               @editBuilding="goToEditBuildingPage"
@@ -35,6 +36,7 @@ with this file. If not, see
 
     <PortofolioCreation v-else-if="page === pages.creation"
                         :edit="edition"
+                        :initialStep="creationStep"
                         @cancel="goToListPage"
                         @save="createPortofolio"
                         @edit="editPortofolio"
@@ -44,6 +46,8 @@ with this file. If not, see
                       :edit="edition"
                       :portofolioSelected="portofolioSelected"
                       :buildingSelected="buildingSelected"
+                      :saving="savingBuilding"
+                      :error="buildingError"
                       @save="addBuilding"
                       @cancel="goToListPage"
                       @edit="editBuilding" />
@@ -89,19 +93,32 @@ class HomePage extends Vue {
   page: number = this.pages.list;
 
   edition: boolean = false;
+  creationStep: number = 1;
   portofolioSelected: IPortofolio = null;
-  buildingSelected: IPortofolio = null;
+  buildingSelected: IBuilding = null;
+  savingBuilding: boolean = false;
+  buildingError: string = "";
 
   async mounted() {}
 
   // change page
   goToCreationPage() {
     this.edition = false;
+    this.creationStep = 1;
     this.page = this.pages.creation;
   }
 
   goToEditPage(item: IPortofolio) {
     this.edition = true;
+    this.creationStep = 1;
+    this.portofolioSelected = item;
+    this.page = this.pages.creation;
+  }
+
+  // the edition of a portfolio, opened at the choice of its API routes
+  goToRoutesPage(item: IPortofolio) {
+    this.edition = true;
+    this.creationStep = 2;
     this.portofolioSelected = item;
     this.page = this.pages.creation;
   }
@@ -116,12 +133,14 @@ class HomePage extends Vue {
   }
 
   goToAddBuildingPage(item: IPortofolio) {
+    this.buildingError = "";
     this.edition = false;
     this.portofolioSelected = item;
     this.page = this.pages.addBuilding;
   }
 
   goToEditBuildingPage({ portofolio, building }: any) {
+    this.buildingError = "";
     this.edition = true;
     this.portofolioSelected = portofolio;
     this.buildingSelected = building;
@@ -215,69 +234,46 @@ class HomePage extends Vue {
   }
 
   // Building
-  async addBuilding(data: { portofolioId: string; building: IBuilding }) {
-    await this.toastWithCallback(
-      "batiment ajouté",
-      "oups, une erreur s'est produite !",
-      async () => {
-        await this.$store.dispatch(
-          "portofolioStore/addBuildingToPortofolio",
-          data
-        );
-        sendEventToParent("reload_portofolio");
-      }
-    );
-    // let isSuccess;
-    // try {
-    //   this.goToLoadingPage();
-
-    //   await this.$store.dispatch(
-    //     "portofolioStore/addBuildingToPortofolio",
-    //     data
-    //   );
-    //   isSuccess = true;
-    // } catch (error) {
-    //   isSuccess = false;
-    // }
-
-    // this.goToListPage();
-    // let text = isSuccess
-    //   ? "batiment ajouté"
-    //   : "oups, une erreur s'est produite !";
-    // this.toast(text, isSuccess);
+  addBuilding(data: { portofolioId: string; data: IBuilding }) {
+    return this.saveBuilding("portofolioStore/addBuildingToPortofolio", data, "ajouté");
   }
 
-  viewOnMap(item: IBuilding) {}
+  editBuilding(data: { portofolioId: string; buildingId: string; data: IBuilding }) {
+    return this.saveBuilding("portofolioStore/editBuilding", data, "modifié");
+  }
 
-  async editBuilding(data: {
-    portofolioId: string;
-    buildingId: string;
-    data: any;
-  }) {
-    await this.toastWithCallback(
-      "batiment modifié",
-      "oups, une erreur s'est produite !",
-      async () => {
-        await this.$store.dispatch("portofolioStore/editBuilding", data);
-        sendEventToParent("reload_portofolio");
-      }
-    );
+  // the form stays open, with what was typed, until the building is saved
+  async saveBuilding(action: string, data: any, done: string) {
+    this.buildingError = "";
+    this.savingBuilding = true;
 
-    // // let isSuccess;
-    // // try {
-    // //   this.goToLoadingPage();
+    try {
+      const building = await this.$store.dispatch(action, data);
+      const missing = this.getMissingInfo(building);
+      const message = `« ${building?.name} » ${done}`;
 
-    // //   await this.$store.dispatch("portofolioStore/editBuilding", data);
-    // //   isSuccess = true;
-    // // } catch (error) {
-    // //   isSuccess = false;
-    // // }
+      this.goToListPage();
+      sendEventToParent("reload_portofolio");
+      if (missing) this.toast(`${message}. ${missing}`, "warning", 8000);
+      else this.toast(message);
+    } catch (error) {
+      this.buildingError = this.getErrorMessage(error);
+    } finally {
+      this.savingBuilding = false;
+    }
+  }
 
-    // // this.goToListPage();
-    // // let text = isSuccess
-    // //   ? "batiment ajouté"
-    // //   : "oups, une erreur s'est produite !";
-    // // this.toast(text, isSuccess);
+  getMissingInfo(building: any): string {
+    const missing = [];
+    if (!building?.address) missing.push("Son adresse n'est pas connue : il n'apparaîtra pas sur la carte.");
+    else if (!building?.location?.lat || !building?.location?.lng) missing.push("Son adresse n'a pas été trouvée : il n'apparaîtra pas sur la carte.");
+    if (!building?.bosUrl) missing.push("L'URL de son portail n'est pas connue.");
+    if (missing.length > 0 && !(building?.address && building?.bosUrl)) missing.push("Complétez-le avec « Modifier ».");
+    return missing.join(" ");
+  }
+
+  getErrorMessage(error: any): string {
+    return error?.response?.data?.message || "PAM ne répond pas, réessayez dans un instant.";
   }
 
   deleteBuilding({
@@ -288,8 +284,8 @@ class HomePage extends Vue {
     building: any;
   }) {
     return this.$swal({
-      title: "Supprimer",
-      text: `Êtes-vous sûre de vouloir supprimer ce bâtiment ?`,
+      title: "Supprimer le bâtiment",
+      text: `Voulez-vous supprimer « ${building.name} » de PAM ? Son bos_config n'est pas touché : il continue de fonctionner.`,
       type: "warning",
       showCancelButton: true,
       confirmButtonClass: "successBtn",
@@ -300,25 +296,20 @@ class HomePage extends Vue {
       icon: "warning",
     }).then(async ({ isConfirmed }) => {
       if (!isConfirmed) return;
-      let success;
 
+      let error;
       try {
         this.goToLoadingPage();
         await this.$store.dispatch("portofolioStore/deleteBuilding", {
           portofolioId: portofolio.id,
           buildingId: building.id,
         });
-        success = true;
-      } catch (error) {
-        success = false;
+      } catch (err) {
+        error = this.getErrorMessage(err);
       }
 
       this.goToListPage();
-
-      let text = success
-        ? "bâtiment supprimé"
-        : "oups, une erreur s'est produite !";
-      this.toast(text, success);
+      this.toast(error || "Bâtiment supprimé", !error);
       sendEventToParent("reload_portofolio");
     });
   }
@@ -344,13 +335,13 @@ class HomePage extends Vue {
     this.toast(text, isSuccess);
   }
 
-  toast(text: string, isSuccess: boolean = true) {
+  toast(text: string, state: boolean | "warning" = true, timer: number = 3000) {
     this.$swal({
       toast: true,
       position: "bottom-end",
       showConfirmButton: false,
-      timer: 3000,
-      icon: isSuccess ? "success" : "error",
+      timer,
+      icon: state === "warning" ? "warning" : state ? "success" : "error",
       text: text,
     });
   }

@@ -1,237 +1,164 @@
+<!--
+Copyright 2022 SpinalCom - www.spinalcom.com
+
+This file is part of SpinalCore.
+
+Please read all of the following terms and conditions
+of the Free Software license Agreement ("Agreement")
+carefully.
+
+This Agreement is a legally binding contract between
+the Licensee (as defined below) and SpinalCom that
+sets forth the terms and conditions that govern your
+use of the Program. By installing and/or using the
+Program, you agree to abide by all the terms and
+conditions stated or referenced herein.
+
+If you do not agree to abide by these terms and
+conditions, do not demonstrate your acceptance and do
+not install or use the Program.
+You should have received a copy of the license along
+with this file. If not, see
+<http://resources.spinalcom.com/licenses.pdf>.
+-->
+
 <template>
+  <v-container class="appContainer" fluid>
+    <CategoryTabs v-if="spaces.length > 1" class="spaces" :items="spaces" :value="currentSpaceId"
+      @input="selectPortofolio" />
+    <div class="apps-container" :class="{ 'apps-container-mobile': isMobile }">
+      <GridComponent :categories="categories" :favoriteApps="favoriteApps" :selectedApp="appExplored"
+        :isMobile="isMobile" @select-app="appExplored = $event" @addAppToFavoris="addAppToFavoris" />
+      <div v-if="!isMobile" class="app-info">
+        <AppInfo :appInfo="appExplored" />
+      </div>
+    </div>
 
-    <v-container class="appContainer" fluid>
-        <div class="my_header">
-            <div class="description">
-                <p>Consultez toutes les données de vos bâtiments connectés.</p>
-                <p>
-                    Vous pouvez garder en favoris une visualisation en cliquant sur
-                    <v-btn outlined small disabled class="favorisBtn">
-                        <v-icon>mdi-star</v-icon>
-                    </v-btn>
-                </p>
-            </div>
-
-            <v-row class="search">
-                <v-col cols="8" class="searchCol">
-                    <v-text-field solo flat placeholder="rechercher" prepend-inner-icon="mdi-magnify"
-                        v-model="filtersData.search">
-                    </v-text-field>
-                </v-col>
-                <v-col cols="4">
-                    <v-select solo flat v-model="filtersData.category" append-icon=""
-                        prepend-inner-icon="mdi-chevron-down" :items="selects" item-text="name" item-value="value"
-                        label="Select" persistent-hint return-object single-line></v-select>
-                </v-col>
-            </v-row>
-        </div>
-
-        <v-layout class="apps-container">
-            <v-flex style="overflow: auto">
-                <GridComponent :groups="groups" :categories="categoriesDisplayed" :isMobile="isMobile"
-                    :favoriteApps="favoriteApps" @goToApp="goToApp" @exploreApp="exploreApp"
-                    @addAppToFavoris="addAppToFavoris" />
-            </v-flex>
-        </v-layout>
-    </v-container>
+    <v-bottom-sheet v-model="showHelp">
+      <template v-slot:activator="{ on, attrs }">
+        <v-btn v-bind="attrs" v-on="on" elevation="2" outlined fab small color="#6aa0ad" class="help-btn">
+          <v-icon>mdi-help</v-icon>
+        </v-btn>
+      </template>
+      <v-sheet class="help-content text-center" height="200px">
+        <p>Consultez toutes les données de vos bâtiments connectés.</p>
+        <p>
+          Vous pouvez garder en favoris une application en cliquant sur
+          <span class="favorite-hint">
+            <svg width="14" height="14" viewBox="0 0 8 8" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M5.54 5.54L8 4L5.54 2.46L4 0L2.46 2.46L0 4L2.46 5.54L4 8L5.54 5.54Z" fill="#ffa83d" />
+            </svg>
+          </span>
+        </p>
+      </v-sheet>
+    </v-bottom-sheet>
+  </v-container>
 </template>
 
-<script lang="ts">
-import Vue from "vue";
+<script>
 import GridComponent from "../components/gridComponent.vue";
-import { SET_SELECTED_APP } from "../store/appDataStore";
+import AppInfo from "../components/AppInfo.vue";
+import { CategoryTabs } from "../../global-components/CategoryTabs";
 import { mapState, mapActions } from "vuex";
-import lodash from "lodash";
+import { categoriesFromFormatted } from "../utils/appNavigation";
+import { isAdministration } from "../utils/buildings";
 
-export default Vue.extend({
-    name: "AppsPage",
-    components: {
-        GridComponent,
+export default {
+  name: "AppsPage",
+  components: { GridComponent, AppInfo, CategoryTabs },
+  props: {
+    isMobile: { type: Boolean, default: false },
+  },
+  data() {
+    return { appExplored: null, showHelp: false };
+  },
+  computed: {
+    ...mapState("appDataStore", ["appsFormatted", "favoriteApps", "portofolios", "selectedPortofolio"]),
+    /** the portfolios that have applications, and the administration */
+    spaces() {
+      return (this.portofolios || [])
+        .filter((portofolio) => portofolio.apps && portofolio.apps.length > 0)
+        .map((portofolio) => ({
+          id: portofolio.id,
+          name: portofolio.name,
+          icon: isAdministration(portofolio) ? "mdi-shield-crown-outline" : "mdi-briefcase-outline",
+        }));
     },
-    props: {
-        isMobile: {},
+    currentSpaceId() {
+      return this.selectedPortofolio ? this.selectedPortofolio.staticId : "";
     },
-    data() {
-
-        this.defaultCategory = {
-            name: "Toutes les categories",
-            value: "",
-        };
-
-        return {
-            items: [],
-            filtersData: {
-                category: this.defaultCategory,
-                search: "",
-            },
-            groups: [],
-            categories: [],
-            categoriesDisplayed: [],
-            selects: [],
-        }
+    categories() {
+      return categoriesFromFormatted(this.appsFormatted);
     },
-    created() {
-        this.debounceFilter = lodash.debounce(this.filterCategories, 400);
+  },
+  watch: {
+    categories(categories) {
+      // the application explored stays only while it is still listed (space changed)
+      if (!this.appExplored) return;
+      const stillListed = categories.some((category) => category.apps.some((app) => app.id === this.appExplored.id));
+      if (!stillListed) this.appExplored = null;
     },
-    async mounted() {
-
-        if (this.groups.length === 0) this.formatData(this.appsFormatted);
-
-        this.$store.commit(`appDataStore/${SET_SELECTED_APP}`, undefined);
+  },
+  methods: {
+    ...mapActions("appDataStore", ["addToFavoriteApps", "deleteFavoriteApps", "selectPortofolio"]),
+    addAppToFavoris({ item, isFavorite }) {
+      const ids = [item.id];
+      if (isFavorite) return this.deleteFavoriteApps(ids);
+      return this.addToFavoriteApps(ids);
     },
-    methods: {
-        ...mapActions("appDataStore", ["addToFavoriteApps", "deleteFavoriteApps"]),
-
-        formatData(info) {
-            if (!info) return;
-            const { groups, data } = info;
-            this.groups = groups;
-            this.categories = data;
-            this.filterCategories();
-            this.selects = [
-                this.defaultCategory,
-                ...data.map((el) => {
-                    el.name = el.name || el.name;
-                    el.value = el.id || el.name;
-                    return el;
-                }),
-            ];
-        },
-
-        filterCategories() {
-            this.categoriesDisplayed = this.categories.reduce((liste, item) => {
-                const categoryName = this.filtersData.category.value;
-                if (categoryName && categoryName !== item.value) return liste;
-                const searchData = this.filtersData.search.toLowerCase();
-                let appsItem = !searchData ? item : this.filterApps(searchData, item);
-
-                liste.push(appsItem);
-                return liste;
-            }, []);
-        },
-
-        filterApps(searchText, item) {
-            let obj = {};
-            for (const key in item) {
-                if (Object.hasOwnProperty.call(item, key)) {
-                    const value = item[key];
-                    obj[key] =
-                        typeof value === "string"
-                            ? value
-                            : value.filter(
-                                (el) =>
-                                    el.name.toLowerCase().includes(searchText.toLowerCase()) ||
-                                    el.tags.find((tag) =>
-                                        tag.toLowerCase().includes(searchText.toLowerCase())
-                                    )
-                            );
-                }
-            }
-
-            return obj;
-        },
-
-        goToApp({ item, event }) {
-            if (item.isExternalApp) {
-                window.open(item.link, "_blank");
-                return;
-            }
-
-            if (event.ctrlKey) {
-                let routeData = this.$router.resolve({
-                    name: "App",
-                    query: { app: item.name },
-                });
-                window.open(routeData.href, "_blank");
-            } else {
-                this.$router.push({
-                    name: "App",
-                    query: { app: item.name },
-                });
-            }
-        },
-
-        exploreApp(item) { },
-
-        addAppToFavoris({ item, isFavorite }) {
-            const ids = [item.id];
-            if (isFavorite) return this.deleteFavoriteApps(ids);
-            this.addToFavoriteApps(ids);
-        },
-    },
-    computed: {
-        ...mapState("appDataStore", ["appsFormatted", "favoriteApps", "spaceSelected"]),
-    },
-    watch: {
-        // favoriteApps() {
-        //   this.favoriteApps.forEach((el) => {
-        //     this.favoriteAppsObj[el.id] = el;
-        //   });
-        // },
-
-        appsFormatted({ data, groups }) {
-            this.formatData({ data, groups });
-        },
-
-        "filtersData.category": function () {
-            this.filterCategories();
-        },
-
-        "filtersData.search": function () {
-            this.debounceFilter();
-        },
-    },
-});
+  },
+};
 </script>
 
-<style lang="scss" scoped>
-$md-screen: 960px;
-
+<style scoped>
 .appContainer {
-    width: 100%;
-    height: 100%;
-    padding: 0px;
+  width: 100%;
+  height: 100%;
+  padding: 0 10px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
 
-    .my_header {
-        @media (max-width: $md-screen) {
-            width: 100%;
-        }
+.apps-container {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 10px;
+  overflow: auto;
+}
 
-        width: 50%;
-        display: flex;
-        flex-direction: column;
-        height: 150px;
+.app-info {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border-radius: 7px;
+}
 
-        .description {
-            margin-bottom: 20px;
+.help-btn {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background-color: #ffffff;
+}
 
-            p {
-                margin-bottom: 0px;
-            }
-        }
+.help-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  justify-content: center;
+}
 
-        .search {
-            .searchCol {
-                padding-right: 0px;
-            }
-        }
-    }
-
-    .favorisBtn {
-        min-width: unset !important;
-        width: 35px;
-        height: 35px !important;
-        border-radius: 10px;
-
-        i {
-            font-size: 15px;
-        }
-    }
-
-    .apps-container {
-        width: 100%;
-        height: calc(100% - 210px);
-        background: transparent;
-    }
+.favorite-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #d9e1e5;
+  border-radius: 5px;
+  vertical-align: middle;
 }
 </style>

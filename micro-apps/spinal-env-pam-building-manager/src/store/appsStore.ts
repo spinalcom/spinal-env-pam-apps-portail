@@ -29,7 +29,9 @@ import {
     getPortofolioAppsRequest,
     getBuildingAppsRequest,
     getPortofolioApisRequest,
-    getBuildingApisRequest
+    getBuildingApisRequest,
+    uploadPortofolioApisFileRequest,
+    importPortofolioApisFromUrlRequest
 } from "../requests/portofolioRequest";
 
 
@@ -101,14 +103,23 @@ export const appsStore = {
             }
         },
 
-        async getPortofolioApis({ commit, state }) {
-            if (state.portofolioApis) return state.portofolioApis;
+        async getPortofolioApis({ commit, state }, force = false) {
+            if (state.portofolioApis && !force) return state.portofolioApis;
 
             const response = await getPortofolioApisRequest();
             if (response.data) {
                 commit(SET_PORTOFOLIO_APIS, response.data)
                 return response.data;
             }
+        },
+
+        // a swagger file of portfolio routes: from the computer (FormData) or from its URL (string)
+        async importPortofolioApis({ dispatch }, source: FormData | string) {
+            const response = typeof source === "string"
+                ? await importPortofolioApisFromUrlRequest(source)
+                : await uploadPortofolioApisFileRequest(source);
+            await dispatch("getPortofolioApis", true);
+            return response.data || [];
         },
 
         async getBuildingApis({ commit, state }) {

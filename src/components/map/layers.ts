@@ -1,7 +1,3 @@
-import { url } from "inspector";
-
-const DEFAULT_COLOR = '#888';
-
 export const layersSources = {
     cluster: {
         id: 'clusters',
@@ -28,10 +24,10 @@ export const layersSources = {
         source: 'bats',
         filter: ['!', ['has', 'point_count']],
         paint: {
-            'circle-radius': 7,
+            'circle-radius': 8,
             'circle-stroke-width': 2,
-            'circle-stroke-color': '#222',
-            'circle-color': ['coalesce', ['get', 'color'], DEFAULT_COLOR]
+            'circle-stroke-color': '#ffffff',
+            'circle-color': '#14202c'
         }
     }
 }

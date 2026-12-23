@@ -1,0 +1,168 @@
+/*
+ * Copyright 2026 SpinalCom - www.spinalcom.com
+ *
+ * This file is part of SpinalCore.
+ *
+ * Please read all of the following terms and conditions
+ * of the Free Software license Agreement ("Agreement")
+ * carefully.
+ *
+ * This Agreement is a legally binding contract between
+ * the Licensee (as defined below) and SpinalCom that
+ * sets forth the terms and conditions that govern your
+ * use of the Program. By installing and/or using the
+ * Program, you agree to abide by all the terms and
+ * conditions stated or referenced herein.
+ *
+ * If you do not agree to abide by these terms and
+ * conditions, do not demonstrate your acceptance and do
+ * not install or use the Program.
+ * You should have received a copy of the license along
+ * with this file. If not, see
+ * <http://resources.spinalcom.com/licenses.pdf>.
+ */
+
+/*
+ * Look of the bos_config portal for the PAM micro-apps, which the portal shows in an iframe:
+ * transparent page over the portal's gradient, one white card per page with an uppercase title,
+ * the page's main button in the card's header, tables with a grey header.
+ * Imported last by each micro-app's main.ts. The selectors start with #app (the id of Vuetify's
+ * v-app) so that they override the micro-apps' own scoped styles.
+ */
+
+html,
+body,
+.v-application.theme--light,
+.v-application .v-main {
+  background: transparent !important;
+}
+
+#app .applicationContainer,
+#app .appContainer,
+#app .homeContainer {
+  background: transparent !important;
+}
+
+/* ---------- cards ---------- */
+
+#app .tableCard,
+#app .myCard,
+#app .creationContainer,
+#app .listContainer,
+#app .formContainer {
+  background-color: #ffffff !important;
+  border-radius: 10px !important;
+  box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.2), 0 4px 5px 0 rgba(0, 0, 0, 0.14),
+    0 1px 10px 0 rgba(0, 0, 0, 0.12) !important;
+}
+
+#app .toolbar .title,
+#app .toolbar ._title,
+#app .tableCard .title {
+  font-family: inherit !important;
+  font-weight: bold !important;
+  font-size: 1.2em !important;
+  letter-spacing: normal !important;
+  text-transform: uppercase;
+  color: #14202c;
+}
+
+/* a card inside the page's card stays flat: one card per page */
+#app .myCard .tableCard {
+  background-color: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+/* search fields, as in bos */
+#app .searchDiv .v-input__slot {
+  border: 1.5px solid #e4ecef;
+  border-radius: 8px !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#app .searchDiv .v-input--is-focused .v-input__slot {
+  border-color: #6aa0ad;
+  box-shadow: 0 0 0 3px rgba(106, 160, 173, 0.15);
+}
+
+/* the main button of a page sits in its card's header, as in bos */
+#app .btnCard {
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  min-width: 0 !important;
+}
+
+#app .profileListContainer {
+  position: relative;
+}
+
+#app .profileListContainer > .header {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  height: 40px !important;
+  margin: 0 !important;
+  z-index: 2;
+}
+
+#app .profileListContainer > .header .btnCard {
+  height: 40px !important;
+}
+
+#app .profileListContainer > .tableCard {
+  height: 100% !important;
+  padding: 16px !important;
+}
+
+#app .profileListContainer > .tableCard .toolbar {
+  height: 40px !important;
+  margin-bottom: 10px;
+  justify-content: center !important;
+}
+
+#app .profileListContainer > .tableCard .table-container {
+  height: calc(100% - 50px) !important;
+}
+
+/* ---------- buttons ---------- */
+
+#app .v-btn.button,
+#app .v-btn.btnCard,
+#app .btnCard .v-btn {
+  height: 40px !important;
+  border-radius: 5px !important;
+  background-color: #14202c !important;
+  color: #ffffff !important;
+  letter-spacing: 0.09em;
+  box-shadow: none !important;
+}
+
+/* ---------- tables ---------- */
+
+#app th.tableHeader {
+  height: 56px !important;
+  background-color: #e0e0e0 !important;
+  color: #14202c !important;
+  font-weight: bold !important;
+  font-size: 1.05em !important;
+  text-transform: none !important;
+  vertical-align: middle !important;
+}
+
+#app th.tableHeader:first-child {
+  border-top-left-radius: 8px;
+}
+
+#app th.tableHeader:last-child {
+  border-top-right-radius: 8px;
+}
+
+#app tr.itemRow td {
+  border-bottom: 1px solid #ececec !important;
+}
+
+#app .v-data-table {
+  border-radius: 8px;
+}

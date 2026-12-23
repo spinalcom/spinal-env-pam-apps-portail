@@ -37,7 +37,7 @@ with this file. If not, see
           Retour
         </v-btn>
 
-        <h2 style="margin-left : 20px">Créer un portefeuille</h2>
+        <h2 style="margin-left : 20px">{{ edit ? "Modifier le portefeuille" : "Créer un portefeuille" }}</h2>
       </div>
       <div class="right">
         <v-btn class="button"
@@ -85,6 +85,40 @@ with this file. If not, see
           <v-row class="rows">
             <v-col cols="12"
                    class="right-col">
+
+              <div class="import-routes">
+                <div class="import-help">
+                  Cochez les routes disponibles pour ce portefeuille, ou ajoutez-en depuis un fichier swagger :
+                  les routes importées sont cochées.
+                </div>
+                <div class="import-buttons">
+                  <v-btn small outlined color="#14202c" :loading="importing === 'file'" :disabled="!!importing"
+                         @click="importSwaggerFile">
+                    <v-icon small left>mdi-file-upload-outline</v-icon>
+                    Importer un fichier swagger
+                  </v-btn>
+                  <v-btn small outlined color="#14202c" :disabled="!!importing" @click="showUrlField = !showUrlField">
+                    <v-icon small left>mdi-link-variant</v-icon>
+                    Depuis une URL
+                  </v-btn>
+                </div>
+                <div class="import-url" v-if="showUrlField">
+                  <v-text-field v-model.trim="swaggerUrl"
+                                dense
+                                outlined
+                                hide-details="auto"
+                                label="URL du fichier swagger"
+                                placeholder="https://…/swagger.json"
+                                :error-messages="importError"
+                                @input="importError = ''"
+                                @keydown.enter.prevent="importSwaggerUrl" />
+                  <v-btn color="#14202c" :dark="isUrlValid && !importing" :loading="importing === 'url'" :disabled="!isUrlValid || !!importing"
+                         @click="importSwaggerUrl">
+                    Importer
+                  </v-btn>
+                </div>
+                <div class="import-error" v-else-if="importError">{{ importError }}</div>
+              </div>
 
               <div class="toolbar">
                 <div class="title">APIs Patrimoniales</div>
@@ -184,6 +218,11 @@ class PortofolioCreation extends Vue {
 
   @Prop() edit!: boolean;
   @Prop() portofolioSelected!: IPortofolio;
+  @Prop({ default: 1 }) initialStep!: number;
+  importing: "" | "file" | "url" = "";
+  showUrlField: boolean = false;
+  swaggerUrl: string = "";
+  importError: string = "";
 
   stepperData: number = 1;
 
@@ -199,6 +238,7 @@ class PortofolioCreation extends Vue {
   portofolio: any = {};
 
   async mounted() {
+    this.stepperData = this.initialStep || 1;
     await this.init();
     if (this.edit) {
       this.portofolio.name = this.portofolioSelected.name;
@@ -220,6 +260,61 @@ class PortofolioCreation extends Vue {
 
     this._filterApps();
     this._filterApis();
+  }
+
+  get isUrlValid(): boolean {
+    return /^https?:\/\/\S+$/i.test(this.swaggerUrl || "");
+  }
+
+  importSwaggerFile() {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".json,application/json";
+    input.addEventListener("change", () => {
+      const [file] = Array.from(input.files || []);
+      if (!file) return;
+      if (!/\.json$/i.test(file.name)) {
+        this.importError = "Le fichier doit être un fichier swagger JSON.";
+        return;
+      }
+      const formData = new FormData();
+      formData.append("file", file);
+      this._importRoutes(formData, "file");
+    });
+    input.click();
+  }
+
+  importSwaggerUrl() {
+    if (!this.isUrlValid || this.importing) return;
+    this._importRoutes(this.swaggerUrl, "url");
+  }
+
+  // imports the routes, then checks them in the list
+  async _importRoutes(source: FormData | string, kind: "file" | "url") {
+    this.importing = kind;
+    this.importError = "";
+    try {
+      const routes: any[] = await this.$store.dispatch("appsStore/importPortofolioApis", source);
+      this._filterApis();
+      const imported = new Set(routes.map((route) => route.id));
+      const selected = new Set((this.portofolio.apiIds || []).map((route) => route.id));
+      const toSelect = this.$store.state.appsStore.portofolioApis.filter((route) => imported.has(route.id) && !selected.has(route.id));
+      this.portofolio.apiIds = [...(this.portofolio.apiIds || []), ...toSelect];
+      this.swaggerUrl = "";
+      this.showUrlField = false;
+      this.$swal({
+        toast: true,
+        position: "bottom-end",
+        showConfirmButton: false,
+        timer: 3000,
+        icon: "success",
+        text: `${routes.length} route(s) importée(s) et cochée(s)`,
+      });
+    } catch (error) {
+      this.importError = error?.response?.data?.message || "L'import a échoué, vérifiez le fichier swagger.";
+    } finally {
+      this.importing = "";
+    }
   }
 
   goBack() {
@@ -345,6 +440,40 @@ class PortofolioCreation extends Vue {
 
 export default PortofolioCreation;
 </script>
+
+<style scoped lang="scss">
+.import-routes {
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px dashed #c9d6db;
+  border-radius: 8px;
+
+  .import-help {
+    color: #5e6b78;
+    font-size: 0.9em;
+    margin-bottom: 8px;
+  }
+
+  .import-buttons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .import-url {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .import-error {
+    margin-top: 8px;
+    color: #d32f2f;
+    font-size: 0.9em;
+  }
+}
+</style>
 
 <style lang="scss" scoped>
 $header-height: 75px;

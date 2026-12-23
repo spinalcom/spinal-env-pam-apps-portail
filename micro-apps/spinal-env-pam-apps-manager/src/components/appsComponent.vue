@@ -26,7 +26,9 @@ with this file. If not, see
   <div class="content">
     <div class="app_header">
       <div class="head">
-        <Select @selected="selectCategory" />
+        <CategoryTabs :items="categoryItems"
+                      :value="categorySelected && categorySelected.id"
+                      @select="selectCategory" />
       </div>
     </div>
 
@@ -45,20 +47,27 @@ with this file. If not, see
 import { IApp } from "../types/interfaces";
 import { Component, Prop, Vue } from "vue-property-decorator";
 import AppListComponent from "../components/appList.vue";
-import Select from "../components/select.vue";
+import { CategoryTabs } from "../../../../global-components/CategoryTabs";
+import categories from "../store/data";
 
 @Component({
   components: {
     AppListComponent,
-    Select,
+    CategoryTabs,
   },
 })
 class HomeView extends Vue {
   @Prop() categorySelected!: { name: string; id: string };
   @Prop() apps!: IApp[];
 
+  categoryItems = [
+    { ...categories.portofolio, icon: "mdi-briefcase-outline" },
+    { ...categories.bos, icon: "mdi-office-building-outline" },
+    { ...categories.admin, icon: "mdi-shield-account-outline" },
+  ];
+
   selectCategory(item: { name: string; id: string }) {
-    this.$emit("select", item);
+    this.$emit("select", categories[item.id]);
   }
 
   createApp() {
@@ -96,9 +105,10 @@ $card-background: #f8f9f9;
     margin: $header-margin;
     display: flex;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: flex-start;
     .head {
-      width: 500px;
+      display: flex;
+      align-items: center;
       height: 100%;
     }
   }

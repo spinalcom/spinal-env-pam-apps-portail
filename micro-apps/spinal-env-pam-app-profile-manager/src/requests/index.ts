@@ -37,6 +37,9 @@ http.interceptors.request.use((request: any) => {
     return request;
 });
 
+// without it, the API drops the buildings authorized without any API route of their own
+const BUILDINGS_ALONE = { isCompatibleWithBosC: true };
+
 export function getAllAppProfilesRequest() {
     try {
         return http.get("/app_profile/get_all_profile");
@@ -47,7 +50,7 @@ export function getAllAppProfilesRequest() {
 }
 
 export function createAppProfileRequest(data: any) {
-    return http.post("/app_profile/create_profile", data);
+    return http.post("/app_profile/create_profile", data, { params: BUILDINGS_ALONE });
 }
 
 export function getAppProfileRequest(profileId: string) {
@@ -62,7 +65,7 @@ export function deleteAppProfileRequest(profileId: string) {
 
 
 export function editAppProfileRequest(profileId: string, newData: any) {
-    return http.put(`/app_profile/edit_profile/${profileId}`, newData);
+    return http.put(`/app_profile/edit_profile/${profileId}`, newData, { params: BUILDINGS_ALONE });
 }
 
 export function getAllPortofoliosRequest() {

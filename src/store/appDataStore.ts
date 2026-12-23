@@ -35,6 +35,7 @@ export const SET_USER_INFO = "SET_USER_INFO";
 export const SET_AND_FORMAT_APPS = "SET_AND_FORMAT_APPS";
 export const SET_SELECTED_APP = "SET_SELECTED_APP";
 export const SET_PORTOFOLIOS = "SET_PORTOFOLIOS";
+export const SET_PORTOFOLIOS_ERROR = "SET_PORTOFOLIOS_ERROR";
 export const SELECT_PORTOFOLIO = "SELECT_PORTOFOLIO";
 export const ADD_FAVORITE_APP = "ADD_FAVORITE_APP";
 export const SET_FAVORITE_APP = "SET_FAVORITE_APP";
@@ -90,7 +91,7 @@ function reinitFavoris(old_list: any[], newList: any[]) {
   if (!newList || !old_list) return [];
   // re-init favorites
   return old_list.map((el) => {
-    if (el.value === "favoris") {
+    if (el.id === "favoris" || el.value === "favoris") {
       el.Applications = newList;
     }
     return el;
@@ -105,6 +106,7 @@ export const appDataStore = {
   state: {
     selectedPortofolio: undefined,
     portofolios: undefined,
+    portofoliosError: false, // the portfolios could not be read
     spaceSelected: undefined,
     appSelected: undefined,
     appsDisplayed: [],
@@ -121,6 +123,11 @@ export const appDataStore = {
     },
     [SET_PORTOFOLIOS](state: any, playload) {
       state.portofolios = playload;
+      state.portofoliosError = false;
+    },
+
+    [SET_PORTOFOLIOS_ERROR](state: any) {
+      state.portofoliosError = true;
     },
 
     [SET_USER_INFO](state: any, playload: any) {
@@ -175,7 +182,22 @@ export const appDataStore = {
         const profileId = await dispatch("getProfileId");
         const portofolios = await getPortofolios(profileId);
         commit(SET_PORTOFOLIOS, portofolios);
-      } catch (error) { }
+      } catch (error) {
+        commit(SET_PORTOFOLIOS_ERROR);
+      }
+    },
+
+    /** makes a portfolio the current one: its applications are listed, and the micro-apps read it from the storage */
+    selectPortofolio({ dispatch, state }: any, portofolioId: string) {
+      const portofolio = (state.portofolios || []).find((el) => el.id === portofolioId);
+      if (!portofolio) return;
+
+      const { id, name, buildings } = portofolio;
+      localStorage.setItem("patrimoine", JSON.stringify({ id, name, buildings }));
+      localStorage.setItem("idPortofolio", id);
+      localStorage.removeItem("idBuilding");
+      sessionStorage.removeItem("idBuilding");
+      return dispatch("selectSpace", { portofolioId: id });
     },
 
     getProfileId() {
@@ -203,8 +225,6 @@ export const appDataStore = {
       if (!state.portofolios) {
         await dispatch("getPortofolios");
       }
-      console.log(data, "dataa action");
-
       let apps = [];
       const portofolio = state.portofolios.find(
         (el) => el.id === data.portofolioId
@@ -218,6 +238,8 @@ export const appDataStore = {
           return el;
         });
         state.spaceSelected = portofolio;
+        // the favorites are those of this portfolio
+        commit(SELECT_PORTOFOLIO, { type: "portofolio", staticId: portofolio.id, name: portofolio.name });
       } else if (portofolio && data.buildingId) {
         const building = portofolio.buildings.find(
           (el) => el.id === data.buildingId
@@ -272,8 +294,6 @@ export const appDataStore = {
   },
   getters: {
     getPortofolioId(state) {
-      console.warn('state action ', state.selectedPortofolio);
-
       if (!state.selectedPortofolio) return;
       if (
         state.selectedPortofolio.type === "building" &&

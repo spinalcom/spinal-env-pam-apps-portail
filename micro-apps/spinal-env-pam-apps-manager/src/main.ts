@@ -40,6 +40,7 @@ import "./assets/css/basic/reset.css";
 import "./assets/css/basic/main.css";
 import "./assets/css/component/navPickerApp.css";
 import 'material-design-icons-iconfont/dist/material-design-icons.css'
+import "../../../global-components/styles/bos-micro-app.css"; // look of the bos_config portal, last: it overrides the styles above
 
 new Vue({
   store,

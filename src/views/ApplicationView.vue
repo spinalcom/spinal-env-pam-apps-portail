@@ -24,26 +24,24 @@ with this file. If not, see
 
 <template>
   <v-container class="appLoadContainer" fluid>
-    <!-- <div class="navbar"> -->
-    <NavBar class="navbar" :isMobile="isMobile" />
-    <!-- </div> -->
+    <div class="appFrame" :class="{ 'appFrame-with-sidebar': !isMobile }">
+      <iframe v-if="appPath" class="iframeContainer" :class="{ 'disabled-event': inDrag }" :src="appPath"></iframe>
 
-    <!-- <iframe viewer  -->
-    <!-- <ViewerIFrame v-if="showViewer" class="iframeViewerContainer" :inDrag="inDrag" v-on:update:inDrag="inDrag = $event">
-    </ViewerIFrame> -->
-
-    <!-- <iframe  -->
-    <iframe v-if="appPath" class="iframeContainer" :class="{ 'disabled-event': inDrag }" :src="appPath"></iframe>
-
-    <div v-else class="iframeContainer notFoundDiv">
-      <h1 class="code">404</h1>
-      <h1>No app found</h1>
+      <div v-else class="iframeContainer notFoundDiv">
+        <h1 class="code">404</h1>
+        <h1>No app found</h1>
+      </div>
     </div>
+
+    <NavBar class="navbar" :isMobile="isMobile" />
+    <LeftSidebar v-if="!isMobile" :categories="categories" @select-app="goToApp" />
   </v-container>
 </template>
 
 <script lang="ts">
 import NavBar from "../components/nav.vue";
+import LeftSidebar from "../components/LeftSidebar.vue";
+import { categoriesFromFormatted, openApp } from "../utils/appNavigation";
 import { getAppById } from "../requests/userData";
 import { SET_SELECTED_APP } from "../store/appDataStore";
 import { Vue, Component, Watch } from "vue-property-decorator";
@@ -52,6 +50,7 @@ import { IApp } from "micro-apps/spinal-env-pam-apps-manager/src/types/interface
 @Component({
   components: {
     NavBar,
+    LeftSidebar,
     ViewerIFrame,
   },
 })
@@ -120,6 +119,16 @@ class ApplicationView extends Vue {
     this.initApp();
   }
 
+  get categories() {
+    return categoriesFromFormatted(this.$store.state.appDataStore.appsFormatted).filter(
+      (category) => category.apps.length > 0
+    );
+  }
+
+  goToApp(app) {
+    openApp(this.$router, app);
+  }
+
   get isMobile() {
     const breakpoint = this.$vuetify.breakpoint.name;
     if (["xs", "sm"].indexOf(breakpoint) !== -1) return true;
@@ -132,40 +141,35 @@ export default ApplicationView;
 
 <style lang="scss">
 .appLoadContainer {
+  position: relative;
   width: 100%;
   height: 100%;
   padding: 0px !important;
-  // padding: 0px !important;
-  display: flex;
 
   .navbar {
-    // width: 450px;
-    // height: 60px;
     position: absolute;
-    top: 5px;
-    left: 0px;
+    top: 0;
+    left: 0;
+    z-index: 2600;
   }
 
-  // .navbar.active {
-  //   width: 100vw;
-  //   height: 100vh;
-  // }
+  // below the navigation bar, beside the category icons
+  .appFrame {
+    position: absolute;
+    top: 70px;
+    right: 0;
+    bottom: 0;
+    left: 0;
+  }
 
-  .iframeViewerContainer {
-    width: 100%;
-    height: 100%;
+  .appFrame.appFrame-with-sidebar {
+    left: 70px;
   }
 
   .iframeContainer {
     width: 100%;
     height: 100%;
-  }
-
-  .iframeViewerContainer+.iframeContainer {
-    position: absolute;
-    right: 0;
-    width: 33%;
-    height: 100%;
+    border: 0;
   }
 
   .disabled-event {

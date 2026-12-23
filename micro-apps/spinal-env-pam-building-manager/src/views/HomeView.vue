@@ -24,34 +24,25 @@ with this file. If not, see
 
 <template>
   <div class="list_container">
-    <div class="mapContainer">
-      <Map :buildings="buildings" />
-    </div>
-
-    <div class="listContainer">
-      <PortofolioView :portofolios="portofolios"
-                      @createPortofolio="createPortofolio"
-                      @editPortofolio="editPortofolio"
-                      @deletePortofolio="deletePortofolio"
-                      @addBuilding="addBuilding"
-                      @editBuilding="editBuilding"
-                      @deleteBuilding="deleteBuilding" />
-
-    </div>
+    <PortofolioView :portofolios="portofolios"
+                    @createPortofolio="createPortofolio"
+                    @editPortofolio="editPortofolio"
+                    @editRoutes="editRoutes"
+                    @deletePortofolio="deletePortofolio"
+                    @addBuilding="addBuilding"
+                    @editBuilding="editBuilding"
+                    @deleteBuilding="deleteBuilding" />
   </div>
 </template>
 
 <script lang="ts">
-import { log } from "console";
 import Vue from "vue";
 import { Component, Prop } from "vue-property-decorator";
 import { IBuilding, IPortofolio } from "../interfaces/IBuilding";
-import Map from "./map/MapView.vue";
 import PortofolioView from "./portofolio/PortofolioView.vue";
 
 @Component({
   components: {
-    Map,
     PortofolioView,
   },
 })
@@ -66,17 +57,6 @@ class ListComponent extends Vue {
     return this.$store.state.portofolioStore.portofolios;
   }
 
-  get buildings(): IBuilding[] {
-    if (!this.$store.state.portofolioStore.portofolios) return [];
-
-    return this.$store.state.portofolioStore.portofolios.reduce(
-      (liste: IBuilding[], { buildings }: IPortofolio) => {
-        liste.push(...buildings);
-        return liste;
-      },
-      []
-    );
-  }
 
   createPortofolio(data) {
     this.$emit("createPortofolio", data);
@@ -84,6 +64,10 @@ class ListComponent extends Vue {
 
   editPortofolio(data) {
     this.$emit("editPortofolio", data);
+  }
+
+  editRoutes(data) {
+    this.$emit("editRoutes", data);
   }
 
   deletePortofolio(data) {
@@ -110,20 +94,6 @@ export default ListComponent;
 .list_container {
   width: 100%;
   height: 100%;
-  flex-direction: row;
-  display: flex;
-  .mapContainer {
-    height: 100%;
-    padding: 0px !important;
-    overflow: hidden;
-    flex: 0 0 50vw;
-  }
-
-  .listContainer {
-    height: 100%;
-    padding: 0px !important;
-    overflow: hidden;
-    flex: 0 0 50vw;
-  }
+  padding: 12px;
 }
 </style>

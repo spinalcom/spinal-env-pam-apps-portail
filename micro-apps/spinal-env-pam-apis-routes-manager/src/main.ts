@@ -39,6 +39,7 @@ Vue.config.productionTip = false
 import "./assets/css/basic/reset.css";
 import "./assets/css/basic/main.css";
 import "./assets/css/component/navPickerApp.css";
+import "../../../global-components/styles/bos-micro-app.css"; // look of the bos_config portal, last: it overrides the styles above
 
 new Vue({
   store,

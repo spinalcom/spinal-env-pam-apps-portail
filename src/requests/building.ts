@@ -2,85 +2,73 @@ import axios from "axios";
 import { SERVER_BASE_URL } from ".";
 
 const endpoint = "/api/v1/pam";
-const host = (SERVER_BASE_URL || "").replace(`/\/$/`, el => "");
+const host = (SERVER_BASE_URL || "").replace(/\/$/, "");
 const baseURL = host.match(new RegExp(endpoint)) ? host : host + endpoint;
+const REQUEST_TIMEOUT = 15000;
 
-
-export const buildingIdToInfo = {};
-export const buildingIdToControlEndpoints = {};
-
-// const headers = {
-// "Authorization": `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySW5mbyI6eyJuYW1lIjoiYWRtaW4iLCJ0eXBlIjoiQURNSU4iLCJpZCI6IjY5OGQtZTExMC1kOWFhLTE5N2FkMWFhZDllIiwiZGlyZWN0TW9kaWZpY2F0aW9uRGF0ZSI6MTc2MTA0NzgyODQ0NSwiaW5kaXJlY3RNb2RpZmljYXRpb25EYXRlIjoxNzUwOTU1ODk2MjIyLCJ1c2VyTmFtZSI6ImFkbWluIiwidXNlclR5cGUiOiJBRE1JTiJ9LCJ1c2VySWQiOiI2OThkLWUxMTAtZDlhYS0xOTdhZDFhYWQ5ZSIsInByb2ZpbGUiOnsicHJvZmlsZUlkIjoiZjQyZS0wMzdlLWViNjItMTk3YWQxYWFkNDkifSwiaWF0IjoxNzYxMTQwODIwLCJleHAiOjE3NjE3NDU2MjB9.I0Hlz8kotCAO2PtfdAbQynpgORa_xEbdFUVj06jSiJs`,
-// }
-
-
-export function generateBuildingUrl(buildingId: string) {
-    return axios.post(`${baseURL}/generate_url_to_bos/${buildingId}`).then((result) => {
-        return result.data;
-    });
+/** the live information of a building (the API asks the building for its area and its floors) */
+export function getBuildingInfo(buildingId: string): Promise<any> {
+    return axios.get(`${baseURL}/get_building/${encodeURIComponent(buildingId)}`).then(({ data }) => data);
 }
 
-
-export function getBuildingDynamicId(buildingId: string) {
-
-    if (buildingIdToInfo[buildingId]) return Promise.resolve(buildingIdToInfo[buildingId].dynamicId);
-
-    return axios.get(`${host}/api/v2/building/${buildingId}/building/read`)
-        .then((result) => {
-            const { data } = result;
-            if (data.dynamicId) {
-                const response = { ...data, buildingId };
-                buildingIdToInfo[buildingId] = response;
-                return response;
-            }
-        }).catch((err) => {
-            console.warn(err);
-        });
+export interface IIndicator {
+    name: string;
+    value: string;
+    unit: string;
 }
 
+/**
+ * The indicators of a building: the control endpoints of the profile chosen in PAM (cpProfileName),
+ * or of the first profile. A building read through the auth platform already gives them with its
+ * details; the others are read from the building through the PAM API.
+ */
+export async function getBuildingIndicators(building: { id: string; cpProfileName?: string; detail?: any }): Promise<IIndicator[]> {
+    if (Array.isArray(building.detail?.indicators)) return formatIndicators(building.detail.indicators, building.cpProfileName);
 
-export function getBuildingControlEndpointsList(building: { name: string; cpProfileName?: string; dynamicId: string; buildingId: string }) {
+    const url = `${host}/api/v2/building/${encodeURIComponent(building.id)}`;
+    const { data: info } = await axios.get(`${url}/building/read`, { timeout: REQUEST_TIMEOUT });
+    if (!info?.dynamicId) return [];
 
-    if (buildingIdToControlEndpoints[building.buildingId]) {
-        return Promise.resolve(buildingIdToControlEndpoints[building.buildingId]);
-    }
-
-    return axios.get(`${host}/api/v2/building/${building.buildingId}/node/${building.dynamicId}/control_endpoint_list`)
-        .then((result) => {
-            const { data: controlList } = result;
-            const profile = controlList.find(el => el.profileName === building.cpProfileName) || controlList[0];
-            if (profile && profile.endpoints.length > 0) {
-                const result = {
-                    buildingId: building.buildingId,
-                    builddingName: building.name,
-                    dynamicId: building.dynamicId,
-                    controlPoints: profile.endpoints,
-                    profile
-                };
-
-                buildingIdToControlEndpoints[building.buildingId] = result;
-                return result;
-            }
-        }).catch((err) => {
-            console.warn(err);
-        });
+    const { data: profiles } = await axios.get(`${url}/node/${info.dynamicId}/control_endpoint_list`, { timeout: REQUEST_TIMEOUT });
+    return Array.isArray(profiles) ? formatIndicators(profiles, building.cpProfileName) : [];
 }
 
+function formatIndicators(profiles: any[], cpProfileName?: string): IIndicator[] {
+    const profile = profiles.find((el) => el.profileName === cpProfileName) || profiles[0];
+    return (profile?.endpoints || []).map((endpoint) => ({
+        name: endpoint.name,
+        value: formatIndicatorValue(endpoint.currentValue),
+        unit: endpoint.unit || "",
+    }));
+}
 
-export async function goToBosConfigPortail(buildingId: string) {
+function formatIndicatorValue(value: any): string {
+    if (value === undefined || value === null || value === "") return "—";
+    if (typeof value === "number") return value.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+    return String(value);
+}
+
+/**
+ * Opens the bos_config portal of a building in a new tab. Throws when it cannot.
+ * Returns false when the user has to sign in there (account of PAM only, or building not linked to auth).
+ */
+export async function openBuildingPortal(buildingId: string): Promise<boolean> {
+    // opened before the request: a tab opened after it would be blocked as a popup
+    const tab = window.open("", "_blank");
     try {
-        // const buildingId = item?.buildingId;
-        if (!buildingId) {
-            alert("No building associated with this item");
-            return;
-        }
+        const { data } = await axios.post(`${baseURL}/generate_url_to_bos/${encodeURIComponent(buildingId)}`);
+        const url = data?.url;
+        if (!/^https?:\/\//i.test(url || "")) throw new Error("no portal url");
 
-        const { url } = await generateBuildingUrl(buildingId);
-        if (url) window.open(url, "_blank");
+        if (!tab) {
+            window.location.assign(url);
+        } else {
+            tab.opener = null;
+            tab.location.href = url;
+        }
+        return data.signedIn === true;
     } catch (error) {
-        const message = error instanceof Error ? error.message : "";
-        alert(`Error while generating building url du to  ${message}`);
+        if (tab) tab.close();
+        throw error;
     }
 }
-
-

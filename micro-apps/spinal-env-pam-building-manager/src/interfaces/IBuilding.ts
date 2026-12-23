@@ -30,8 +30,9 @@ export interface IBuilding {
     aliasName: string;
     bosUrl: string;
     apiUrl: string;
-    clientId: string;
-    clientSecret: string;
+    clientId?: string;
+    authPlatformId?: string; // the bos_config in the auth platform; empty: PAM reads it with a token
+    hasToken?: boolean; // the token itself never leaves the API
     address: string;
     description: string;
     location: any;
@@ -39,9 +40,31 @@ export interface IBuilding {
     apiIds?: string[];
 }
 
+export interface IBuildingConnection {
+    status: "connected" | "denied" | "unreachable";
+    floors?: number;
+    area?: number;
+    reason?: "not-allowed" | "not-registered" | "refused" | "auth-link";
+}
 export interface IPortofolio {
     [key: string]: any;
     apps: IApp[];
     apis: IApiRoute[];
     buildings: IBuilding[];
+}
+
+export interface IFoundAddress {
+  label: string;
+  lat: number;
+  lng: number;
+}
+
+export interface IFoundBuilding {
+    name: string;
+    address: string;
+    bosUrl: string;
+    apiUrl: string;
+    floors: number;
+    area: number;
+    indicatorProfiles: string[];
 }
